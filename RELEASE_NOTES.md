@@ -1,9 +1,8 @@
-Backup restore reliability fix:
+Maintenance release for FAV.
 
-- Interrupted restores now roll back partial local data before startup migrations.
-- Restore retry preserves requested SSH-key rotation and peer-revocation options.
-- Recovery remains compatible with existing pending online restores.
+- Updated navigation, local storage and hashing dependencies.
+- Updated the build and release workflows and adopted the latest Dart lint rules.
 
-Focused interruption and recovery tests cover the restored state.
+This release provides signed Android APKs, an Android App Bundle, Linux x64 AppImage and DEB packages, and SHA-256 checksums.
 
-Android APKs, the Play Store AAB, Linux packages and checksums are attached when the release workflow completes. Google Play and sideloaded APKs use different signing keys: export a FAV backup before switching channels.
+Google Play and GitHub APKs use different signing keys. To switch channels, export a FAV backup, uninstall the current app, install the app from the new channel, and restore the backup.
