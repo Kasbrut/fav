@@ -87,10 +87,7 @@ void main() {
       expect(isValidIpv6('::'), isTrue);
       expect(isValidIpv6('fe80::1'), isTrue);
       expect(isValidIpv6('2001:db8::1'), isTrue);
-      expect(
-        isValidIpv6('2001:0db8:0000:0000:0000:0000:0000:0001'),
-        isTrue,
-      );
+      expect(isValidIpv6('2001:0db8:0000:0000:0000:0000:0000:0001'), isTrue);
       expect(isValidIpv6('[2001:db8::1]'), isTrue);
       expect(isValidIpv6('::ffff:192.168.1.1'), isTrue);
     });

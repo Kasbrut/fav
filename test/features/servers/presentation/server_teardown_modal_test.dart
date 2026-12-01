@@ -278,26 +278,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'card overflow remove opens the teardown modal',
-    (tester) async {
-      final l10n = await en();
-      final repository = FakeServerRepository();
-      await repository.save(testServer());
-      await pumpApp(tester, repository);
+  testWidgets('card overflow remove opens the teardown modal', (tester) async {
+    final l10n = await en();
+    final repository = FakeServerRepository();
+    await repository.save(testServer());
+    await pumpApp(tester, repository);
 
-      // Open the card's overflow menu and tap Remove server.
-      await tester.tap(find.byIcon(Icons.more_vert));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.actionRemoveServer));
-      await tester.pumpAndSettle();
+    // Open the card's overflow menu and tap Remove server.
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.actionRemoveServer));
+    await tester.pumpAndSettle();
 
-      // The teardown modal should now be visible instead of the old dialog.
-      expect(find.text(l10n.teardownTitle), findsOneWidget);
-      // The old plain confirm dialog should not appear.
-      expect(find.text(l10n.serverRemoveTitle), findsNothing);
-    },
-  );
+    // The teardown modal should now be visible instead of the old dialog.
+    expect(find.text(l10n.teardownTitle), findsOneWidget);
+    // The old plain confirm dialog should not appear.
+    expect(find.text(l10n.serverRemoveTitle), findsNothing);
+  });
 
   testWidgets(
     'swipe-to-dismiss opens teardown modal and does NOT remove the card',
@@ -312,11 +309,7 @@ void main() {
       expect(find.text(server.label), findsOneWidget);
 
       // Fling end-to-start to trigger the Dismissible's confirmDismiss.
-      await tester.fling(
-        find.text(server.label),
-        const Offset(-500, 0),
-        1000,
-      );
+      await tester.fling(find.text(server.label), const Offset(-500, 0), 1000);
       await tester.pumpAndSettle();
 
       // The teardown modal should have opened.

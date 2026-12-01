@@ -68,7 +68,7 @@ class EffectiveScriptResolver {
     if (override != null) {
       return Uint8List.fromList(utf8.encode(override.content));
     }
-    return originalBytesFor(relativePath);
+    return await originalBytesFor(relativePath);
   }
 
   /// Returns the installer `bundle` with every overridden asset's bytes

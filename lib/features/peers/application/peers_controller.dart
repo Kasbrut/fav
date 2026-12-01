@@ -79,7 +79,7 @@ class PeersController extends AsyncNotifier<List<Peer>> {
         _activeMutations--;
       }
     });
-    return completer.future;
+    return await completer.future;
   }
 
   /// Number of mutations currently executing (always ≤ 1 thanks to the
@@ -89,7 +89,7 @@ class PeersController extends AsyncNotifier<List<Peer>> {
 
   @override
   Future<List<Peer>> build() async {
-    return ref.read(peerRepositoryProvider).getByServerId(arg);
+    return await ref.read(peerRepositoryProvider).getByServerId(arg);
   }
 
   Logger get _logger => ref.read(_peersLoggerProvider);
@@ -102,10 +102,7 @@ class PeersController extends AsyncNotifier<List<Peer>> {
   /// Returns the freshly created [Peer]. Throws an [AppException] when the
   /// server-side script reports a known failure; the original exception
   /// is propagated otherwise.
-  Future<Peer> addPeer({
-    required String label,
-    required String password,
-  }) {
+  Future<Peer> addPeer({required String label, required String password}) {
     return runSerialised(
       () => _addPeerLocked(label: label, password: password),
     );
@@ -203,10 +200,7 @@ class PeersController extends AsyncNotifier<List<Peer>> {
   /// metadata + secret. Returns normally when the server reports "not
   /// found" — the local cleanup still happens (the server is now in the
   /// goal state regardless).
-  Future<void> revokePeer({
-    required Peer peer,
-    required String password,
-  }) {
+  Future<void> revokePeer({required Peer peer, required String password}) {
     return runSerialised(
       () => _revokePeerLocked(peer: peer, password: password),
     );
@@ -280,10 +274,7 @@ class PeersController extends AsyncNotifier<List<Peer>> {
 
   /// Renames [peer] locally. No SSH operation — the server-side `# label:`
   /// comment is forensic, not authoritative.
-  Future<void> renamePeer({
-    required Peer peer,
-    required String newLabel,
-  }) {
+  Future<void> renamePeer({required Peer peer, required String newLabel}) {
     return runSerialised(
       () => _renamePeerLocked(peer: peer, newLabel: newLabel),
     );

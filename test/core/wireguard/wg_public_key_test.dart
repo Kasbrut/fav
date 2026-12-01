@@ -16,26 +16,17 @@ void main() {
     });
 
     test('rejects a key shorter than 44 characters', () {
-      expect(
-        () => WgPublicKey.parse('tooshort'),
-        throwsFormatException,
-      );
+      expect(() => WgPublicKey.parse('tooshort'), throwsFormatException);
     });
 
     test('rejects a key that is not valid base64', () {
-      expect(
-        () => WgPublicKey.parse('!' * 44),
-        throwsFormatException,
-      );
+      expect(() => WgPublicKey.parse('!' * 44), throwsFormatException);
     });
 
     test('rejects a key whose decoded length is not 32 bytes', () {
       // 44 chars of "A" decodes to 33 bytes (32 + the implicit trailing 0
       // padding byte), which is rejected.
-      expect(
-        () => WgPublicKey.parse('A' * 44),
-        throwsFormatException,
-      );
+      expect(() => WgPublicKey.parse('A' * 44), throwsFormatException);
     });
   });
 

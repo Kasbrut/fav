@@ -16,44 +16,45 @@ typedef ClientProfileBundle = ({String rawConf, ClientProfile profile});
 /// Returns `null` when no profile has been persisted for the server; throws
 /// when the stored text fails to parse (corrupted storage).
 final FutureProviderFamily<ClientProfileBundle?, String> clientProfileProvider =
-    FutureProvider.autoDispose.family<ClientProfileBundle?, String>(
-      (ref, serverId) async {
-        final raw = await ref
-            .watch(clientProfileRepositoryProvider)
-            .getRaw(serverId);
-        if (raw == null) {
-          return null;
-        }
-        final server = await ref
-            .watch(serverRepositoryProvider)
-            .getById(serverId);
-        final installation = server?.installation;
-        final network = installation?.network;
-        if (network != null && network.status != NetworkMetadataStatus.legacy) {
-          if (!network.isStructurallyValidV2) {
-            throw AppException(
-              ErrorCode.scriptInvalid,
-              detail:
-                  'profile export blocked by ${network.status.name} '
-                  'network metadata',
-            );
-          }
-          final profile = await const ClientProfileParser().parse(
-            raw,
-            requireV2: true,
-            ipv6Mode: network.ipv6Mode,
+    FutureProvider.autoDispose.family<ClientProfileBundle?, String>((
+      ref,
+      serverId,
+    ) async {
+      final raw = await ref
+          .watch(clientProfileRepositoryProvider)
+          .getRaw(serverId);
+      if (raw == null) {
+        return null;
+      }
+      final server = await ref
+          .watch(serverRepositoryProvider)
+          .getById(serverId);
+      final installation = server?.installation;
+      final network = installation?.network;
+      if (network != null && network.status != NetworkMetadataStatus.legacy) {
+        if (!network.isStructurallyValidV2) {
+          throw AppException(
+            ErrorCode.scriptInvalid,
+            detail:
+                'profile export blocked by ${network.status.name} '
+                'network metadata',
           );
-          final problem = profileV2Problem(
-            profile: profile,
-            network: network,
-            expectedServerPublicKey: installation?.serverPublicKey,
-          );
-          if (problem != null) {
-            throw AppException(ErrorCode.scriptInvalid, detail: problem);
-          }
-          return (rawConf: raw, profile: profile);
         }
-        final profile = await const ClientProfileParser().parse(raw);
+        final profile = await const ClientProfileParser().parse(
+          raw,
+          requireV2: true,
+          ipv6Mode: network.ipv6Mode,
+        );
+        final problem = profileV2Problem(
+          profile: profile,
+          network: network,
+          expectedServerPublicKey: installation?.serverPublicKey,
+        );
+        if (problem != null) {
+          throw AppException(ErrorCode.scriptInvalid, detail: problem);
+        }
         return (rawConf: raw, profile: profile);
-      },
-    );
+      }
+      final profile = await const ClientProfileParser().parse(raw);
+      return (rawConf: raw, profile: profile);
+    });

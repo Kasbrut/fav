@@ -14,10 +14,7 @@ void main() {
     test('expandedPrivateKey is seed || pubkey (64 bytes)', () async {
       final keyPair = await Ed25519KeyPair.generate();
       expect(keyPair.expandedPrivateKey, hasLength(64));
-      expect(
-        keyPair.expandedPrivateKey.sublist(0, 32),
-        keyPair.seedBytes,
-      );
+      expect(keyPair.expandedPrivateKey.sublist(0, 32), keyPair.seedBytes);
       expect(
         keyPair.expandedPrivateKey.sublist(32, 64),
         keyPair.publicKeyBytes,

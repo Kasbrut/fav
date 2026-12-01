@@ -9,7 +9,7 @@ const String preferencesBoxName = 'preferences';
 /// Opens the encrypted `preferences` box. Hive must already be initialized.
 Future<Box<Map<dynamic, dynamic>>> openPreferencesBox(SecureStore store) async {
   final key = await resolveDbEncryptionKey(store);
-  return Hive.openBox<Map<dynamic, dynamic>>(
+  return await Hive.openBox<Map<dynamic, dynamic>>(
     preferencesBoxName,
     encryptionCipher: HiveAesCipher(key),
   );

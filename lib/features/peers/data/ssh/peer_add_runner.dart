@@ -121,10 +121,7 @@ class PeerAddRunner {
             'MTU': request.mtu.toString(),
             'PEER_LABEL': request.label,
           };
-    final command = buildSudoEnvCommand(
-      env: env,
-      remotePath: staged.path,
-    );
+    final command = buildSudoEnvCommand(env: env, remotePath: staged.path);
     // Terminate the sudo -S password with a newline, like every other call
     // site — relying on channel EOF is brittle across sudo builds (audit L2).
     final result = await ssh.run(command, stdin: '$password\n');
@@ -156,10 +153,7 @@ class PeerAddRunner {
       );
     }
     if (stderr.contains('ERR-PEER-APPLY-FAILED')) {
-      throw AppException(
-        ErrorCode.peerApplyFailed,
-        detail: _truncate(stderr),
-      );
+      throw AppException(ErrorCode.peerApplyFailed, detail: _truncate(stderr));
     }
     if (isSudoPasswordRejection(stderr)) {
       throw const AppException(

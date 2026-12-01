@@ -141,9 +141,7 @@ class AntiLockoutService {
       );
     } on Object catch (error) {
       _logger.w('Anti-lockout: aborted with ${error.runtimeType}');
-      return const AntiLockoutAborted(
-        AppException(ErrorCode.lockoutAborted),
-      );
+      return const AntiLockoutAborted(AppException(ErrorCode.lockoutAborted));
     } finally {
       await client.close();
     }

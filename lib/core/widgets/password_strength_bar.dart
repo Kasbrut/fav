@@ -39,10 +39,7 @@ class PasswordStrengthBar extends StatelessWidget {
       children: [
         LinearProgressIndicator(value: value, color: color),
         const SizedBox(height: AppSpacing.xs),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(color: color),
-        ),
+        Text(label, style: theme.textTheme.bodySmall?.copyWith(color: color)),
       ],
     );
   }

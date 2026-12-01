@@ -187,9 +187,7 @@ bool isValidVpnSubnet(String value) {
       .split('/')
       .first
       .split('.')
-      .every(
-        (octet) => octet == int.parse(octet).toString(),
-      );
+      .every((octet) => octet == int.parse(octet).toString());
 }
 
 /// Whether [value] is a valid interface MTU (576–1500).

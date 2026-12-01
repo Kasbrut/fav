@@ -44,9 +44,7 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
     // Start from a clean state even if a previous teardown left the global
     // notifier in done/failed.
     unawaited(
-      Future.microtask(
-        () => ref.invalidate(serverTeardownControllerProvider),
-      ),
+      Future.microtask(() => ref.invalidate(serverTeardownControllerProvider)),
     );
   }
 
@@ -383,10 +381,7 @@ class _FailureView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.teardownFailedTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        Text(l10n.teardownFailedTitle, style: theme.textTheme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
         Text(localizedErrorMessage(l10n, error.code)),
         if (error.detail != null) ...[

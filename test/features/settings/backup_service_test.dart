@@ -70,11 +70,8 @@ void main() {
     );
   }
 
-  BackupCodec codec() => BackupCodec(
-    memoryKiB: 8 * 1024,
-    iterations: 1,
-    random: Random(42),
-  );
+  BackupCodec codec() =>
+      BackupCodec(memoryKiB: 8 * 1024, iterations: 1, random: Random(42));
 
   test(
     'restores server, trust anchor, SSH identity and peer profile',
@@ -100,10 +97,9 @@ void main() {
       );
       await HiveServerRepository(sourceDb.serversBox).save(server);
       await HivePeerRepository(sourceDb.peersBox).save(peer);
-      await SecureSshKeyRepository(sourceStore).getOrCreate(
-        serverId: server.id,
-        comment: 'fav@server-1',
-      );
+      await SecureSshKeyRepository(
+        sourceStore,
+      ).getOrCreate(serverId: server.id, comment: 'fav@server-1');
       await HostKeyStore(sourceStore).pin(
         HostKeyFingerprint(
           host: server.host,
@@ -159,22 +155,14 @@ void main() {
   test('refuses to merge into an installation containing data', () async {
     final db = await database('occupied');
     await db.scriptsBox.put('custom', <String, Object?>{'id': 'custom'});
-    final service = BackupService(
-      db,
-      InMemorySecureStore(),
-      codec: codec(),
-    );
+    final service = BackupService(db, InMemorySecureStore(), codec: codec());
 
     expect(service.hasRestorableData, isTrue);
   });
 
   test('persists and completes resumable online verification', () async {
     final db = await database('pending');
-    final service = BackupService(
-      db,
-      InMemorySecureStore(),
-      codec: codec(),
-    );
+    final service = BackupService(db, InMemorySecureStore(), codec: codec());
 
     await service.beginOnlineRestore(
       serverIds: const ['one', 'two'],
@@ -248,9 +236,7 @@ void main() {
         await store.write('client_profile:server-1', 'partial profile');
         await store.write(
           'backup_restore_undo',
-          jsonEncode({
-            'client_profile:server-1': null,
-          }),
+          jsonEncode({'client_profile:server-1': null}),
         );
         await db.preferencesBox.put('backup_restore_journal', {
           'phase': 'writing',

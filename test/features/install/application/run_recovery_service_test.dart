@@ -148,10 +148,7 @@ void main() {
     for (final c in client.runCommands) {
       expect(c.contains('sudopw'), isFalse);
     }
-    expect(
-      client.runStdins.any((s) => s?.contains('sudopw') ?? false),
-      isTrue,
-    );
+    expect(client.runStdins.any((s) => s?.contains('sudopw') ?? false), isTrue);
   });
 
   test('preserves install secrets until resumed finalization (H4)', () async {

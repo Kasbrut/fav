@@ -33,7 +33,7 @@ class ServerListController extends AsyncNotifier<List<Server>> {
   Future<List<Server>> _loadWithPinnedHostKeys() async {
     final servers = await ref.read(serverRepositoryProvider).getAll();
     final store = ref.read(hostKeyStoreProvider);
-    return Future.wait(
+    return await Future.wait(
       servers.map((server) async {
         final pinned = await store.lookup(server.host, server.sshPort);
         return pinned == null ? server : server.copyWith(pinnedHostKey: pinned);

@@ -64,9 +64,10 @@ void main() {
         final repo = FakeServerRepository();
         final server = testServer();
         await repo.save(server);
-        final service = _container(ssh: ssh, repo: repo).read(
-          userKeyServiceProvider,
-        );
+        final service = _container(
+          ssh: ssh,
+          repo: repo,
+        ).read(userKeyServiceProvider);
 
         final updated = await service.addKeys(
           server: server,
@@ -94,9 +95,10 @@ void main() {
         final repo = FakeServerRepository();
         final server = testServer().copyWith(userAuthorizedKeys: const [_key1]);
         await repo.save(server);
-        final service = _container(ssh: ssh, repo: repo).read(
-          userKeyServiceProvider,
-        );
+        final service = _container(
+          ssh: ssh,
+          repo: repo,
+        ).read(userKeyServiceProvider);
 
         final updated = await service.addKeys(
           server: server,
@@ -117,9 +119,10 @@ void main() {
       final repo = FakeServerRepository();
       final server = testServer();
       await repo.save(server);
-      final service = _container(ssh: ssh, repo: repo).read(
-        userKeyServiceProvider,
-      );
+      final service = _container(
+        ssh: ssh,
+        repo: repo,
+      ).read(userKeyServiceProvider);
 
       await expectLater(
         service.addKeys(
@@ -145,9 +148,10 @@ void main() {
       final repo = FakeServerRepository();
       final server = testServer();
       await repo.save(server);
-      final service = _container(ssh: ssh, repo: repo).read(
-        userKeyServiceProvider,
-      );
+      final service = _container(
+        ssh: ssh,
+        repo: repo,
+      ).read(userKeyServiceProvider);
 
       final updated = await service.addKeys(
         server: server,
@@ -191,9 +195,10 @@ void main() {
       final repo = FakeServerRepository();
       final server = testServer();
       await repo.save(server);
-      final service = _container(ssh: ssh, repo: repo).read(
-        userKeyServiceProvider,
-      );
+      final service = _container(
+        ssh: ssh,
+        repo: repo,
+      ).read(userKeyServiceProvider);
 
       final updated = await service.removeKey(
         server: server,
@@ -212,9 +217,10 @@ void main() {
         userAuthorizedKeys: const [_key1, _key2],
       );
       await repo.save(server);
-      final service = _container(ssh: ssh, repo: repo).read(
-        userKeyServiceProvider,
-      );
+      final service = _container(
+        ssh: ssh,
+        repo: repo,
+      ).read(userKeyServiceProvider);
 
       final updated = await service.removeKey(
         server: server,

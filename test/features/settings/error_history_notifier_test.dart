@@ -19,9 +19,7 @@ void main() {
   test('record appends most-recent-first and caps at 20', () async {
     final repo = _FakeRepo();
     final container = ProviderContainer(
-      overrides: [
-        preferencesRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: [preferencesRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
     final ctrl = container.read(preferencesControllerProvider.notifier);
@@ -41,9 +39,7 @@ void main() {
   test('record dedups consecutive duplicates', () async {
     final repo = _FakeRepo();
     final container = ProviderContainer(
-      overrides: [
-        preferencesRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: [preferencesRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
     final ctrl = container.read(preferencesControllerProvider.notifier);

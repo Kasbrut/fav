@@ -73,10 +73,7 @@ class _PeerRenameDialogState extends State<_PeerRenameDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.actionCancel),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(l10n.actionConfirm),
-        ),
+        FilledButton(onPressed: _submit, child: Text(l10n.actionConfirm)),
       ],
     );
   }

@@ -94,11 +94,9 @@ void main() {
   test('applies monitoring on a root server and cleans up staging', () async {
     final client = clientReporting('$okMarker\n');
 
-    final outcome = await service(client).install(
-      server: keyServer(),
-      bundle: monitorBundle(),
-      wgInterface: 'wg0',
-    );
+    final outcome = await service(
+      client,
+    ).install(server: keyServer(), bundle: monitorBundle(), wgInterface: 'wg0');
 
     expect(outcome, isA<MonitoringInstallApplied>());
     // All five monitor assets were uploaded.
@@ -203,11 +201,9 @@ void main() {
       ),
     );
 
-    final outcome = await service(client).install(
-      server: keyServer(),
-      bundle: monitorBundle(),
-      wgInterface: 'wg0',
-    );
+    final outcome = await service(
+      client,
+    ).install(server: keyServer(), bundle: monitorBundle(), wgInterface: 'wg0');
 
     expect(outcome, isA<MonitoringInstallAborted>());
     expect(

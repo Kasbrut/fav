@@ -126,10 +126,7 @@ class RunRecoveryService {
     }
     final SshConnectionParams params;
     try {
-      params = await _authResolver.resolve(
-        server: server,
-        password: password,
-      );
+      params = await _authResolver.resolve(server: server, password: password);
     } on AppException catch (error) {
       return RecoveryFailed(error);
     }
@@ -159,9 +156,7 @@ class RunRecoveryService {
       // must stay before `on Object` so it is never reclassified.
       return RecoveryFailed(error);
     } on Object {
-      return const RecoveryFailed(
-        AppException(ErrorCode.connHostUnreachable),
-      );
+      return const RecoveryFailed(AppException(ErrorCode.connHostUnreachable));
     } finally {
       if (!resumeOwnsClient) {
         await client.close();
@@ -210,11 +205,7 @@ class RunRecoveryService {
       // config.env; it must not linger on the server after the app has the
       // data (spec §10.1). Best-effort — the run already completed.
       try {
-        await _runMaybeSudo(
-          client,
-          "rm -rf '${paths.runDir}'",
-          sudoPassword,
-        );
+        await _runMaybeSudo(client, "rm -rf '${paths.runDir}'", sudoPassword);
       } on Object {
         // Ignore: a cleanup failure must not turn a completed run into a
         // failure. The next recovery/teardown will retry.
@@ -223,10 +214,10 @@ class RunRecoveryService {
     }
 
     if (parsed == null) {
-      return _orphan(localRun);
+      return await _orphan(localRun);
     }
     if (!await _isInstallerAlive(client, paths, sudoPassword)) {
-      return _orphan(localRun);
+      return await _orphan(localRun);
     }
     return RecoveryResumePolling(
       client: client,

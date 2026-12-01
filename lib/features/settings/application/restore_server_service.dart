@@ -88,9 +88,7 @@ class RestoreServerService {
             port: server.sshPort,
             username: server.username,
             password: '',
-            identities: [
-              oldPair.asDartSshKeyPair(comment: 'fav@${server.id}'),
-            ],
+            identities: [oldPair.asDartSshKeyPair(comment: 'fav@${server.id}')],
             passwordAuthAllowed: false,
           ),
         );
@@ -147,9 +145,7 @@ class RestoreServerService {
           port: server.sshPort,
           username: server.username,
           password: '',
-          identities: [
-            oldPair.asDartSshKeyPair(comment: 'fav@${server.id}'),
-          ],
+          identities: [oldPair.asDartSshKeyPair(comment: 'fav@${server.id}')],
           passwordAuthAllowed: false,
         ),
       );
@@ -163,9 +159,7 @@ class RestoreServerService {
             port: server.sshPort,
             username: server.username,
             password: '',
-            identities: [
-              newPair.asDartSshKeyPair(comment: 'fav@${server.id}'),
-            ],
+            identities: [newPair.asDartSshKeyPair(comment: 'fav@${server.id}')],
             passwordAuthAllowed: false,
           ),
         );

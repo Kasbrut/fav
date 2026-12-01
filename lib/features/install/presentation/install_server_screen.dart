@@ -81,9 +81,9 @@ class _InstallServerScreenState extends ConsumerState<InstallServerScreen> {
     final isRootLogin = server.username == 'root';
     if (isRootLogin &&
         evaluatePasswordStrength(_newPassword.text) == PasswordStrength.weak) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.errPasswordTooWeak)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.errPasswordTooWeak)));
       return;
     }
     final newUser = isRootLogin
@@ -125,9 +125,7 @@ class _InstallServerScreenState extends ConsumerState<InstallServerScreen> {
       body: server == null
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
-              child: ResponsiveContent(
-                child: _form(context, l10n, server),
-              ),
+              child: ResponsiveContent(child: _form(context, l10n, server)),
             ),
     );
   }

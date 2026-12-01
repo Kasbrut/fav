@@ -27,9 +27,7 @@ const String _eventsCursorMarker = 'WG-EVT-CURSOR';
 final RegExp _eventsCursorPattern = RegExp(
   r'^WG-EVT-CURSOR ((?:[0-9]+:[0-9]+)|missing) ([0-9]+)$',
 );
-final RegExp _eventsFileIdPattern = RegExp(
-  r'^(?:[0-9]+:[0-9]+|missing)$',
-);
+final RegExp _eventsFileIdPattern = RegExp(r'^(?:[0-9]+:[0-9]+|missing)$');
 
 /// SSH-backed [MonitorRepository] that reads the agent's files via `cat`
 /// over a key-authenticated SSH session (M15-T5).

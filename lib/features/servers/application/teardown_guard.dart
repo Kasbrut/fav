@@ -8,10 +8,7 @@ import 'package:fav/features/servers/domain/server.dart';
 /// recorded install hardened SSH so password login is off
 /// (`installation.hardeningApplied`); the operator registered no own keys
 /// (`userAuthorizedKeys` empty); and "re-open SSH" is not selected.
-bool teardownWouldLockOut({
-  required Server server,
-  required bool reopenSsh,
-}) {
+bool teardownWouldLockOut({required Server server, required bool reopenSsh}) {
   if (reopenSsh) {
     return false;
   }

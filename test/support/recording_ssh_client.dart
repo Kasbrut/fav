@@ -61,7 +61,7 @@ class RecordingSshClient implements SshClient {
     if (handler == null) {
       return const SshCommandResult(stdout: '', stderr: '', exitCode: 0);
     }
-    return handler(command);
+    return await handler(command);
   }
 
   @override

@@ -37,7 +37,7 @@ Future<List<int>> resolveDbEncryptionKey(SecureStore store) async {
 /// Opens the encrypted `servers` box. Hive must already be initialized.
 Future<Box<Map<dynamic, dynamic>>> openServersBox(SecureStore store) async {
   final key = await resolveDbEncryptionKey(store);
-  return Hive.openBox<Map<dynamic, dynamic>>(
+  return await Hive.openBox<Map<dynamic, dynamic>>(
     _serversBoxName,
     encryptionCipher: HiveAesCipher(key),
   );
@@ -46,7 +46,7 @@ Future<Box<Map<dynamic, dynamic>>> openServersBox(SecureStore store) async {
 /// Opens the encrypted `runs` box. Hive must already be initialized.
 Future<Box<Map<dynamic, dynamic>>> openRunsBox(SecureStore store) async {
   final key = await resolveDbEncryptionKey(store);
-  return Hive.openBox<Map<dynamic, dynamic>>(
+  return await Hive.openBox<Map<dynamic, dynamic>>(
     _runsBoxName,
     encryptionCipher: HiveAesCipher(key),
   );
@@ -55,7 +55,7 @@ Future<Box<Map<dynamic, dynamic>>> openRunsBox(SecureStore store) async {
 /// Opens the encrypted `scripts` box. Hive must already be initialized.
 Future<Box<Map<dynamic, dynamic>>> openScriptsBox(SecureStore store) async {
   final key = await resolveDbEncryptionKey(store);
-  return Hive.openBox<Map<dynamic, dynamic>>(
+  return await Hive.openBox<Map<dynamic, dynamic>>(
     _scriptsBoxName,
     encryptionCipher: HiveAesCipher(key),
   );
@@ -70,7 +70,7 @@ Future<Box<Map<dynamic, dynamic>>> openMonitoringEventsBox(
   SecureStore store,
 ) async {
   final key = await resolveDbEncryptionKey(store);
-  return Hive.openBox<Map<dynamic, dynamic>>(
+  return await Hive.openBox<Map<dynamic, dynamic>>(
     _monitoringEventsBoxName,
     encryptionCipher: HiveAesCipher(key),
   );
@@ -83,7 +83,7 @@ Future<Box<Map<dynamic, dynamic>>> openMonitoringEventsBox(
 /// `client_profile:<peerId>` (spec §10).
 Future<Box<Map<dynamic, dynamic>>> openPeersBox(SecureStore store) async {
   final key = await resolveDbEncryptionKey(store);
-  return Hive.openBox<Map<dynamic, dynamic>>(
+  return await Hive.openBox<Map<dynamic, dynamic>>(
     _peersBoxName,
     encryptionCipher: HiveAesCipher(key),
   );

@@ -70,7 +70,7 @@ class SecureSshKeyRepository implements SshKeyRepository {
       // the DB encryption key).
       throw const FormatException('stored SSH key seed is not valid base64');
     }
-    return Ed25519KeyPair.fromSeed(seed);
+    return await Ed25519KeyPair.fromSeed(seed);
   }
 
   @override

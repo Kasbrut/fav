@@ -8,9 +8,7 @@ void main() {
   testWidgets('renders markdown body text', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: HelpMarkdownView(data: '# Hello\n\nbody text'),
-        ),
+        home: Scaffold(body: HelpMarkdownView(data: '# Hello\n\nbody text')),
       ),
     );
     expect(find.text('Hello'), findsOneWidget);

@@ -62,7 +62,7 @@ class _HelpMarkdownScreenState extends State<HelpMarkdownScreen> {
       return await _load('$base.$locale.md');
     } on Object catch (_) {
       // Fallback to EN if the localized file is missing.
-      return _load('$base.en.md');
+      return await _load('$base.en.md');
     }
   }
 

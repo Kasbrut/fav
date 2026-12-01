@@ -209,7 +209,7 @@ class MonitorPollingController extends Notifier<MonitorPollingState> {
     // The SSH-backed implementation does both in one round trip; if a
     // future implementation does not implement it, fall back to the iface.
     if (repository is SshMonitorRepository) {
-      return repository.fetchAll(
+      return await repository.fetchAll(
         server,
         eventsLineOffset: _eventsLineOffset,
         eventsFileId: _eventsFileId,

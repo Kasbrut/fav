@@ -87,16 +87,11 @@ class AboutSection extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.settingsSourceTile),
             trailing: const Icon(Icons.open_in_new),
-            onTap: () => confirmAndLaunchExternal(
-              context,
-              Uri.parse(_sourceCodeUrl),
-            ),
+            onTap: () =>
+                confirmAndLaunchExternal(context, Uri.parse(_sourceCodeUrl)),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            l10n.settingsAboutBody,
-            style: theme.textTheme.bodyMedium,
-          ),
+          Text(l10n.settingsAboutBody, style: theme.textTheme.bodyMedium),
         ],
       ),
     );

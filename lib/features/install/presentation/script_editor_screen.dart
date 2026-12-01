@@ -825,9 +825,7 @@ class _ScriptPickerSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              for (final path in paths.where(
-                (p) => scriptGroupFor(p) == group,
-              ))
+              for (final path in paths.where((p) => scriptGroupFor(p) == group))
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
@@ -903,11 +901,7 @@ class _DiffView extends StatelessWidget {
               semantic.success,
               '+',
             ),
-            DiffLineType.removed => (
-              scheme.errorContainer,
-              scheme.error,
-              '-',
-            ),
+            DiffLineType.removed => (scheme.errorContainer, scheme.error, '-'),
             DiffLineType.unchanged => (
               Colors.transparent,
               scheme.onSurfaceVariant,

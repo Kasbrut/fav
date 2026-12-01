@@ -32,9 +32,7 @@ void main() {
       UserPreferences.defaults.copyWith(themeMode: AppThemeMode.dark),
     );
     final container = ProviderContainer(
-      overrides: [
-        preferencesRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: [preferencesRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
     expect(
@@ -46,9 +44,7 @@ void main() {
   test('setThemeMode updates state and persists', () async {
     final repo = _FakeRepo();
     final container = ProviderContainer(
-      overrides: [
-        preferencesRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: [preferencesRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
     await container
@@ -61,18 +57,13 @@ void main() {
   test('setLocale changes the override', () async {
     final repo = _FakeRepo();
     final container = ProviderContainer(
-      overrides: [
-        preferencesRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: [preferencesRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
     await container
         .read(preferencesControllerProvider.notifier)
         .setLocale(LocaleChoice.forCode('it'));
-    expect(
-      container.read(localeOverrideProvider),
-      const Locale('it'),
-    );
+    expect(container.read(localeOverrideProvider), const Locale('it'));
   });
 
   test('concurrent theme + locale updates both persist (H7)', () async {
@@ -102,9 +93,7 @@ void main() {
   test('setAppLockEnabled persists the flag', () async {
     final repo = _FakeRepo();
     final container = ProviderContainer(
-      overrides: [
-        preferencesRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: [preferencesRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
     await container
@@ -124,9 +113,7 @@ void main() {
       ),
     );
     final container = ProviderContainer(
-      overrides: [
-        preferencesRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: [preferencesRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
     await container

@@ -193,9 +193,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: ':term',
                         parentNavigatorKey: _rootNavigatorKey,
-                        builder: (context, state) => GlossaryScreen(
-                          term: state.pathParameters['term'],
-                        ),
+                        builder: (context, state) =>
+                            GlossaryScreen(term: state.pathParameters['term']),
                       ),
                     ],
                   ),

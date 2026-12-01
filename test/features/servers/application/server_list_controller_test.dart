@@ -62,9 +62,7 @@ void main() {
     await repository.save(testServer(id: 'b'));
     final container = makeContainer(repository: repository);
 
-    final servers = await container.read(
-      serverListControllerProvider.future,
-    );
+    final servers = await container.read(serverListControllerProvider.future);
 
     expect(servers, hasLength(2));
   });
@@ -73,9 +71,7 @@ void main() {
     final repository = FakeServerRepository();
     await repository.save(testServer(id: 'a'));
     final secureStore = InMemorySecureStore();
-    await HostKeyStore(secureStore).pin(
-      testFingerprint(fingerprint: 'PINNED'),
-    );
+    await HostKeyStore(secureStore).pin(testFingerprint(fingerprint: 'PINNED'));
     final container = makeContainer(
       repository: repository,
       secureStore: secureStore,
@@ -138,10 +134,7 @@ void main() {
     await container.read(serverListControllerProvider.notifier).delete('a');
 
     expect(await repository.getAll(), isEmpty);
-    expect(
-      await SecureClientProfileRepository(store).getRaw('a'),
-      isNull,
-    );
+    expect(await SecureClientProfileRepository(store).getRaw('a'), isNull);
     expect(await HostKeyStore(store).lookup(host, port), isNull);
   });
 
@@ -198,10 +191,7 @@ void main() {
       await container.read(serverListControllerProvider.notifier).delete('a');
 
       expect(await repository.getById('b'), isNotNull);
-      expect(
-        await HostKeyStore(store).lookup('203.0.113.5', 22),
-        isNotNull,
-      );
+      expect(await HostKeyStore(store).lookup('203.0.113.5', 22), isNotNull);
     },
   );
 
@@ -234,9 +224,7 @@ void main() {
           .read(serverListControllerProvider.notifier)
           .reprobe(testServer(id: 'a'), password: 'password'),
       throwsA(
-        predicate(
-          (e) => e is HostKeyUnknownException && e.previouslyTrusted,
-        ),
+        predicate((e) => e is HostKeyUnknownException && e.previouslyTrusted),
       ),
     );
   });

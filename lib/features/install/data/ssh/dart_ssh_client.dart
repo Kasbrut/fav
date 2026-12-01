@@ -44,11 +44,8 @@ const Duration _commandTimeout = Duration(seconds: 60);
 /// `sudo -S` passwords and stdout can carry key material (`client.conf`).
 class DartSshClient implements SshClient {
   /// Creates a [DartSshClient] that pins host keys via the given store.
-  DartSshClient(
-    this._hostKeyStore, {
-    Logger? logger,
-    this._onHostKeyMismatch,
-  }) : _logger = logger ?? appLogger;
+  DartSshClient(this._hostKeyStore, {Logger? logger, this._onHostKeyMismatch})
+    : _logger = logger ?? appLogger;
 
   final HostKeyStore _hostKeyStore;
   final Logger _logger;
@@ -293,14 +290,8 @@ class DartSshClient implements SshClient {
 /// only — the originating [DartSshClient] still owns the connection.
 class _DartSshShellSession implements SshShellSession {
   _DartSshShellSession(this._session) {
-    _stdoutSub = _session.stdout.listen(
-      _output.add,
-      onError: _output.addError,
-    );
-    _stderrSub = _session.stderr.listen(
-      _output.add,
-      onError: _output.addError,
-    );
+    _stdoutSub = _session.stdout.listen(_output.add, onError: _output.addError);
+    _stderrSub = _session.stderr.listen(_output.add, onError: _output.addError);
     // Close the output stream once the remote process is gone, so listeners
     // see the session end.
     unawaited(_session.done.whenComplete(_output.close));

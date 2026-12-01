@@ -141,9 +141,7 @@ void main() {
   ) async {
     await pumpBar(tester, ctrlActive: true);
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    final ctrl = tester.getSemantics(
-      find.bySemanticsLabel(l10n.shellKeyCtrl),
-    );
+    final ctrl = tester.getSemantics(find.bySemanticsLabel(l10n.shellKeyCtrl));
     final alt = tester.getSemantics(find.bySemanticsLabel(l10n.shellKeyAlt));
     expect(ctrl.flagsCollection.isSelected, Tristate.isTrue);
     // ALT is a toggle too: it must expose an explicit "not selected".

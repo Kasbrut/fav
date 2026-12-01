@@ -165,11 +165,7 @@ class _Fixture {
       );
     }
     if (command.startsWith('sudo')) {
-      return const SshCommandResult(
-        stdout: _envelope,
-        stderr: '',
-        exitCode: 0,
-      );
+      return const SshCommandResult(stdout: _envelope, stderr: '', exitCode: 0);
     }
     return const SshCommandResult(stdout: '', stderr: '', exitCode: 0);
   }
@@ -539,10 +535,7 @@ PersistentKeepalive = 25
         .renamePeer(peer: p1, newLabel: 'iPhone 15');
 
     final list = await fixture.peers.getByServerId('srv-1');
-    expect(
-      list.firstWhere((p) => p.id == 'p1').label,
-      'iPhone 15',
-    );
+    expect(list.firstWhere((p) => p.id == 'p1').label, 'iPhone 15');
     expect(list.firstWhere((p) => p.id == 'p2').label, 'laptop');
   });
 

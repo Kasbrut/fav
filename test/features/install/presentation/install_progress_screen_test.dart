@@ -162,10 +162,7 @@ void main() {
     WidgetTester tester,
     AppLocalizations l10n,
   ) async {
-    await tester.scrollUntilVisible(
-      find.text(l10n.errorTechnicalDetails),
-      100,
-    );
+    await tester.scrollUntilVisible(find.text(l10n.errorTechnicalDetails), 100);
     await tester.tap(find.text(l10n.errorTechnicalDetails));
     await tester.pumpAndSettle();
   }
@@ -236,30 +233,29 @@ void main() {
     },
   );
 
-  testWidgets(
-    'a failure of a launched run still offers View full log',
-    (tester) async {
-      final l10n = await loadEn();
-      await pumpFailure(
-        tester,
-        InstallFailure(
-          error: const AppException(ErrorCode.runStepFailed),
-          run: InstallRun(
-            runId: 'aabbcc-run',
-            serverId: 'server-1',
-            status: RunStatus.failed,
-            steps: const [],
-            scriptWasModified: false,
-            startedAt: DateTime(2026, 8, 19),
-          ),
+  testWidgets('a failure of a launched run still offers View full log', (
+    tester,
+  ) async {
+    final l10n = await loadEn();
+    await pumpFailure(
+      tester,
+      InstallFailure(
+        error: const AppException(ErrorCode.runStepFailed),
+        run: InstallRun(
+          runId: 'aabbcc-run',
+          serverId: 'server-1',
+          status: RunStatus.failed,
+          steps: const [],
+          scriptWasModified: false,
+          startedAt: DateTime(2026, 8, 19),
         ),
-      );
+      ),
+    );
 
-      await expandTechnicalDetails(tester, l10n);
+    await expandTechnicalDetails(tester, l10n);
 
-      expect(find.text(l10n.runViewLog), findsOneWidget);
-    },
-  );
+    expect(find.text(l10n.runViewLog), findsOneWidget);
+  });
 
   testWidgets(
     'copying the run log scrubs identities; the on-screen view stays raw',
@@ -306,10 +302,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // The sheet shows the raw log.
-      expect(
-        find.textContaining('favops@203.0.113.5'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('favops@203.0.113.5'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.copy_outlined));
       await tester.pumpAndSettle();

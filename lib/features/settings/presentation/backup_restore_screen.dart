@@ -417,9 +417,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       ..._pendingServers.map(
                         (server) => Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppSpacing.xs,
-                          ),
+                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                           child: Row(
                             children: [
                               Icon(
@@ -787,9 +785,9 @@ class _RestoreOptionsDialogState extends State<_RestoreOptionsDialog> {
           child: Text(l10n.actionCancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(
-            _RestoreOptions(rotateSshKeys: _rotate, revokePeers: _revoke),
-          ),
+          onPressed: () => Navigator.of(
+            context,
+          ).pop(_RestoreOptions(rotateSshKeys: _rotate, revokePeers: _revoke)),
           child: Text(l10n.backupRestoreAction),
         ),
       ],

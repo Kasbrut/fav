@@ -41,9 +41,7 @@ Future<GoRouter> _pumpPicker(
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        preferencesRepositoryProvider.overrideWithValue(repo),
-      ],
+      overrides: [preferencesRepositoryProvider.overrideWithValue(repo)],
       child: MaterialApp.router(
         routerConfig: router,
         localizationsDelegates: const [

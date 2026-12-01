@@ -113,11 +113,7 @@ class BackupCodec {
         iterations: iterations,
         parallelism: parallelism,
       );
-      final box = SecretBox(
-        cipherText,
-        nonce: nonce,
-        mac: Mac(mac),
-      );
+      final box = SecretBox(cipherText, nonce: nonce, mac: Mac(mac));
       final clear = await AesGcm.with256bits().decrypt(box, secretKey: key);
       final payload = jsonDecode(utf8.decode(clear));
       if (payload is! Map<String, dynamic>) {
@@ -127,9 +123,7 @@ class BackupCodec {
     } on BackupFormatException {
       rethrow;
     } on Object {
-      throw const BackupFormatException(
-        'incorrect password or damaged backup',
-      );
+      throw const BackupFormatException('incorrect password or damaged backup');
     }
   }
 

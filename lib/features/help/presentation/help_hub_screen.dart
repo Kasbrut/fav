@@ -22,9 +22,7 @@ class HelpHubScreen extends StatelessWidget {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppSizes.contentMaxWidth,
-          ),
+          constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [

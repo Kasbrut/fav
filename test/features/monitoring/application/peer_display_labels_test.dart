@@ -112,10 +112,7 @@ void main() {
     });
 
     test('uses raw pubkey as stable tie-breaker among unlabelled peers', () {
-      final result = sortPeersByDisplay(
-        const ['kZ', 'kA', 'kM'],
-        const {},
-      );
+      final result = sortPeersByDisplay(const ['kZ', 'kA', 'kM'], const {});
       expect(result, ['kA', 'kM', 'kZ']);
     });
   });

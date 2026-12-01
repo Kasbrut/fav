@@ -67,15 +67,14 @@ void main() {
         );
         addTearDown(container.dispose);
         final error = Completer<Object>();
-        final subscription = container.listen(
-          clientProfileProvider('srv-1'),
-          (_, next) {
-            if (next.hasError && !error.isCompleted) {
-              error.complete(next.error!);
-            }
-          },
-          fireImmediately: true,
-        );
+        final subscription = container.listen(clientProfileProvider('srv-1'), (
+          _,
+          next,
+        ) {
+          if (next.hasError && !error.isCompleted) {
+            error.complete(next.error!);
+          }
+        }, fireImmediately: true);
         addTearDown(subscription.close);
 
         expect(

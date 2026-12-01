@@ -96,9 +96,9 @@ class _AddServerScreenState extends ConsumerState<AddServerScreen> {
     if (_isRootLogin &&
         evaluatePasswordStrength(_newPassword.text) == PasswordStrength.weak) {
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.errPasswordTooWeak)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.errPasswordTooWeak)));
       return;
     }
     // Drop the field focus before opening the host-key dialog. Otherwise

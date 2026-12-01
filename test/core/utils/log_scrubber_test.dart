@@ -61,10 +61,7 @@ void main() {
     });
 
     test('scrubLog joins buffered lines and scrubs each', () {
-      final text = scrubLog([
-        'connecting to 10.0.0.5',
-        'plain line',
-      ]);
+      final text = scrubLog(['connecting to 10.0.0.5', 'plain line']);
       expect(text, 'connecting to <ip>\nplain line');
     });
 

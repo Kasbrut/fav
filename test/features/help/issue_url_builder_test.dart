@@ -51,9 +51,7 @@ void main() {
 
     expect(
       result.url.toString(),
-      startsWith(
-        'https://github.com/Kasbrut/fav/issues/new',
-      ),
+      startsWith('https://github.com/Kasbrut/fav/issues/new'),
     );
     expect(result.url.queryParameters['template'], 'user-report.md');
     expect(result.url.queryParameters['title'], isNotEmpty);

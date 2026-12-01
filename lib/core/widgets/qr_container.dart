@@ -24,11 +24,7 @@ class QrContainer extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.large),
         border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
-      child: QrImageView(
-        data: data,
-        size: size,
-        backgroundColor: Colors.white,
-      ),
+      child: QrImageView(data: data, size: size, backgroundColor: Colors.white),
     );
   }
 }

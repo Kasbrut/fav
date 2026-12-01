@@ -114,10 +114,7 @@ void main() {
   group('buildSudoEnvCommand', () {
     test('builds a stable, key-sorted sudo env invocation', () {
       expect(
-        buildSudoEnvCommand(
-          env: {'B': '2', 'A': '1'},
-          remotePath: '/tmp/x.sh',
-        ),
+        buildSudoEnvCommand(env: {'B': '2', 'A': '1'}, remotePath: '/tmp/x.sh'),
         "sudo -S -p '' -- env A='1' B='2' bash '/tmp/x.sh'",
       );
     });

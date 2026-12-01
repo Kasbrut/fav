@@ -43,10 +43,7 @@ void main() {
     expect(fields[3].enabled, isFalse);
 
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    expect(
-      find.byTooltip(l10n.actionBackToServers),
-      findsOneWidget,
-    );
+    expect(find.byTooltip(l10n.actionBackToServers), findsOneWidget);
     await tester.tap(find.text(l10n.actionEditConnection));
     await tester.pump();
 

@@ -246,10 +246,7 @@ void main() {
     await tester.tap(find.text('vps-amsterdam'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(l10n.detailSectionSystem.toUpperCase()),
-      findsOneWidget,
-    );
+    expect(find.text(l10n.detailSectionSystem.toUpperCase()), findsOneWidget);
   });
 
   testWidgets('re-probing a server reports success', (tester) async {
@@ -295,9 +292,7 @@ void main() {
     expect(find.text('home-lab'), findsNothing);
   });
 
-  testWidgets('the search field shows an empty-result message', (
-    tester,
-  ) async {
+  testWidgets('the search field shows an empty-result message', (tester) async {
     final l10n = await loadEn();
     final repository = FakeServerRepository();
     await repository.save(testServer(label: 'vps-amsterdam'));

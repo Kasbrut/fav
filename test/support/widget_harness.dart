@@ -22,9 +22,7 @@ Future<void> pumpThemed(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
-        body: Center(
-          child: SizedBox(width: 360, child: child),
-        ),
+        body: Center(child: SizedBox(width: 360, child: child)),
       ),
     ),
   );

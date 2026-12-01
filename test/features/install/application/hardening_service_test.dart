@@ -77,10 +77,7 @@ void main() {
     );
     final outcome = await run(client);
     expect(outcome, isA<HardeningAborted>());
-    expect(
-      (outcome as HardeningAborted).error.code,
-      ErrorCode.lockoutAborted,
-    );
+    expect((outcome as HardeningAborted).error.code, ErrorCode.lockoutAborted);
   });
 
   test(

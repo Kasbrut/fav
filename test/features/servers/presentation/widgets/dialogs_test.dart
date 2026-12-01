@@ -55,9 +55,7 @@ void main() {
 
   testWidgets(
     'host key dialog shows the algorithm-labelled fingerprint inline',
-    (
-      tester,
-    ) async {
+    (tester) async {
       await pumpHost(tester, (context) async {
         await showHostKeyDialog(context, fingerprint());
       });

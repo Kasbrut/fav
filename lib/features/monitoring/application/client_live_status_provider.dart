@@ -46,9 +46,7 @@ class ClientLiveStatusKey {
 final ProviderFamily<ClientLiveStatus, ClientLiveStatusKey>
 clientLiveStatusProvider = Provider.autoDispose
     .family<ClientLiveStatus, ClientLiveStatusKey>((ref, key) {
-      final polling = ref.watch(
-        monitorPollingControllerProvider(key.serverId),
-      );
+      final polling = ref.watch(monitorPollingControllerProvider(key.serverId));
 
       // Surface transient transport errors as the matching Unknown case.
       if (polling.lastErrorReason != null && polling.snapshot == null) {

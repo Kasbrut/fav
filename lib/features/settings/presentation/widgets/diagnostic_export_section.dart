@@ -40,9 +40,7 @@ class DiagnosticExportSection extends ConsumerWidget {
             title: Text(l10n.settingsDiagnosticContentsHeader),
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: AppSpacing.sm,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

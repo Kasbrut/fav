@@ -8,9 +8,7 @@ import 'package:flutter/material.dart';
 /// reference, so the Primer palette is pinned rather than algorithmically
 /// derived.
 ColorScheme buildLightColorScheme() {
-  return ColorScheme.fromSeed(
-    seedColor: AppColors.lightAccent,
-  ).copyWith(
+  return ColorScheme.fromSeed(seedColor: AppColors.lightAccent).copyWith(
     primary: AppColors.lightAccent,
     onPrimary: AppColors.onEmphasis,
     surface: AppColors.lightSurface,

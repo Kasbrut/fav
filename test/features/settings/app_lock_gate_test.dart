@@ -367,9 +367,7 @@ void main() {
     expect(find.text('CONTENT'), findsOneWidget);
   });
 
-  testWidgets('a canceled prompt does not re-prompt on resume', (
-    tester,
-  ) async {
+  testWidgets('a canceled prompt does not re-prompt on resume', (tester) async {
     final auth = FakeDeviceAuthService(outcome: DeviceAuthOutcome.failed);
     await tester.pumpWidget(buildApp(lockEnabled: true, auth: auth));
     await tester.pumpAndSettle();

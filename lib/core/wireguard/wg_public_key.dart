@@ -31,9 +31,7 @@ class WgPublicKey {
     try {
       bytes = base64.decode(trimmed);
     } on FormatException {
-      throw const FormatException(
-        'WireGuard public key is not valid base64',
-      );
+      throw const FormatException('WireGuard public key is not valid base64');
     }
     if (bytes.length != 32) {
       throw FormatException(
@@ -58,9 +56,7 @@ class WgPublicKey {
     try {
       seed = base64.decode(privateKey.trim());
     } on FormatException {
-      throw const FormatException(
-        'WireGuard private key is not valid base64',
-      );
+      throw const FormatException('WireGuard private key is not valid base64');
     }
     if (seed.length != 32) {
       throw FormatException(

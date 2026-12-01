@@ -22,10 +22,8 @@ enum PeerRevokeOutcome {
 /// Runs `peer_revoke.sh` over an SSH session.
 class PeerRevokeRunner {
   /// Creates a [PeerRevokeRunner].
-  PeerRevokeRunner({
-    required this._scriptSource,
-    Logger? logger,
-  }) : _logger = logger ?? appLogger;
+  PeerRevokeRunner({required this._scriptSource, Logger? logger})
+    : _logger = logger ?? appLogger;
 
   final PeerScriptSource _scriptSource;
   final Logger _logger;
@@ -74,10 +72,7 @@ class PeerRevokeRunner {
         'FAV_PEER_MANAGER': '${staged.dir}/peer_manager.py',
       });
     }
-    final command = buildSudoEnvCommand(
-      env: env,
-      remotePath: staged.path,
-    );
+    final command = buildSudoEnvCommand(env: env, remotePath: staged.path);
     // Terminate the sudo -S password with a newline, like every other call
     // site — relying on channel EOF is brittle across sudo builds (audit L2).
     final result = await ssh.run(command, stdin: '$password\n');

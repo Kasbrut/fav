@@ -49,14 +49,8 @@ void main() {
       // value could collapse distinct fingerprints into one string
       // (security audit M2 on the 3.x migration). Reject instead.
       expect(sha256FingerprintFromHandler(utf8.encode('AbCdEf012')), isNull);
-      expect(
-        sha256FingerprintFromHandler(utf8.encode('SHA256:short')),
-        isNull,
-      );
-      expect(
-        sha256FingerprintFromHandler(utf8.encode('MD5:aa:bb:cc')),
-        isNull,
-      );
+      expect(sha256FingerprintFromHandler(utf8.encode('SHA256:short')), isNull);
+      expect(sha256FingerprintFromHandler(utf8.encode('MD5:aa:bb:cc')), isNull);
       // Invalid UTF-8 must not be lossily accepted.
       expect(sha256FingerprintFromHandler([0xff, 0xfe, 0x00]), isNull);
     });

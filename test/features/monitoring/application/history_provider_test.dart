@@ -42,10 +42,9 @@ void main() {
       addTearDown(container.dispose);
       final controller = container.read(historyFilterProvider('srv').notifier)
         ..toggleEventType(PeerEventType.connect);
-      expect(
-        container.read(historyFilterProvider('srv')).eventTypes,
-        {PeerEventType.disconnect},
-      );
+      expect(container.read(historyFilterProvider('srv')).eventTypes, {
+        PeerEventType.disconnect,
+      });
       controller.toggleEventType(PeerEventType.connect);
       expect(
         container.read(historyFilterProvider('srv')).eventTypes,
@@ -88,9 +87,7 @@ void main() {
       ];
 
       final container = ProviderContainer(
-        overrides: [
-          peerEventsProvider('srv').overrideWith((ref) => events),
-        ],
+        overrides: [peerEventsProvider('srv').overrideWith((ref) => events)],
       );
       addTearDown(container.dispose);
       container.listen(serverHistoryProvider('srv'), (_, _) {});
@@ -145,9 +142,7 @@ void main() {
         ),
       ];
       final container = ProviderContainer(
-        overrides: [
-          peerEventsProvider('srv').overrideWith((ref) => events),
-        ],
+        overrides: [peerEventsProvider('srv').overrideWith((ref) => events)],
       );
       addTearDown(container.dispose);
       container.listen(serverHistoryProvider('srv'), (_, _) {});
