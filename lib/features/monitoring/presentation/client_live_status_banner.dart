@@ -26,10 +26,7 @@ class ClientLiveStatusBanner extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final status = ref.watch(
       clientLiveStatusProvider(
-        ClientLiveStatusKey(
-          serverId: serverId,
-          peerPublicKey: clientPublicKey,
-        ),
+        ClientLiveStatusKey(serverId: serverId, peerPublicKey: clientPublicKey),
       ),
     );
     final (AppBannerVariant variant, IconData icon, String message) =

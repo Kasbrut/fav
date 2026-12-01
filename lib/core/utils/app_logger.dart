@@ -143,10 +143,7 @@ final Logger appLogger = Logger(
           ),
         )
       : RedactingLogPrinter(SimplePrinter()),
-  output: MultiOutput([
-    if (kDebugMode) ConsoleOutput(),
-    appLogBuffer,
-  ]),
+  output: MultiOutput([if (kDebugMode) ConsoleOutput(), appLogBuffer]),
 );
 
 /// Exposes [appLogBuffer] so widgets and tests can read (or override) it.
@@ -155,6 +152,4 @@ final Provider<AppLogBuffer> appLogBufferProvider = Provider<AppLogBuffer>(
 );
 
 /// Exposes [appLogger] to the widget tree so it can be overridden in tests.
-final Provider<Logger> loggerProvider = Provider<Logger>(
-  (ref) => appLogger,
-);
+final Provider<Logger> loggerProvider = Provider<Logger>((ref) => appLogger);

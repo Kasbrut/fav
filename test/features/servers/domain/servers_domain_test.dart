@@ -71,10 +71,7 @@ void main() {
   group('HostKeyFingerprint', () {
     test('equality, hashCode and copyWith', () {
       expect(buildFingerprint(), equals(buildFingerprint()));
-      expect(
-        buildFingerprint().hashCode,
-        equals(buildFingerprint().hashCode),
-      );
+      expect(buildFingerprint().hashCode, equals(buildFingerprint().hashCode));
       final changed = buildFingerprint().copyWith(fingerprint: 'dd:ee:ff');
       expect(buildFingerprint(), isNot(equals(changed)));
     });

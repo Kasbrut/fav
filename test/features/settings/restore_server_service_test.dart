@@ -24,10 +24,7 @@ void main() {
   });
 
   test('peer list parser rejects unexpected server output', () {
-    expect(
-      () => parseWireGuardPeerKeys('permission denied'),
-      throwsStateError,
-    );
+    expect(() => parseWireGuardPeerKeys('permission denied'), throwsStateError);
   });
 
   test(

@@ -5,11 +5,8 @@ import 'package:fav/features/settings/data/backup_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  BackupCodec codec() => BackupCodec(
-    memoryKiB: 8 * 1024,
-    iterations: 1,
-    random: Random(42),
-  );
+  BackupCodec codec() =>
+      BackupCodec(memoryKiB: 8 * 1024, iterations: 1, random: Random(42));
 
   Future<List<int>> alteredEnvelope(
     void Function(Map<String, dynamic>) alter,

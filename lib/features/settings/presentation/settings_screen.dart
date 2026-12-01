@@ -46,9 +46,7 @@ class SettingsScreen extends ConsumerWidget {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppSizes.contentMaxWidth,
-          ),
+          constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,

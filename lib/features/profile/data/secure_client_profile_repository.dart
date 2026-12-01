@@ -19,10 +19,7 @@ class SecureClientProfileRepository implements ClientProfileRepository {
   String _key(String serverId) => '$_keyPrefix$serverId';
 
   @override
-  Future<void> save({
-    required String serverId,
-    required String rawConf,
-  }) {
+  Future<void> save({required String serverId, required String rawConf}) {
     return _store.write(_key(serverId), rawConf);
   }
 

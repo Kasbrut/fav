@@ -217,9 +217,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
             FilledButton(
               onPressed: () async {
                 _copiedLogs = controller.text;
-                await Clipboard.setData(
-                  ClipboardData(text: controller.text),
-                );
+                await Clipboard.setData(ClipboardData(text: controller.text));
                 if (ctx.mounted) Navigator.of(ctx).pop(true);
               },
               child: Text(l10n.helpReportLogsCopyContinue),
@@ -325,18 +323,13 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<ErrorCode?>(
               initialValue: _code,
-              decoration: InputDecoration(
-                labelText: l10n.helpReportErrorCode,
-              ),
+              decoration: InputDecoration(labelText: l10n.helpReportErrorCode),
               items: [
                 DropdownMenuItem<ErrorCode?>(
                   child: Text(l10n.helpReportErrorCodeNone),
                 ),
                 for (final c in ErrorCode.values)
-                  DropdownMenuItem<ErrorCode?>(
-                    value: c,
-                    child: Text(c.id),
-                  ),
+                  DropdownMenuItem<ErrorCode?>(value: c, child: Text(c.id)),
               ],
               onChanged: (v) => setState(() => _code = v),
             ),
@@ -506,10 +499,7 @@ class _FallbackDialog extends StatelessWidget {
           onPressed: onClose,
           child: Text(l10n.helpReportFallbackClose),
         ),
-        TextButton(
-          onPressed: onCopy,
-          child: Text(l10n.helpReportFallbackCopy),
-        ),
+        TextButton(onPressed: onCopy, child: Text(l10n.helpReportFallbackCopy)),
         FilledButton(
           onPressed: onOpenLink,
           child: Text(l10n.helpReportFallbackOpenLink),

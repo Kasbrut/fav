@@ -67,9 +67,7 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen> {
           : null,
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppSizes.contentMaxWidth,
-          ),
+          constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
           child: Column(
             children: [
               const _IncompleteRunsBanner(),
@@ -228,9 +226,9 @@ class _IncompleteRunsBanner extends ConsumerWidget {
         );
         context.go(installProgressRoute);
       case RecoveryCompleted():
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.recoveryCompletedMessage)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.recoveryCompletedMessage)));
       case RecoveryOrphaned():
         await showDialog<void>(
           context: context,

@@ -131,11 +131,7 @@ void main() {
   }) {
     return container
         .read(installControllerProvider.notifier)
-        .start(
-          server: testServer(),
-          options: options,
-          sshPassword: 'pw',
-        );
+        .start(server: testServer(), options: options, sshPassword: 'pw');
   }
 
   test('fails when the bundled script integrity check fails', () async {
@@ -167,9 +163,7 @@ void main() {
     );
     expect(
       output.lines,
-      contains(
-        matches(RegExp('Install.*InstallFailure.*connHostUnreachable')),
-      ),
+      contains(matches(RegExp('Install.*InstallFailure.*connHostUnreachable'))),
       reason: 'the failure transition must carry the error code',
     );
   });
@@ -187,9 +181,7 @@ void main() {
     );
     await startInstall(container);
 
-    final line = output.lines.firstWhere(
-      (l) => l.contains('InstallFailure'),
-    );
+    final line = output.lines.firstWhere((l) => l.contains('InstallFailure'));
     expect(line, contains('boom'), reason: 'the detail must still be logged');
     expect(line, isNot(contains('\n')), reason: 'newlines must be collapsed');
     expect(
@@ -422,10 +414,7 @@ void main() {
 
     final state = container.read(installControllerProvider);
     expect(state, isA<InstallFailure>());
-    expect(
-      (state as InstallFailure).error.code,
-      ErrorCode.connHostUnreachable,
-    );
+    expect((state as InstallFailure).error.code, ErrorCode.connHostUnreachable);
     expect(state.run, isNull);
   });
 
@@ -440,10 +429,7 @@ void main() {
 
     final state = container.read(installControllerProvider);
     expect(state, isA<InstallFailure>());
-    expect(
-      (state as InstallFailure).error.code,
-      ErrorCode.connHostUnreachable,
-    );
+    expect((state as InstallFailure).error.code, ErrorCode.connHostUnreachable);
     expect(state.run?.status, RunStatus.orphaned);
   });
 
@@ -1035,10 +1021,7 @@ AllowedIPs = 0.0.0.0/0, ::/0
         if (keyAvailable) {
           await container
               .read(sshKeyRepositoryProvider)
-              .getOrCreate(
-                serverId: 'srv-1',
-                comment: 'fav@srv-1',
-              );
+              .getOrCreate(serverId: 'srv-1', comment: 'fav@srv-1');
         }
         await container
             .read(installControllerProvider.notifier)

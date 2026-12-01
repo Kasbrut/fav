@@ -35,15 +35,11 @@ void main() {
       final store = InMemorySecureStore();
       final repository = SecureSshKeyRepository(store);
       // Pre-create a key under the server id so resolve() finds it.
-      await repository.getOrCreate(
-        serverId: 'srv-1',
-        comment: 'fav@srv-1',
-      );
+      await repository.getOrCreate(serverId: 'srv-1', comment: 'fav@srv-1');
 
-      final params = await makeResolver(repository).resolve(
-        server: _serverWithKey('srv-1'),
-        password: 'should-be-ignored',
-      );
+      final params = await makeResolver(
+        repository,
+      ).resolve(server: _serverWithKey('srv-1'), password: 'should-be-ignored');
 
       expect(params.identities, isNotNull);
       expect(params.identities, hasLength(1));
@@ -75,10 +71,9 @@ void main() {
   test('falls back to password auth when no key is registered', () async {
     final repository = SecureSshKeyRepository(InMemorySecureStore());
 
-    final params = await makeResolver(repository).resolve(
-      server: _serverWithoutKey(),
-      password: 'secret',
-    );
+    final params = await makeResolver(
+      repository,
+    ).resolve(server: _serverWithoutKey(), password: 'secret');
 
     expect(params.identities, isNull);
     expect(params.passwordAuthAllowed, isTrue);
@@ -103,10 +98,9 @@ void main() {
       final repository = SecureSshKeyRepository(InMemorySecureStore());
 
       await expectLater(
-        makeResolver(repository).resolve(
-          server: _serverWithoutKey(),
-          password: '',
-        ),
+        makeResolver(
+          repository,
+        ).resolve(server: _serverWithoutKey(), password: ''),
         throwsArgumentError,
       );
     },

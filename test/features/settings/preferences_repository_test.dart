@@ -10,7 +10,7 @@ import 'package:hive_ce/hive.dart';
 
 Future<Box<Map<dynamic, dynamic>>> _openBox(String dir) async {
   Hive.init(dir);
-  return Hive.openBox<Map<dynamic, dynamic>>(
+  return await Hive.openBox<Map<dynamic, dynamic>>(
     'prefs_${DateTime.now().microsecondsSinceEpoch}',
   );
 }

@@ -47,10 +47,9 @@ class ConnectionTimelineChart extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final labels = ref.watch(peerDisplayLabelsProvider(serverId));
-    final peers = sortPeersByDisplay(
-      <String>{for (final s in sessions) s.peerPublicKey},
-      labels,
-    );
+    final peers = sortPeersByDisplay(<String>{
+      for (final s in sessions) s.peerPublicKey,
+    }, labels);
     final byPeer = <String, List<ConnectionSession>>{
       for (final peer in peers) peer: [],
     };

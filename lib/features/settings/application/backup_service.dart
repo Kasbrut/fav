@@ -63,11 +63,8 @@ class PendingRestore {
 /// Creates and restores encrypted, portable FAV backups.
 class BackupService {
   /// Creates a service over the app's persistence stores.
-  BackupService(
-    this._database,
-    this._secureStore, {
-    BackupCodec? codec,
-  }) : _codec = codec ?? BackupCodec();
+  BackupService(this._database, this._secureStore, {BackupCodec? codec})
+    : _codec = codec ?? BackupCodec();
 
   final AppDatabase _database;
   final SecureStore _secureStore;
@@ -278,7 +275,7 @@ class BackupService {
         'legacyProfiles': legacy,
       },
     };
-    return _codec.encrypt(payload: payload, password: password);
+    return await _codec.encrypt(payload: payload, password: password);
   }
 
   /// Summarizes the data that a newly created backup will contain.
@@ -400,9 +397,8 @@ class BackupService {
       )
       .toList();
 
-  Map<String, Object?> _jsonMap(Map<dynamic, dynamic> value) => value.map(
-    (key, item) => MapEntry(key.toString(), _jsonValue(item)),
-  );
+  Map<String, Object?> _jsonMap(Map<dynamic, dynamic> value) =>
+      value.map((key, item) => MapEntry(key.toString(), _jsonValue(item)));
 
   Object? _jsonValue(Object? value) {
     if (value is Map<dynamic, dynamic>) return _jsonMap(value);
@@ -431,9 +427,7 @@ class BackupService {
       final peers = _validatedRows(boxes['peers'] as List<dynamic>);
       final runs = _validatedRows(boxes['runs'] as List<dynamic>);
       final scripts = _validatedRows(boxes['scripts'] as List<dynamic>);
-      final preferences = _validatedRows(
-        boxes['preferences'] as List<dynamic>,
-      );
+      final preferences = _validatedRows(boxes['preferences'] as List<dynamic>);
       if (servers.length > 1000 || peers.length > 10000) {
         throw const BackupFormatException('backup contains too many records');
       }
@@ -481,9 +475,7 @@ class BackupService {
       if (key.isEmpty || !keys.add(key)) {
         throw const BackupFormatException('invalid backup row key');
       }
-      result.add(
-        MapEntry(key, rowValue['value'] as Map<String, dynamic>),
-      );
+      result.add(MapEntry(key, rowValue['value'] as Map<String, dynamic>));
     }
     return result;
   }
@@ -492,9 +484,7 @@ class BackupService {
     return rows.map((rowValue) {
       final row = Map<String, dynamic>.from(rowValue as Map<String, dynamic>);
       final value =
-          Map<String, dynamic>.from(
-              row['value'] as Map<String, dynamic>,
-            )
+          Map<String, dynamic>.from(row['value'] as Map<String, dynamic>)
             ..['appLockEnabled'] = false
             ..['recentErrors'] = <Object?>[];
       row['value'] = value;

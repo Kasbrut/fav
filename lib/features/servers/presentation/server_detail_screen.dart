@@ -118,9 +118,9 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
           .read(serverListControllerProvider.notifier)
           .reprobe(server, password: password);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.reprobeSuccess)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.reprobeSuccess)));
       }
     } on HostKeyUnknownException catch (pending) {
       // The host key needs (re-)confirmation — a legacy MD5-era pin after
@@ -225,9 +225,9 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
           .read(serverListControllerProvider.notifier)
           .replaceHostKey(server, replacement, password: password);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.hostKeyReplaceSuccess)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.hostKeyReplaceSuccess)));
       }
     } on AppException catch (error) {
       if (mounted) {
@@ -263,20 +263,16 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
       return;
     }
     if (server.userAuthorizedKeys.contains(line)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.sshKeyDuplicate)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.sshKeyDuplicate)));
       return;
     }
     await _runKeyOp(
       server,
       (password) => ref
           .read(userKeyServiceProvider)
-          .addKeys(
-            server: server,
-            keyLines: [line],
-            password: password,
-          ),
+          .addKeys(server: server, keyLines: [line], password: password),
       successMessage: l10n.sshKeyAddedSnack,
     );
   }
@@ -308,11 +304,7 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
       server,
       (password) => ref
           .read(userKeyServiceProvider)
-          .removeKey(
-            server: server,
-            keyLine: line,
-            password: password,
-          ),
+          .removeKey(server: server, keyLine: line, password: password),
       successMessage: l10n.sshKeyRemovedSnack,
     );
   }
@@ -343,9 +335,9 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
       }
       await ref.read(serverListControllerProvider.notifier).refresh();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(successMessage)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(successMessage)));
       }
     } on HostKeyUnknownException catch (pending) {
       // Confirm-pin-retry, like every interactive SSH entry point (M3).
@@ -435,9 +427,7 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
       _autoCheckedServerId = server.id;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          unawaited(
-            _checkWireguardPort(server, allowPasswordPrompt: false),
-          );
+          unawaited(_checkWireguardPort(server, allowPasswordPrompt: false));
         }
       });
     }
@@ -479,10 +469,8 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
               _WireguardPortBanner(
                 server: server,
                 busy: _portCheckBusy,
-                onCheckAgain: () => _checkWireguardPort(
-                  server,
-                  allowPasswordPrompt: true,
-                ),
+                onCheckAgain: () =>
+                    _checkWireguardPort(server, allowPasswordPrompt: true),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
@@ -492,10 +480,8 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
               installation: server.installation,
               serverId: server.id,
               portCheckBusy: _portCheckBusy,
-              onCheckPort: () => _checkWireguardPort(
-                server,
-                allowPasswordPrompt: true,
-              ),
+              onCheckPort: () =>
+                  _checkWireguardPort(server, allowPasswordPrompt: true),
             ),
             if (server.installation != null) ...[
               const SizedBox(height: AppSpacing.lg),
@@ -701,10 +687,7 @@ class _SystemSection extends StatelessWidget {
           : [
               DetailRow(label: l10n.metaOs, value: data.prettyName),
               DetailRow(label: l10n.metaKernel, value: data.kernelVersion),
-              DetailRow(
-                label: l10n.metaArchitecture,
-                value: data.architecture,
-              ),
+              DetailRow(label: l10n.metaArchitecture, value: data.architecture),
               DetailRow(label: l10n.metaHostname, value: data.hostname),
               DetailRow(
                 label: l10n.metaMemory,

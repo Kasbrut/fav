@@ -36,10 +36,7 @@ void main() {
 
     test('uses m+s for durations < 1 hour', () {
       expect(formatDuration(l10n, const Duration(minutes: 5)), '5m 0s');
-      expect(
-        formatDuration(l10n, const Duration(seconds: 45)),
-        '0m 45s',
-      );
+      expect(formatDuration(l10n, const Duration(seconds: 45)), '0m 45s');
     });
   });
 }

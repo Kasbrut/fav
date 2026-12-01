@@ -89,11 +89,7 @@ class _SshShellScreenState extends ConsumerState<SshShellScreen> {
     unawaited(_outputSub?.cancel());
     _wiredSession = session;
     _terminal.onOutput = (data) {
-      final out = applyStickyModifiers(
-        data,
-        ctrl: _ctrlArmed,
-        alt: _altArmed,
-      );
+      final out = applyStickyModifiers(data, ctrl: _ctrlArmed, alt: _altArmed);
       _disarmModifiers();
       session.write(Uint8List.fromList(utf8.encode(out)));
     };

@@ -199,19 +199,14 @@ void main() {
       addTearDown(tester.view.reset);
       // Capture what reaches the clipboard.
       String? copied;
-      messenger.setMockMethodCallHandler(SystemChannels.platform, (
-        call,
-      ) async {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'Clipboard.setData') {
           copied = (call.arguments as Map)['text'] as String?;
         }
         return null;
       });
       addTearDown(
-        () => messenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
       );
 
       final buffer = AppLogBuffer(capacity: 10)
@@ -276,19 +271,14 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       String? copied;
-      messenger.setMockMethodCallHandler(SystemChannels.platform, (
-        call,
-      ) async {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'Clipboard.setData') {
           copied = (call.arguments as Map)['text'] as String?;
         }
         return null;
       });
       addTearDown(
-        () => messenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
       );
 
       var launches = 0;

@@ -95,24 +95,14 @@ void main() {
 
   test('rejects incomplete or unsafe v2 transport identities', () {
     expect(
-      () => render(
-        operationId: '',
-        ipv6UlaSubnet: '',
-      ),
+      () => render(operationId: '', ipv6UlaSubnet: ''),
       throwsArgumentError,
     );
-    expect(
-      () => render(
-        installationId: r'bad$(id)',
-      ),
-      throwsArgumentError,
-    );
+    expect(() => render(installationId: r'bad$(id)'), throwsArgumentError);
   });
 
   test('NEW_USERNAME falls back to the login user when no user is created', () {
-    final map = parse(
-      render(loginUser: 'operator'),
-    );
+    final map = parse(render(loginUser: 'operator'));
     expect(map['CREATE_USER'], '"false"');
     // So 25_deploy_app_key / 26_deploy_user_keys target the login user, not
     // root, when installing as an existing non-root sudoer.
@@ -156,9 +146,7 @@ void main() {
     const k1 = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA user@laptop';
     const k2 = 'ssh-rsa AAAAB3NzaC1yc2E= desktop';
     final map = parse(
-      render(
-        options: const AdvancedOptions(userAuthorizedKeys: [k1, k2]),
-      ),
+      render(options: const AdvancedOptions(userAuthorizedKeys: [k1, k2])),
     );
     final value = map['USER_AUTHORIZED_KEYS_B64']!;
     // Strip the surrounding quotes added by the renderer.

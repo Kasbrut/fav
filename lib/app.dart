@@ -106,11 +106,7 @@ class _BootFailureScreen extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.xl),
           children: [
             const SizedBox(height: AppSpacing.xl),
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: theme.colorScheme.error,
-            ),
+            Icon(Icons.error_outline, size: 64, color: theme.colorScheme.error),
             const SizedBox(height: AppSpacing.lg),
             Text(
               l10n.bootFailureTitle,

@@ -83,9 +83,7 @@ class HardeningService {
     final remoteScript = '/tmp/wg-hrd-${paths.runId}.sh';
     final password = '${identity.password}\n';
     try {
-      _logger.i(
-        'Hardening: connecting as the management user (key-only)',
-      );
+      _logger.i('Hardening: connecting as the management user (key-only)');
       // Key-only connect proves that 80_hardening.sh wrote authorized_keys
       // correctly. If this fails, password auth has not been disabled yet
       // and the server stays reachable as before.

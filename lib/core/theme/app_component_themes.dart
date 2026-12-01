@@ -205,11 +205,7 @@ DialogThemeData buildDialogTheme(ColorScheme scheme) {
 
 /// Builds the [DividerThemeData] — a 1 px hairline in the subtle border tone.
 DividerThemeData buildDividerTheme(ColorScheme scheme) {
-  return DividerThemeData(
-    color: scheme.outlineVariant,
-    space: 1,
-    thickness: 1,
-  );
+  return DividerThemeData(color: scheme.outlineVariant, space: 1, thickness: 1);
 }
 
 /// Builds the [SnackBarThemeData].

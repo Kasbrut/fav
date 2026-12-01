@@ -46,10 +46,7 @@ class SectionRadioCard<T> extends StatelessWidget {
         child: Column(
           children: [
             for (final option in options)
-              RadioListTile<T>(
-                title: Text(option.label),
-                value: option.value,
-              ),
+              RadioListTile<T>(title: Text(option.label), value: option.value),
           ],
         ),
       ),

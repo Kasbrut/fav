@@ -37,9 +37,7 @@ void main() {
         listenPort: 51820,
         vpnSubnet: '10.13.13.0/24',
         serverPublicKey: 'pubkey',
-        peers: const [
-          PeerSummary(publicKey: 'p1', allowedIp: '10.13.13.2/32'),
-        ],
+        peers: const [PeerSummary(publicKey: 'p1', allowedIp: '10.13.13.2/32')],
         hardeningApplied: true,
         rootSshDisabled: true,
         portReachability: WireguardPortReachability.blocked,

@@ -68,10 +68,7 @@ class UserKeyService {
         }
       }
     });
-    return _persist(
-      server,
-      [...server.userAuthorizedKeys, ...fresh],
-    );
+    return await _persist(server, [...server.userAuthorizedKeys, ...fresh]);
   }
 
   /// Removes [keyLine] from the server's management account and from the
@@ -92,7 +89,7 @@ class UserKeyService {
         throw const AppException(ErrorCode.sshKeyDeployFailed);
       }
     });
-    return _persist(
+    return await _persist(
       server,
       server.userAuthorizedKeys.where((k) => k != keyLine).toList(),
     );

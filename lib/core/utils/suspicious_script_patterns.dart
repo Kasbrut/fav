@@ -99,9 +99,7 @@ List<SuspiciousPattern> detectSuspiciousScriptPatterns(String content) {
       kind = null;
     }
     if (kind != null) {
-      results.add(
-        SuspiciousPattern(line: i + 1, text: line, kind: kind),
-      );
+      results.add(SuspiciousPattern(line: i + 1, text: line, kind: kind));
     }
   }
   return results;

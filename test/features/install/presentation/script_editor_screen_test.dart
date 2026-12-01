@@ -206,9 +206,7 @@ void main() {
       for (final path in kScriptManifest)
         ScriptAsset(
           relativePath: path,
-          bytes: Uint8List.fromList(
-            utf8.encode(contents[path] ?? '# $path\n'),
-          ),
+          bytes: Uint8List.fromList(utf8.encode(contents[path] ?? '# $path\n')),
         ),
     ]..sort((a, b) => a.relativePath.compareTo(b.relativePath));
     final repo = InMemoryUserScriptRepository();

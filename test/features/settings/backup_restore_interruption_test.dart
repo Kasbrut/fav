@@ -13,11 +13,8 @@ import 'package:hive_ce/hive_ce.dart';
 
 import '../../support/in_memory_secure_store.dart';
 
-BackupCodec _codec() => BackupCodec(
-  memoryKiB: 8 * 1024,
-  iterations: 1,
-  random: Random(42),
-);
+BackupCodec _codec() =>
+    BackupCodec(memoryKiB: 8 * 1024, iterations: 1, random: Random(42));
 
 Future<AppDatabase> _database(String prefix) async {
   Future<Box<Map<dynamic, dynamic>>> box(String name) =>
@@ -136,103 +133,95 @@ void main() {
     'online',
     'cleanup',
   ]) {
-    test(
-      'recovers abrupt restore termination at $stage',
-      () async {
-        final temp = Directory.systemTemp.createTempSync(
-          'fav_restore_interrupt_',
+    test('recovers abrupt restore termination at $stage', () async {
+      final temp = Directory.systemTemp.createTempSync(
+        'fav_restore_interrupt_',
+      );
+      try {
+        Hive.init(temp.path);
+        final sourceDb = await _database('source');
+        final sourceStore = InMemorySecureStore();
+        await HiveServerRepository(sourceDb.serversBox).save(
+          Server(
+            id: 'server-1',
+            label: 'Synthetic server',
+            host: 'vpn.example.invalid',
+            sshPort: 22,
+            username: 'admin',
+            createdAt: DateTime.utc(2026, 10, 8),
+          ),
         );
-        try {
-          Hive.init(temp.path);
-          final sourceDb = await _database('source');
-          final sourceStore = InMemorySecureStore();
-          await HiveServerRepository(sourceDb.serversBox).save(
-            Server(
-              id: 'server-1',
-              label: 'Synthetic server',
-              host: 'vpn.example.invalid',
-              sshPort: 22,
-              username: 'admin',
-              createdAt: DateTime.utc(2026, 10, 8),
-            ),
-          );
-          await sourceStore.write(
-            'client_profile:server-1',
-            'synthetic profile',
-          );
-          final bytes = await BackupService(
-            sourceDb,
-            sourceStore,
-            codec: _codec(),
-          ).create('test password');
-          await Hive.close();
+        await sourceStore.write('client_profile:server-1', 'synthetic profile');
+        final bytes = await BackupService(
+          sourceDb,
+          sourceStore,
+          codec: _codec(),
+        ).create('test password');
+        await Hive.close();
 
-          final flutterRoot = Platform.environment['FLUTTER_ROOT'];
-          final flutterExecutable = flutterRoot == null
-              ? 'flutter'
-              : [flutterRoot, 'bin', 'flutter'].join(Platform.pathSeparator);
-          final child = await Process.run(
-            flutterExecutable,
-            [
-              'test',
-              '--no-pub',
-              'test/features/settings/backup_restore_interruption_test.dart',
-            ],
-            environment: {
-              'FAV_AUDIT_DIRECTORY': temp.path,
-              'FAV_AUDIT_BACKUP': base64Encode(bytes),
-              'FAV_AUDIT_STAGE': stage,
-            },
-          ).timeout(const Duration(seconds: 45));
-          expect(child.exitCode, isNot(0));
-          expect(
-            '${child.stdout}${child.stderr}',
-            contains('AUDIT: terminated after durable $stage write'),
-          );
+        final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+        final flutterExecutable = flutterRoot == null
+            ? 'flutter'
+            : [flutterRoot, 'bin', 'flutter'].join(Platform.pathSeparator);
+        final child = await Process.run(
+          flutterExecutable,
+          [
+            'test',
+            '--no-pub',
+            'test/features/settings/backup_restore_interruption_test.dart',
+          ],
+          environment: {
+            'FAV_AUDIT_DIRECTORY': temp.path,
+            'FAV_AUDIT_BACKUP': base64Encode(bytes),
+            'FAV_AUDIT_STAGE': stage,
+          },
+        ).timeout(const Duration(seconds: 45));
+        expect(child.exitCode, isNot(0));
+        expect(
+          '${child.stdout}${child.stderr}',
+          contains('AUDIT: terminated after durable $stage write'),
+        );
 
-          // A new service reads actual persisted files after worker death.
-          final reopened = await _database('destination');
-          final secrets = await Hive.openBox<String>('test_secrets');
-          final fresh = BackupService(
-            reopened,
-            _PersistentTestStore(secrets),
-            codec: _codec(),
+        // A new service reads actual persisted files after worker death.
+        final reopened = await _database('destination');
+        final secrets = await Hive.openBox<String>('test_secrets');
+        final fresh = BackupService(
+          reopened,
+          _PersistentTestStore(secrets),
+          codec: _codec(),
+        );
+        final journal = reopened.preferencesBox.get('backup_restore_journal')!;
+        expect(journal['rotateSshKeys'], isTrue);
+        expect(journal['revokePeers'], isTrue);
+        expect(jsonEncode(journal), isNot(contains('test password')));
+        await fresh.recoverInterruptedRestore();
+        await fresh.recoverInterruptedRestore();
+        if (stage == 'online' || stage == 'cleanup') {
+          expect(reopened.serversBox.length, 1);
+          expect(secrets.get('client_profile:server-1'), 'synthetic profile');
+        } else {
+          expect(fresh.hasRestorableData, isFalse);
+          expect(secrets.get('client_profile:server-1'), isNull);
+          expect(fresh.pendingRestore, isNull);
+          final retry = fresh.interruptedRestore!;
+          expect(retry.rotateSshKeys, isTrue);
+          expect(retry.revokePeers, isTrue);
+          await fresh.restore(
+            bytes,
+            'test password',
+            rotateSshKeys: retry.rotateSshKeys,
+            revokePeers: retry.revokePeers,
           );
-          final journal = reopened.preferencesBox.get(
-            'backup_restore_journal',
-          )!;
-          expect(journal['rotateSshKeys'], isTrue);
-          expect(journal['revokePeers'], isTrue);
-          expect(jsonEncode(journal), isNot(contains('test password')));
-          await fresh.recoverInterruptedRestore();
-          await fresh.recoverInterruptedRestore();
-          if (stage == 'online' || stage == 'cleanup') {
-            expect(reopened.serversBox.length, 1);
-            expect(secrets.get('client_profile:server-1'), 'synthetic profile');
-          } else {
-            expect(fresh.hasRestorableData, isFalse);
-            expect(secrets.get('client_profile:server-1'), isNull);
-            expect(fresh.pendingRestore, isNull);
-            final retry = fresh.interruptedRestore!;
-            expect(retry.rotateSshKeys, isTrue);
-            expect(retry.revokePeers, isTrue);
-            await fresh.restore(
-              bytes,
-              'test password',
-              rotateSshKeys: retry.rotateSshKeys,
-              revokePeers: retry.revokePeers,
-            );
-          }
-          expect(fresh.pendingRestore?.serverIds, ['server-1']);
-          expect(fresh.pendingRestore?.rotateSshKeys, isTrue);
-          expect(fresh.pendingRestore?.revokePeers, isTrue);
-          expect(reopened.preferencesBox.get('backup_restore_journal'), isNull);
-          expect(secrets.get('backup_restore_undo'), isNull);
-        } finally {
-          await Hive.close();
-          temp.deleteSync(recursive: true);
         }
-      },
-    );
+        expect(fresh.pendingRestore?.serverIds, ['server-1']);
+        expect(fresh.pendingRestore?.rotateSshKeys, isTrue);
+        expect(fresh.pendingRestore?.revokePeers, isTrue);
+        expect(reopened.preferencesBox.get('backup_restore_journal'), isNull);
+        expect(secrets.get('backup_restore_undo'), isNull);
+      } finally {
+        await Hive.close();
+        temp.deleteSync(recursive: true);
+      }
+    });
   }
 }

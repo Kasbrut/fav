@@ -74,9 +74,7 @@ void main() {
       );
 
       expect(
-        client.runCommands.where(
-          (c) => c.contains('/var/lib/wg-installer'),
-        ),
+        client.runCommands.where((c) => c.contains('/var/lib/wg-installer')),
         isEmpty,
       );
     },
@@ -151,21 +149,18 @@ void main() {
     },
   );
 
-  test(
-    'returns aborted when staging does not confirm the directory',
-    () async {
-      // The staging command comes back without the WG-TRD-STAGED marker.
-      final client = RecordingSshClient(
-        onRun: (c) => c.contains('mkdir') ? ok() : serverOk(c),
-      );
-      final outcome = await run(client, sudoPassword: 'pw');
-      expect(outcome, isA<ServicesTeardownAborted>());
-      expect(
-        (outcome as ServicesTeardownAborted).error.detail,
-        'failed to create the teardown staging directory',
-      );
-    },
-  );
+  test('returns aborted when staging does not confirm the directory', () async {
+    // The staging command comes back without the WG-TRD-STAGED marker.
+    final client = RecordingSshClient(
+      onRun: (c) => c.contains('mkdir') ? ok() : serverOk(c),
+    );
+    final outcome = await run(client, sudoPassword: 'pw');
+    expect(outcome, isA<ServicesTeardownAborted>());
+    expect(
+      (outcome as ServicesTeardownAborted).error.detail,
+      'failed to create the teardown staging directory',
+    );
+  });
 
   test('without sudoPassword the orchestrator runs as plain bash', () async {
     final client = RecordingSshClient(onRun: serverOk);
@@ -177,28 +172,25 @@ void main() {
     expect(bashRun.contains('sudo'), isFalse);
   });
 
-  test(
-    'with sudoPassword the orchestrator runs via sudo -S and the password '
-    'travels only via stdin',
-    () async {
-      final client = RecordingSshClient(onRun: serverOk);
-      await run(client, sudoPassword: 's3cret-pw');
+  test('with sudoPassword the orchestrator runs via sudo -S and the password '
+      'travels only via stdin', () async {
+    final client = RecordingSshClient(onRun: serverOk);
+    await run(client, sudoPassword: 's3cret-pw');
 
-      final bashRun = client.runCommands.firstWhere(
-        (c) => c.contains('teardown_wireguard.sh'),
-      );
-      expect(bashRun.startsWith('sudo -S -p '), isTrue);
-      // The password is never on a command line.
-      for (final c in client.runCommands) {
-        expect(c.contains('s3cret-pw'), isFalse);
-      }
-      // The password is fed via stdin.
-      expect(
-        client.runStdins.any((s) => s?.contains('s3cret-pw') ?? false),
-        isTrue,
-      );
-    },
-  );
+    final bashRun = client.runCommands.firstWhere(
+      (c) => c.contains('teardown_wireguard.sh'),
+    );
+    expect(bashRun.startsWith('sudo -S -p '), isTrue);
+    // The password is never on a command line.
+    for (final c in client.runCommands) {
+      expect(c.contains('s3cret-pw'), isFalse);
+    }
+    // The password is fed via stdin.
+    expect(
+      client.runStdins.any((s) => s?.contains('s3cret-pw') ?? false),
+      isTrue,
+    );
+  });
 
   test('stages in /tmp and cleans up the staging dir', () async {
     final client = RecordingSshClient(onRun: serverOk);
@@ -206,10 +198,7 @@ void main() {
 
     // The staging dir lives under /tmp, never /opt (the F3 sweep is the one
     // command that legitimately references /opt/wg-installer).
-    expect(
-      client.runCommands.any((c) => c.contains('/tmp/wg-trd-')),
-      isTrue,
-    );
+    expect(client.runCommands.any((c) => c.contains('/tmp/wg-trd-')), isTrue);
     for (final c in client.runCommands.where((c) => c.contains('wg-trd-'))) {
       expect(c.contains('/opt/'), isFalse, reason: 'staging stays in /tmp');
     }

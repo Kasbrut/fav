@@ -319,9 +319,7 @@ void main() {
     () async {
       final runs = InMemoryRunRepository();
       final container = makeContainer(runs);
-      final client = RecordingSshClient(
-        onRun: (_) => poll('', ''),
-      );
+      final client = RecordingSshClient(onRun: (_) => poll('', ''));
       await container
           .read(runPollingControllerProvider.notifier)
           .start(

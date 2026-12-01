@@ -150,24 +150,23 @@ void main() {
     },
   );
 
-  testWidgets(
-    'the failure view offers a retry that re-runs the wipe (H3)',
-    (tester) async {
-      final l10n = await loadEn();
-      final service = _GatedResetService();
-      await pumpAndConfirmWipe(tester, l10n, service);
+  testWidgets('the failure view offers a retry that re-runs the wipe (H3)', (
+    tester,
+  ) async {
+    final l10n = await loadEn();
+    final service = _GatedResetService();
+    await pumpAndConfirmWipe(tester, l10n, service);
 
-      service.gates.single.completeError(StateError('locked'));
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.settingsWipeFailedTitle), findsOneWidget);
+    service.gates.single.completeError(StateError('locked'));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.settingsWipeFailedTitle), findsOneWidget);
 
-      await tester.tap(find.text(l10n.actionRetry));
-      await tester.pump();
-      expect(service.gates, hasLength(2));
+    await tester.tap(find.text(l10n.actionRetry));
+    await tester.pump();
+    expect(service.gates, hasLength(2));
 
-      service.gates[1].complete();
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.settingsPostWipeTitle), findsOneWidget);
-    },
-  );
+    service.gates[1].complete();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.settingsPostWipeTitle), findsOneWidget);
+  });
 }

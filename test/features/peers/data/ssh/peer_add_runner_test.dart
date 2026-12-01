@@ -183,11 +183,7 @@ PersistentKeepalive = 25
       );
 
       await expectLater(
-        buildRunner().run(
-          ssh: ssh,
-          password: 'pw',
-          request: buildRequest(),
-        ),
+        buildRunner().run(ssh: ssh, password: 'pw', request: buildRequest()),
         throwsA(
           predicate(
             (e) => e is AppException && e.code == ErrorCode.peerSubnetExhausted,
@@ -246,11 +242,7 @@ PersistentKeepalive = 25
     );
 
     await expectLater(
-      buildRunner().run(
-        ssh: ssh,
-        password: 'pw',
-        request: buildRequest(),
-      ),
+      buildRunner().run(ssh: ssh, password: 'pw', request: buildRequest()),
       throwsA(
         predicate(
           (e) => e is AppException && e.code == ErrorCode.peerApplyFailed,
@@ -293,11 +285,7 @@ PersistentKeepalive = 25
       const SshCommandResult(stdout: '', stderr: '', exitCode: 7),
     );
     await expectLater(
-      buildRunner().run(
-        ssh: ssh,
-        password: 'pw',
-        request: buildRequest(),
-      ),
+      buildRunner().run(ssh: ssh, password: 'pw', request: buildRequest()),
       throwsA(
         predicate(
           (e) => e is AppException && e.code == ErrorCode.peerApplyFailed,
@@ -317,11 +305,7 @@ PersistentKeepalive = 25
         ),
       );
       await expectLater(
-        buildRunner().run(
-          ssh: ssh,
-          password: 'pw',
-          request: buildRequest(),
-        ),
+        buildRunner().run(ssh: ssh, password: 'pw', request: buildRequest()),
         throwsA(
           predicate(
             (e) => e is AppException && e.code == ErrorCode.peerParseFailed,
@@ -359,10 +343,7 @@ PersistentKeepalive = 25
       final path2 = ssh2.uploads.single.remotePath;
       expect(path1, isNot(path2));
       // A private staging directory is created before the upload.
-      expect(
-        ssh1.runCommands.any((c) => c.contains('mkdir -m 700')),
-        isTrue,
-      );
+      expect(ssh1.runCommands.any((c) => c.contains('mkdir -m 700')), isTrue);
     },
   );
 

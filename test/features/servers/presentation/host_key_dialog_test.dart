@@ -104,13 +104,7 @@ void main() {
 
     expect(find.text('Currently trusted'), findsOneWidget);
     expect(find.text('New fingerprint'), findsOneWidget);
-    expect(
-      find.text('SHA256:${fingerprint.fingerprint}'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('SHA256:${replacement.fingerprint}'),
-      findsOneWidget,
-    );
+    expect(find.text('SHA256:${fingerprint.fingerprint}'), findsOneWidget);
+    expect(find.text('SHA256:${replacement.fingerprint}'), findsOneWidget);
   });
 }

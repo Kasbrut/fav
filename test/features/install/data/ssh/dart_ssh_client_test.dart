@@ -5,11 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('describeExec', () {
-    const result = SshCommandResult(
-      stdout: 'abcde',
-      stderr: 'xy',
-      exitCode: 3,
-    );
+    const result = SshCommandResult(stdout: 'abcde', stderr: 'xy', exitCode: 3);
 
     test('carries the command, exit code and output byte counts only', () {
       final line = describeExec("sudo -S -p '' -- bash '/tmp/x.sh'", result);

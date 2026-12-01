@@ -159,10 +159,7 @@ PrivateKey = BBB
       for (final output in [
         valid.replaceFirst('FAV_ENVELOPE_VERSION=2', 'FAV_ENVELOPE_VERSION=3'),
         valid.replaceFirst('INSTALLATION_ID=installation-1\n', ''),
-        valid.replaceFirst(
-          'REVISION=2',
-          'REVISION=2\nREVISION=2',
-        ),
+        valid.replaceFirst('REVISION=2', 'REVISION=2\nREVISION=2'),
       ]) {
         await expectLater(
           parser.parse(output, expected: _expectation),

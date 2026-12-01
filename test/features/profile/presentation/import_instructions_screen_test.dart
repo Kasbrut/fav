@@ -44,34 +44,30 @@ Future<AppLocalizations> _pump(
   await tester.pumpAndSettle();
   debugDefaultTargetPlatformOverride = null;
 
-  return AppLocalizations.delegate.load(const Locale('en'));
+  return await AppLocalizations.delegate.load(const Locale('en'));
 }
 
 void main() {
-  testWidgets(
-    'Android shows the Play Store link and one focused screenshot',
-    (tester) async {
-      final l10n = await _pump(tester, platform: TargetPlatform.android);
+  testWidgets('Android shows the Play Store link and one focused screenshot', (
+    tester,
+  ) async {
+    final l10n = await _pump(tester, platform: TargetPlatform.android);
 
-      expect(find.text(l10n.instructionsInstallStorePlayStore), findsOneWidget);
-      // App Store only appears on the (offstage) QR tab on Android.
-      expect(find.text(l10n.instructionsInstallStoreAppStore), findsNothing);
+    expect(find.text(l10n.instructionsInstallStorePlayStore), findsOneWidget);
+    // App Store only appears on the (offstage) QR tab on Android.
+    expect(find.text(l10n.instructionsInstallStoreAppStore), findsNothing);
 
-      expect(
-        find.image(
-          const AssetImage(
-            'lib/assets/help/import/wireguard-android-import.webp',
-          ),
+    expect(
+      find.image(
+        const AssetImage(
+          'lib/assets/help/import/wireguard-android-import.webp',
         ),
-        findsOneWidget,
-      );
-      expect(
-        find.text(l10n.instructionsAndroidProtectionTitle),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('client-platform-selector')), findsOneWidget);
-    },
-  );
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.instructionsAndroidProtectionTitle), findsOneWidget);
+    expect(find.byKey(const Key('client-platform-selector')), findsOneWidget);
+  });
 
   testWidgets('iOS shows the App Store link and one focused screenshot', (
     tester,
@@ -84,9 +80,7 @@ void main() {
 
     expect(
       find.image(
-        const AssetImage(
-          'lib/assets/help/import/wireguard-ios-import.webp',
-        ),
+        const AssetImage('lib/assets/help/import/wireguard-ios-import.webp'),
       ),
       findsOneWidget,
     );

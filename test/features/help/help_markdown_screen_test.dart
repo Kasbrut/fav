@@ -53,11 +53,7 @@ void main() {
 
     await tester.pumpWidget(
       app(
-        HelpMarkdownScreen(
-          title: 'T',
-          assetStem: 'faq/faq',
-          loadAsset: loader,
-        ),
+        HelpMarkdownScreen(title: 'T', assetStem: 'faq/faq', loadAsset: loader),
       ),
     );
     await tester.pumpAndSettle();
@@ -85,11 +81,7 @@ void main() {
 
     await tester.pumpWidget(
       app(
-        HelpMarkdownScreen(
-          title: 'T',
-          assetStem: 'faq/faq',
-          loadAsset: loader,
-        ),
+        HelpMarkdownScreen(title: 'T', assetStem: 'faq/faq', loadAsset: loader),
         locale: const Locale('it'),
       ),
     );

@@ -105,10 +105,7 @@ class DebianProvisioner {
     _logger.i('Run ${_paths.runId} launched detached');
   }
 
-  Future<void> _createLayout({
-    String? sudoPassword,
-    String? loginUser,
-  }) async {
+  Future<void> _createLayout({String? sudoPassword, String? loginUser}) async {
     final dir = _paths.runDir;
     if (sudoPassword == null) {
       // Root login: it owns /opt and /var, and the uploads run as root too.

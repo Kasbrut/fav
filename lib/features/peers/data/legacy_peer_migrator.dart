@@ -99,9 +99,7 @@ class LegacyPeerMigrator {
         try {
           await _peerSecretRepository.delete(peerId);
         } on Object catch (cleanupError) {
-          _logger.w(
-            'Cleanup of orphan secret $peerId failed: $cleanupError',
-          );
+          _logger.w('Cleanup of orphan secret $peerId failed: $cleanupError');
         }
         _logger.w(
           'Skipping legacy client profile for server ${server.id}: '

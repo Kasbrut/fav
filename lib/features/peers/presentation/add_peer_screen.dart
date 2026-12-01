@@ -77,9 +77,9 @@ class _AddPeerScreenState extends ConsumerState<AddPeerScreen> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.addPeerSuccessSnack)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.addPeerSuccessSnack)));
       context.go(peerDetailPath(widget.serverId, peer.id));
     } on HostKeyUnknownException catch (pending) {
       // The host key needs (re-)confirmation — e.g. a legacy MD5-era pin

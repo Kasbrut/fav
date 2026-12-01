@@ -43,9 +43,7 @@ void main() {
     final computed = <String, String>{};
     final assets = <ScriptAsset>[];
     for (final relativePath in kScriptManifest) {
-      final bytes = File(
-        'lib/assets/scripts/$relativePath',
-      ).readAsBytesSync();
+      final bytes = File('lib/assets/scripts/$relativePath').readAsBytesSync();
       computed[relativePath] = sha256Hex(bytes);
       assets.add(ScriptAsset(relativePath: relativePath, bytes: bytes));
     }

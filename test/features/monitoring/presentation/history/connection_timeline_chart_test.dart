@@ -167,90 +167,89 @@ void main() {
     expect(unknownText.style?.fontFamily, kMonospacePrimaryFont);
   });
 
-  testWidgets(
-    'bottom-sheet title shows the label and updates on live rename',
-    (tester) async {
-      final repo = _MutablePeerRepository([
-        _peer(id: 'p1', label: 'Phone', publicKey: 'KEY_PHONE_LONG'),
-      ]);
+  testWidgets('bottom-sheet title shows the label and updates on live rename', (
+    tester,
+  ) async {
+    final repo = _MutablePeerRepository([
+      _peer(id: 'p1', label: 'Phone', publicKey: 'KEY_PHONE_LONG'),
+    ]);
 
-      // ProviderScope must be the outermost widget so that the Consumer
-      // inside the bottom-sheet modal route can find it. pumpThemed puts
-      // MaterialApp on the outside which would make the modal route's context
-      // sit outside the ProviderScope.
-      late ProviderContainer container;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [peerRepositoryProvider.overrideWithValue(repo)],
-          child: Builder(
-            builder: (outerContext) {
-              container = ProviderScope.containerOf(outerContext);
-              return MaterialApp(
-                theme: lightTheme,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: Scaffold(
-                  body: Center(
-                    child: SizedBox(
-                      width: 360,
-                      child: ConnectionTimelineChart(
-                        serverId: 'srv',
-                        sessions: [
-                          _session(
-                            'KEY_PHONE_LONG',
-                            windowStart.add(const Duration(minutes: 10)),
-                            end: windowStart.add(const Duration(minutes: 30)),
-                          ),
-                        ],
-                        windowStart: windowStart,
-                        windowEnd: windowEnd,
-                      ),
+    // ProviderScope must be the outermost widget so that the Consumer
+    // inside the bottom-sheet modal route can find it. pumpThemed puts
+    // MaterialApp on the outside which would make the modal route's context
+    // sit outside the ProviderScope.
+    late ProviderContainer container;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [peerRepositoryProvider.overrideWithValue(repo)],
+        child: Builder(
+          builder: (outerContext) {
+            container = ProviderScope.containerOf(outerContext);
+            return MaterialApp(
+              theme: lightTheme,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 360,
+                    child: ConnectionTimelineChart(
+                      serverId: 'srv',
+                      sessions: [
+                        _session(
+                          'KEY_PHONE_LONG',
+                          windowStart.add(const Duration(minutes: 10)),
+                          end: windowStart.add(const Duration(minutes: 30)),
+                        ),
+                      ],
+                      windowStart: windowStart,
+                      windowEnd: windowEnd,
                     ),
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      // Open the session sheet by tapping the session bar (GestureDetector
-      // inside the chart's Stack).
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(ConnectionTimelineChart),
-              matching: find.byType(GestureDetector),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
+    // Open the session sheet by tapping the session bar (GestureDetector
+    // inside the chart's Stack).
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(ConnectionTimelineChart),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
 
-      // Initial title is the label. The sheet and the chart row behind it
-      // both show "Phone", so there may be two matches.
-      expect(find.text('Phone'), findsAtLeastNWidgets(1));
+    // Initial title is the label. The sheet and the chart row behind it
+    // both show "Phone", so there may be two matches.
+    expect(find.text('Phone'), findsAtLeastNWidgets(1));
 
-      // Mutate the repo and invalidate so the Consumer inside the sheet
-      // rebuilds.
-      repo.setPeers([
-        Peer(
-          id: 'p1',
-          serverId: 'srv',
-          label: 'Mobile',
-          address: '10.13.13.2/32',
-          publicKey: 'KEY_PHONE_LONG',
-          createdAt: DateTime.utc(2026),
-        ),
-      ]);
-      container.invalidate(peersControllerProvider('srv'));
-      await tester.pumpAndSettle();
+    // Mutate the repo and invalidate so the Consumer inside the sheet
+    // rebuilds.
+    repo.setPeers([
+      Peer(
+        id: 'p1',
+        serverId: 'srv',
+        label: 'Mobile',
+        address: '10.13.13.2/32',
+        publicKey: 'KEY_PHONE_LONG',
+        createdAt: DateTime.utc(2026),
+      ),
+    ]);
+    container.invalidate(peersControllerProvider('srv'));
+    await tester.pumpAndSettle();
 
-      // The sheet title (and the chart row behind it) now reflect the new
-      // label. Both the sheet title and the chart row label update, so there
-      // may be two matches for "Mobile". "Phone" must be gone entirely.
-      expect(find.text('Mobile'), findsAtLeastNWidgets(1));
-      expect(find.text('Phone'), findsNothing);
-    },
-  );
+    // The sheet title (and the chart row behind it) now reflect the new
+    // label. Both the sheet title and the chart row label update, so there
+    // may be two matches for "Mobile". "Phone" must be gone entirely.
+    expect(find.text('Mobile'), findsAtLeastNWidgets(1));
+    expect(find.text('Phone'), findsNothing);
+  });
 }

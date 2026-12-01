@@ -105,11 +105,7 @@ class IssueUrlBuilder {
     Uri composeUrl(String text) => Uri.https(
       'github.com',
       '/$_issueRepo/issues/new',
-      {
-        'template': 'user-report.md',
-        'title': title,
-        'body': text,
-      },
+      {'template': 'user-report.md', 'title': title, 'body': text},
     );
     var url = composeUrl(body);
     if (url.toString().length > _urlCap) {

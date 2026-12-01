@@ -24,10 +24,7 @@ class Ed25519KeyPair {
   Ed25519KeyPair({
     required Uint8List seedBytes,
     required Uint8List publicKeyBytes,
-  }) : assert(
-         seedBytes.length == 32,
-         'Ed25519 seed must be 32 bytes',
-       ),
+  }) : assert(seedBytes.length == 32, 'Ed25519 seed must be 32 bytes'),
        assert(
          publicKeyBytes.length == 32,
          'Ed25519 public key must be 32 bytes',

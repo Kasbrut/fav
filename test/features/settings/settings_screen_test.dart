@@ -161,9 +161,7 @@ void main() {
     expect(tile.value, isTrue);
   });
 
-  testWidgets('toggle does not move when authentication fails', (
-    tester,
-  ) async {
+  testWidgets('toggle does not move when authentication fails', (tester) async {
     final auth = FakeDeviceAuthService(outcome: DeviceAuthOutcome.failed);
     final repo = await pumpSettings(tester, auth: auth);
     await tester.tap(find.byType(SwitchListTile));

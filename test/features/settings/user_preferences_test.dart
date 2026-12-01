@@ -41,15 +41,15 @@ void main() {
         AppLockTimeout.oneMinute,
       );
       expect(
-        UserPreferences.fromJson(
-          const {'appLockTimeout': 'onlyOnLaunch'},
-        ).appLockTimeout,
+        UserPreferences.fromJson(const {
+          'appLockTimeout': 'onlyOnLaunch',
+        }).appLockTimeout,
         AppLockTimeout.onlyOnLaunch,
       );
       expect(
-        UserPreferences.fromJson(
-          const {'appLockTimeout': 'unknown'},
-        ).appLockTimeout,
+        UserPreferences.fromJson(const {
+          'appLockTimeout': 'unknown',
+        }).appLockTimeout,
         AppLockTimeout.oneMinute,
       );
     });

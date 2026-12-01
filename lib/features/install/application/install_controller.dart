@@ -287,10 +287,7 @@ class InstallController extends Notifier<InstallFlowState> {
     // _finalizeSuccess so post-install operations authenticate by key.
     _appKeyPair = await ref
         .read(sshKeyRepositoryProvider)
-        .getOrCreate(
-          serverId: server.id,
-          comment: 'fav@${server.id}',
-        );
+        .getOrCreate(serverId: server.id, comment: 'fav@${server.id}');
     _sshPublicKey = _appKeyPair!.authorizedKeysEntry(
       comment: 'fav@${server.id}',
     );
@@ -552,9 +549,7 @@ class InstallController extends Notifier<InstallFlowState> {
       await client.connect(
         await _paramsFor(_server, password: _passwordForResume()),
       );
-      final result = await client.run(
-        "cat '${_paths.logPath}' 2>/dev/null",
-      );
+      final result = await client.run("cat '${_paths.logPath}' 2>/dev/null");
       // The bundled modules never log secrets, but the log is produced by
       // scripts the user may edit and is then copied/shared off-device — run
       // it through the block-aware redaction (a PEM body must not survive
@@ -562,10 +557,8 @@ class InstallController extends Notifier<InstallFlowState> {
       final redacted = redactSecretLines(result.stdout.split('\n'));
       return redacted
           .map(
-            (line) => line.replaceAll(
-              _keyLikeBase64,
-              '<redacted: key-like value>',
-            ),
+            (line) =>
+                line.replaceAll(_keyLikeBase64, '<redacted: key-like value>'),
           )
           .join('\n');
     } on Object catch (error) {
@@ -758,10 +751,7 @@ class InstallController extends Notifier<InstallFlowState> {
   /// [password] is ignored and key-based auth is used. Otherwise the
   /// resolver falls back to [password], which must be non-empty in that
   /// case.
-  Future<SshConnectionParams> _paramsFor(
-    Server server, {
-    String? password,
-  }) {
+  Future<SshConnectionParams> _paramsFor(Server server, {String? password}) {
     return ref
         .read(sshAuthResolverProvider)
         .resolve(server: server, password: password);
@@ -797,10 +787,7 @@ class InstallController extends Notifier<InstallFlowState> {
   }) async {
     // An active listener keeps the auto-dispose polling controller alive
     // until the loop terminates, even before the screen subscribes.
-    final subscription = ref.listen(
-      runPollingControllerProvider,
-      (_, _) {},
-    );
+    final subscription = ref.listen(runPollingControllerProvider, (_, _) {});
     try {
       await ref
           .read(runPollingControllerProvider.notifier)
@@ -893,9 +880,7 @@ class InstallController extends Notifier<InstallFlowState> {
         appLogger.w('Failed-install rollback was not verified');
       }
     } on Object catch (error) {
-      appLogger.w(
-        'Failed-install rollback threw ${error.runtimeType}',
-      );
+      appLogger.w('Failed-install rollback threw ${error.runtimeType}');
     } finally {
       await client.close();
     }

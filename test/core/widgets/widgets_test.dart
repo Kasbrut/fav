@@ -183,9 +183,7 @@ void main() {
   group('MonospaceText', () {
     testWidgets('applies the monospace font family', (tester) async {
       await pumpThemed(tester, const MonospaceText('a1b2c3'));
-      final widget = tester.widget<SelectableText>(
-        find.byType(SelectableText),
-      );
+      final widget = tester.widget<SelectableText>(find.byType(SelectableText));
       expect(widget.style?.fontFamily, kMonospacePrimaryFont);
       expect(widget.style?.fontFamilyFallback, contains('monospace'));
     });
@@ -263,9 +261,7 @@ void main() {
       expect(find.text('probe'), findsOneWidget);
     });
 
-    testWidgets('shows an icon and detail for finished states', (
-      tester,
-    ) async {
+    testWidgets('shows an icon and detail for finished states', (tester) async {
       for (final status in [
         InstallStepStatusView.pending,
         InstallStepStatusView.done,
@@ -294,10 +290,7 @@ void main() {
         ),
       );
       // The composed phrase is announced as a single node...
-      expect(
-        find.bySemanticsLabel('Install packages, Done'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Install packages, Done'), findsOneWidget);
       // ...and the visual name is excluded from the semantics tree to avoid a
       // fragmented, status-less announcement.
       expect(find.bySemanticsLabel('Install packages'), findsNothing);
@@ -310,10 +303,7 @@ void main() {
       var query = '';
       await pumpThemed(
         tester,
-        AppSearchField(
-          hintText: 'Search',
-          onChanged: (value) => query = value,
-        ),
+        AppSearchField(hintText: 'Search', onChanged: (value) => query = value),
       );
       await tester.enterText(find.byType(AppSearchField), 'vps');
       expect(query, 'vps');
@@ -379,10 +369,7 @@ void main() {
         PasswordStrength.strong: l10n.passwordStrengthStrong,
       };
       for (final entry in labels.entries) {
-        await pumpThemed(
-          tester,
-          PasswordStrengthBar(strength: entry.key),
-        );
+        await pumpThemed(tester, PasswordStrengthBar(strength: entry.key));
         expect(find.text(entry.value), findsOneWidget);
         expect(find.byType(LinearProgressIndicator), findsOneWidget);
       }

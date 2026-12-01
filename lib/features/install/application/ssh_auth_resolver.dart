@@ -44,11 +44,7 @@ class SshAuthResolver {
         port: server.sshPort,
         username: server.username,
         password: '',
-        identities: [
-          keyPair.asDartSshKeyPair(
-            comment: 'fav@${server.id}',
-          ),
-        ],
+        identities: [keyPair.asDartSshKeyPair(comment: 'fav@${server.id}')],
         // Hardening disabled password authentication server-side; forbid it
         // here too so dartssh2 fails fast rather than silently retrying with
         // an empty password and surfacing a confusing auth error.
