@@ -63,8 +63,9 @@ class DefaultProfileShareService implements ProfileShareService {
     final bytes = Uint8List.fromList(utf8.encode(content));
     final saved = await FilePicker.saveFile(
       fileName: suggestedName,
-      type: FileType.custom,
-      allowedExtensions: const ['conf'],
+      darwinOptions: const DarwinOptions(saveExtensions: ['conf']),
+      windowsOptions: const WindowsOptions(saveExtensions: ['conf']),
+      linuxOptions: const LinuxOptions(saveExtensions: ['conf']),
       bytes: bytes,
     );
     if (saved != null && (Platform.isMacOS || Platform.isLinux)) {
