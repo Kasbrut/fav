@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:flutter/material.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 
 /// A compact top bar whose title follows the width of the page content.
 class ResponsiveAppBar extends StatelessWidget implements PreferredSizeWidget {

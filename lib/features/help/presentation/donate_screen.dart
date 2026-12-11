@@ -1,6 +1,6 @@
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/presentation/widgets/help_markdown_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 
 /// Donate screen — renders `donate.<locale>.md` from the bundled
 /// `lib/assets/help/donate/` directory. External links go through a

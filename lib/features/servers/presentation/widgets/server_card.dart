@@ -1,4 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/relative_time.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
@@ -6,7 +7,6 @@ import 'package:fav/core/widgets/status_badge.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/presentation/widgets/server_state_indicator.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 
 /// Actions offered by a [ServerCard]'s overflow menu.
 enum _ServerCardAction { install, remove }

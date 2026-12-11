@@ -1,3 +1,4 @@
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/application/locale_override_provider.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/application/theme_mode_provider.dart';
@@ -5,7 +6,6 @@ import 'package:fav/features/settings/data/preferences_repository.dart';
 import 'package:fav/features/settings/domain/app_theme_mode.dart';
 import 'package:fav/features/settings/domain/locale_choice.dart';
 import 'package:fav/features/settings/domain/user_preferences.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

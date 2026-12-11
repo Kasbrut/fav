@@ -2,7 +2,6 @@ import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<AppLocalizations> _l10n(WidgetTester tester, Locale locale) async {
@@ -10,12 +9,7 @@ Future<AppLocalizations> _l10n(WidgetTester tester, Locale locale) async {
   await tester.pumpWidget(
     Localizations(
       locale: locale,
-      delegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      delegates: AppLocalizations.localizationsDelegates,
       child: Builder(
         builder: (context) {
           result = AppLocalizations.of(context)!;

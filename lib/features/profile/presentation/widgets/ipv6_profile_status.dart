@@ -1,9 +1,9 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_banner.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/features/servers/domain/wireguard_installation.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 
 /// Separates the state FAV verified from export and client-side declarations.
 class Ipv6ProfileStatus extends StatelessWidget {

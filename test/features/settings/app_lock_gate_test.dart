@@ -1,3 +1,4 @@
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/data/device_auth_service.dart';
 import 'package:fav/features/settings/domain/app_lock_timeout.dart';
@@ -5,7 +6,6 @@ import 'package:fav/features/settings/domain/user_preferences.dart';
 import 'package:fav/features/settings/presentation/app_lock_gate.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -6,8 +6,9 @@ publish_to: 'none'
 version: 1.0.4+5
 
 environment:
+  # The Flutter minimum supplies Dart 3.14. Keep the existing Dart language version.
   sdk: ^3.12.0
-  flutter: ">=3.44.0"
+  flutter: ">=3.50.0"
 
 dependencies:
   crypto: ^3.0.8

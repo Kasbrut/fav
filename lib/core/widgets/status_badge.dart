@@ -1,6 +1,6 @@
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 
 /// Semantic colour variants for a [StatusBadge].
 enum StatusBadgeVariant {

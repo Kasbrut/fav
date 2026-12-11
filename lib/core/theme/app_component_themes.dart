@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:flutter/material.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 
 /// Rounded shape shared by buttons, inputs and banners.
 final RoundedRectangleBorder _controlShape = RoundedRectangleBorder(

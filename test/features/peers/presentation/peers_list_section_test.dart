@@ -1,10 +1,10 @@
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/features/monitoring/application/monitor_polling_controller.dart';
 import 'package:fav/features/peers/application/peers_controller.dart';
 import 'package:fav/features/peers/domain/peer.dart';
 import 'package:fav/features/peers/presentation/peers_list_section.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

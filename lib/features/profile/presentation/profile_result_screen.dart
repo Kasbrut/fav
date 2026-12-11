@@ -1,6 +1,7 @@
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/sharing/profile_share_service.dart';
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/wireguard_tunnel_name.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/code_block.dart';
@@ -17,7 +18,6 @@ import 'package:fav/features/profile/presentation/widgets/ipv6_profile_status.da
 import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/domain/wireguard_installation.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

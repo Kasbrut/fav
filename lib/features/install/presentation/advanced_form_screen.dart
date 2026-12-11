@@ -1,5 +1,6 @@
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/validators.dart';
 import 'package:fav/core/widgets/app_banner.dart';
 import 'package:fav/core/widgets/app_card.dart';
@@ -10,7 +11,6 @@ import 'package:fav/features/install/application/install_form_controller.dart';
 import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/servers/presentation/widgets/ssh_key_editor.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fav/core/crypto/ed25519_keypair.dart';
 import 'package:fav/core/errors/app_exception.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/install/application/ssh_auth_resolver.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
 import 'package:fav/features/install/data/ssh/dart_ssh_client.dart';
@@ -13,7 +14,6 @@ import 'package:fav/features/shell/presentation/shell_extra_keys_bar.dart';
 import 'package:fav/features/shell/presentation/ssh_shell_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

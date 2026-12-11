@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 
 /// Primary monospace font family for code and configuration text.
 ///

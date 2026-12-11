@@ -1,6 +1,6 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
-import 'package:flutter/material.dart';
 
 /// A label/value pair shown on one row, used inside detail cards.
 class DetailRow extends StatelessWidget {

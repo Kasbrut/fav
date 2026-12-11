@@ -1,8 +1,8 @@
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/peers/domain/peer.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 
 /// Live-status hint used to drive the dot colour next to a peer's label.
 enum PeerLiveStatus {

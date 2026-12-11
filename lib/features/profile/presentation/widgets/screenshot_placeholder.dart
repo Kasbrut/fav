@@ -1,6 +1,6 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 
 /// 16:9 placeholder rendered inside an instruction step card when no real
 /// screenshot asset is available yet.

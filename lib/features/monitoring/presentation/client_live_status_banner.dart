@@ -1,8 +1,8 @@
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_banner.dart';
 import 'package:fav/features/monitoring/application/client_live_status_provider.dart';
 import 'package:fav/features/monitoring/domain/client_live_status.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Live banner showing the connection state of a specific client peer

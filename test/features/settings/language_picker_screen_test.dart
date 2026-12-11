@@ -1,13 +1,12 @@
 import 'dart:async';
 
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/domain/app_language.dart';
 import 'package:fav/features/settings/domain/locale_choice.dart';
 import 'package:fav/features/settings/domain/user_preferences.dart';
 import 'package:fav/features/settings/presentation/language_picker_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -44,12 +43,7 @@ Future<GoRouter> _pumpPicker(
       overrides: [preferencesRepositoryProvider.overrideWithValue(repo)],
       child: MaterialApp.router(
         routerConfig: router,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ),

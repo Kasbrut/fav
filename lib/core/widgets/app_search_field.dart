@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 
 /// A single-line search input with a leading magnifier icon.
 class AppSearchField extends StatelessWidget {

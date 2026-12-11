@@ -1,8 +1,8 @@
 import 'package:fav/app.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
