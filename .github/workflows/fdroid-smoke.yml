@@ -1,0 +1,47 @@
+name: F-Droid candidate smoke test
+
+on:
+  push:
+    branches: [test/fdroid-linux-candidate]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fdroid-candidate-smoke
+  cancel-in-progress: true
+
+jobs:
+  fdroid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and scan the unsigned APK
+        run: |
+          docker run --rm --entrypoint /bin/bash \
+            -v "$GITHUB_WORKSPACE/fdroid-smoke:/build" \
+            registry.gitlab.com/fdroid/fdroidserver@sha256:dee12d536b891127ee984a699ce6542486f652b740f9f8ed56a9fa5b9c8a2bf2 -c '
+              set -euo pipefail
+              export ANDROID_HOME=/opt/android-sdk
+              export PATH="/opt/android-sdk/cmdline-tools/latest/bin:$PATH"
+              git init -q /opt/fdroidserver
+              git -C /opt/fdroidserver fetch --depth 1 https://gitlab.com/fdroid/fdroidserver.git 4fec67d28e7a2517f1ee594181ec5635bd809273
+              git -C /opt/fdroidserver checkout --detach FETCH_HEAD
+              export PATH="/opt/fdroidserver:$PATH"
+              export PYTHONPATH="/opt/fdroidserver"
+              cd /build
+              mkdir -p build
+              git clone https://github.com/Kasbrut/fav.git build/com.kasbrut.fav
+              git -C build/com.kasbrut.fav checkout --detach 47ccf54584c524ae9f220c62b0acf76457a5dd61
+              printf "git https://github.com/Kasbrut/fav.git" > build/.fdroidvcs-com.kasbrut.fav
+              chown -R vagrant /build
+              su -s /bin/bash vagrant -c "
+                set -e
+                fdroid build --test --no-tarball com.kasbrut.fav:5
+                test -s tmp/com.kasbrut.fav_5.apk
+                fdroid scanner --exit-code tmp/com.kasbrut.fav_5.apk
+              "
+            '

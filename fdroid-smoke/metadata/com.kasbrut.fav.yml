@@ -1,0 +1,45 @@
+Categories:
+  - Internet
+License: GPL-3.0-only
+AuthorName: Kasbrut
+WebSite: https://kasbrut.github.io/fav/
+SourceCode: https://github.com/Kasbrut/fav
+IssueTracker: https://github.com/Kasbrut/fav/issues
+Changelog: https://github.com/Kasbrut/fav/releases
+
+AutoName: FAV
+
+RepoType: git
+Repo: https://github.com/Kasbrut/fav.git
+
+Builds:
+  - versionName: 1.0.4
+    versionCode: 5
+    commit: 47ccf54584c524ae9f220c62b0acf76457a5dd61
+    patch:
+      - unsigned-release.patch
+    output: build/app/outputs/flutter-apk/app-release.apk
+    srclibs:
+      - flutter@493b58a7f990b9f69491a0116208c713946ece77
+    rm:
+      - ios
+      - linux
+      - macos
+      - site
+      - windows
+    prebuild:
+      - export PUB_CACHE="$PWD/.pub-cache"
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get --enforce-lockfile
+      - rm -rf .pub-cache/hosted/pub.dev/{analyzer-10.1.0,flutter_code_editor-0.3.5,flutter_plugin_android_lifecycle-2.0.35,flutter_secure_storage-11.2.0,go_router-18.2.0,local_auth-3.0.2,local_auth_android-2.2.0,path_provider-2.1.6,path_provider_android-2.3.1,url_launcher-6.3.3,url_launcher_android-6.3.35,xterm-4.0.0}/example
+        .pub-cache/hosted/pub.dev/archive-3.6.1/web/res .pub-cache/hosted/pub.dev/{hive_ce-2.25.0,riverpod-3.5.0}/extension/devtools/build
+    build:
+      - export PUB_CACHE="$PWD/.pub-cache"
+      - $$flutter$$/bin/flutter build apk --release --no-pub
+    ndk: 28.2.13676358
+
+AutoUpdateMode: None
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: pubspec.yaml|version:\s.+\+(\d+)|.|version:\s(.+)\+
+CurrentVersion: 1.0.4
+CurrentVersionCode: 5
