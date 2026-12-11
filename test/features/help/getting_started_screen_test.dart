@@ -1,8 +1,8 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/presentation/getting_started_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('renders the screen title and the markdown body', (tester) async {

@@ -1,11 +1,11 @@
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/profile/presentation/widgets/instruction_step_card.dart';
 import 'package:fav/features/profile/presentation/widgets/instruction_store_links.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Step-by-step instructions for importing the generated client profile into
 /// the official WireGuard app.

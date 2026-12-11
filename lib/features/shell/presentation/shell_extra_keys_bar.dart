@@ -1,5 +1,5 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xterm/xterm.dart';
 
 /// Termux-style extra-keys bar shown between the terminal and the soft

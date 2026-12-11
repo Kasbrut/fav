@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/validators.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows a rename dialog seeded with [currentLabel].
 ///

@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:fav/core/theme/legacy_material_host.dart';
 import 'package:fav/core/widgets/empty_state.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
@@ -16,6 +16,7 @@ import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xterm/xterm.dart';
 
 /// Full-screen interactive SSH terminal for a single server.
@@ -204,11 +205,13 @@ class _SshShellScreenState extends ConsumerState<SshShellScreen> {
               // TerminalView defaults to TerminalThemes.defaultTheme; the
               // Scaffold background above is kept in sync with it via
               // [_terminalTheme].
-              child: TerminalView(
-                _terminal,
-                controller: _terminalController,
-                autofocus: true,
-                hardwareKeyboardOnly: _usesHardwareKeyboardOnly,
+              child: LegacyMaterialHost(
+                child: TerminalView(
+                  _terminal,
+                  controller: _terminalController,
+                  autofocus: true,
+                  hardwareKeyboardOnly: _usesHardwareKeyboardOnly,
+                ),
               ),
             ),
           ),

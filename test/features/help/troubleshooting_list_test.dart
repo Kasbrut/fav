@@ -1,10 +1,10 @@
 import 'package:fav/core/errors/app_exception.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/presentation/troubleshooting_list_screen.dart';
 import 'package:fav/features/help/presentation/widgets/help_category_tile.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('renders one tile per ErrorCode', (tester) async {

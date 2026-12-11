@@ -1,5 +1,4 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
@@ -8,6 +7,7 @@ import 'package:fav/features/settings/domain/locale_choice.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Full-screen language picker reached from Settings → Language.
 ///

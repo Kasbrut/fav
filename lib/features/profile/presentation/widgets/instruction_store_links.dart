@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/presentation/external_link.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Official WireGuard app listing on a mobile app store.
 ///

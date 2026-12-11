@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_colors.dart';
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Semantic colours that Material's [ColorScheme] does not provide.
 ///

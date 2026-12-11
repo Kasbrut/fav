@@ -4,7 +4,6 @@ import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/section_header.dart';
@@ -24,6 +23,7 @@ import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Recency window matching M15's `ClientLiveStatusBanner`.
 const Duration _handshakeFreshWindow = Duration(minutes: 3);

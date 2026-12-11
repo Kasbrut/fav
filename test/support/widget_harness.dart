@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Pumps [child] inside a themed, localised [MaterialApp] for widget tests.
 ///

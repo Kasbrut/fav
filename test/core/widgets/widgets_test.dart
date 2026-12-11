@@ -1,5 +1,4 @@
 import 'package:fav/core/theme/app_text_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/password_strength.dart';
 import 'package:fav/core/widgets/app_banner.dart';
 import 'package:fav/core/widgets/app_card.dart';
@@ -18,6 +17,7 @@ import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/core/widgets/status_badge.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../support/widget_harness.dart';

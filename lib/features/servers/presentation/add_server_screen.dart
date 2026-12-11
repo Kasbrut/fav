@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/password_strength.dart';
 import 'package:fav/core/utils/validators.dart';
 import 'package:fav/core/widgets/app_banner.dart';
@@ -27,6 +26,7 @@ import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Screen to add a server and start its installation (spec §6.1).
 class AddServerScreen extends ConsumerStatefulWidget {

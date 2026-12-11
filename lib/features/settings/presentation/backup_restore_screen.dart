@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/app_text_field.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
@@ -19,6 +18,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Creates encrypted backups and restores them into an empty installation.
 class BackupRestoreScreen extends ConsumerStatefulWidget {

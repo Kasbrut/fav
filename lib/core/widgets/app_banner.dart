@@ -1,6 +1,6 @@
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Semantic colour variants for an [AppBanner].
 enum AppBannerVariant {

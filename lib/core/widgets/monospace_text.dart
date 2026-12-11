@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_text_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Text rendered in the platform monospace font.
 ///

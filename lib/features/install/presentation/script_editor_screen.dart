@@ -5,7 +5,7 @@ import 'package:fav/core/crypto/sha256_hasher.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
 import 'package:fav/core/theme/app_text_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:fav/core/theme/legacy_material_host.dart';
 import 'package:fav/core/utils/line_diff.dart';
 import 'package:fav/core/utils/suspicious_script_patterns.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
@@ -24,6 +24,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:highlight/languages/bash.dart' show bash;
+import 'package:material_ui/material_ui.dart';
 
 /// Viewer + editor for every bundled script (RF-09, RF-10, spec §6.3, §8).
 ///
@@ -484,21 +485,23 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
     final gutterWidth =
         hiddenColumnsOverhead + gutterMargin + painter.width + AppSpacing.md;
     painter.dispose();
-    return CodeTheme(
-      data: CodeThemeData(styles: _highlightStyles(theme)),
-      child: CodeField(
-        controller: _code,
-        readOnly: !_editing,
-        expands: true,
-        background: scheme.surfaceContainerHighest,
-        textStyle: codeStyle,
-        gutterStyle: GutterStyle(
-          showErrors: false,
-          showFoldingHandles: false,
-          width: gutterWidth,
-          margin: gutterMargin,
-          background: scheme.surfaceContainerHigh,
-          textStyle: codeStyle.copyWith(color: scheme.onSurfaceVariant),
+    return LegacyMaterialHost(
+      child: CodeTheme(
+        data: CodeThemeData(styles: _highlightStyles(theme)),
+        child: CodeField(
+          controller: _code,
+          readOnly: !_editing,
+          expands: true,
+          background: scheme.surfaceContainerHighest,
+          textStyle: codeStyle,
+          gutterStyle: GutterStyle(
+            showErrors: false,
+            showFoldingHandles: false,
+            width: gutterWidth,
+            margin: gutterMargin,
+            background: scheme.surfaceContainerHigh,
+            textStyle: codeStyle.copyWith(color: scheme.onSurfaceVariant),
+          ),
         ),
       ),
     );

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/core/widgets/code_block.dart';
 import 'package:fav/features/settings/application/app_reset_service.dart';
@@ -15,6 +14,7 @@ import 'package:fav/features/settings/presentation/post_wipe_screen.dart';
 import 'package:fav/features/settings/presentation/widgets/wipe_confirmation_dialogs.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Root widget of the FAV application.
 class WireguardProvisionerApp extends ConsumerWidget {

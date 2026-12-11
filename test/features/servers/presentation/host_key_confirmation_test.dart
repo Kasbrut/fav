@@ -1,6 +1,5 @@
 import 'package:fav/core/persistence/secure_store.dart';
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/install/data/ssh/host_key_store.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/servers/domain/host_key_fingerprint.dart';
@@ -8,6 +7,7 @@ import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/in_memory_secure_store.dart';
 

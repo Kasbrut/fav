@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/relative_time.dart';
 import 'package:fav/features/monitoring/application/peer_display_labels_provider.dart';
 import 'package:fav/features/monitoring/domain/peer_event.dart';
@@ -10,6 +7,7 @@ import 'package:fav/features/monitoring/presentation/history/history_format.dart
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How many rows are built up front before the user expands. Bounds the
 /// build cost on busy servers without hiding anything: the rest is one tap
@@ -100,60 +98,58 @@ void _showEventSheet(
 ) {
   final isConnect = event.type == PeerEventType.connect;
   final fmt = DateFormat.yMMMd().add_Hms();
-  unawaited(
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) {
-        final theme = Theme.of(context);
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.xl,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) {
+      final theme = Theme.of(context);
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.xl,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              displayLabel,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontFamily: monoFamilyFor(isFallback: isFallbackLabel),
+                fontFamilyFallback: monoFallbackFor(
+                  isFallback: isFallbackLabel,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _EventSheetRow(
+              label: l10n.historyFilterEventTypeLabel,
+              value: isConnect
+                  ? l10n.historyEventConnect
+                  : l10n.historyEventDisconnect,
+            ),
+            _EventSheetRow(
+              label: l10n.historyEventTimeLabel,
+              value: fmt.format(event.serverTimestamp.toLocal()),
+            ),
+            if (event.rx > 0 || event.tx > 0) ...[
+              const SizedBox(height: AppSpacing.sm),
               Text(
-                displayLabel,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontFamily: monoFamilyFor(isFallback: isFallbackLabel),
-                  fontFamilyFallback: monoFallbackFor(
-                    isFallback: isFallbackLabel,
-                  ),
+                l10n.historyBytesPair(
+                  formatBytes(event.rx),
+                  formatBytes(event.tx),
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              _EventSheetRow(
-                label: l10n.historyFilterEventTypeLabel,
-                value: isConnect
-                    ? l10n.historyEventConnect
-                    : l10n.historyEventDisconnect,
-              ),
-              _EventSheetRow(
-                label: l10n.historyEventTimeLabel,
-                value: fmt.format(event.serverTimestamp.toLocal()),
-              ),
-              if (event.rx > 0 || event.tx > 0) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  l10n.historyBytesPair(
-                    formatBytes(event.rx),
-                    formatBytes(event.tx),
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
             ],
-          ),
-        );
-      },
-    ),
+          ],
+        ),
+      );
+    },
   );
 }
 

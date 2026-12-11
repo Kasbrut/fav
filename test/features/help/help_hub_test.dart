@@ -1,4 +1,3 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/presentation/help_hub_screen.dart';
 import 'package:fav/features/help/presentation/widgets/help_category_tile.dart';
 import 'package:fav/features/help/presentation/widgets/help_coffee_card.dart';
@@ -6,6 +5,7 @@ import 'package:fav/features/help/presentation/widgets/help_featured_card.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _wrap(Widget child) {
   return MaterialApp.router(

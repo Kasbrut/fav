@@ -1,6 +1,6 @@
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Unit tests for the [AppSemanticColors] theme extension.
 void main() {

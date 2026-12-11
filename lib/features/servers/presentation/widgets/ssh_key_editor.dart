@@ -1,12 +1,12 @@
 import 'package:fav/core/crypto/ssh_public_key.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/validators.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
 import 'package:fav/features/servers/data/ssh_key_file_importer.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A card listing the user's SSH public keys with add/remove affordances.
 ///

@@ -1,8 +1,8 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/domain/glossary_entries.dart';
 import 'package:fav/features/help/presentation/glossary_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('renders one card per glossary entry', (tester) async {

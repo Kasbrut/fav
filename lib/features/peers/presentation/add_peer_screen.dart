@@ -4,7 +4,6 @@ import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/validators.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
@@ -19,6 +18,7 @@ import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Form screen for adding a new peer to [serverId].
 class AddPeerScreen extends ConsumerStatefulWidget {

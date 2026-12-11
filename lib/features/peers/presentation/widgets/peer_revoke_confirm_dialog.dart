@@ -1,5 +1,5 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows a destructive confirm dialog for revoking a peer.
 ///

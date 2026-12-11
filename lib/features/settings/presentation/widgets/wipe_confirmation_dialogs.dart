@@ -1,5 +1,5 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Two-step confirmation dialog for the wipe flow. Returns `true` only when
 /// the user clears both dialogs by typing the localized confirm word.

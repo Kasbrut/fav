@@ -1,7 +1,7 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/presentation/widgets/help_markdown_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   Widget app(Widget home, {Locale? locale}) {

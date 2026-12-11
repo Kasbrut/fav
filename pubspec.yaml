@@ -39,6 +39,7 @@ dependencies:
   intl: ^0.20.2
   local_auth: ^3.0.2
   logger: ^2.8.0
+  material_ui: ^1.13.0
   meta: ^1.18.0
   package_info_plus: ^10.2.2
   posix: ^6.5.2

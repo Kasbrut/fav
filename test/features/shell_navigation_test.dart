@@ -1,6 +1,5 @@
 import 'package:fav/app.dart';
 import 'package:fav/core/router/app_router.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/features/install/data/ssh/host_key_store.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
@@ -9,6 +8,7 @@ import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_preferences_repository.dart';
 import '../support/in_memory_secure_store.dart';

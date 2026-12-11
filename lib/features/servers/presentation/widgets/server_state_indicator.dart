@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Persistent configuration state shown beside a server name.
 class ServerStateIndicator extends StatelessWidget {

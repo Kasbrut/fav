@@ -2,7 +2,6 @@ import 'package:fav/core/crypto/ed25519_keypair.dart';
 import 'package:fav/core/persistence/secure_store.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
 import 'package:fav/features/install/data/ssh/dart_ssh_client.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
@@ -13,6 +12,7 @@ import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_ssh_key_repository.dart';
 import '../../../support/in_memory_secure_store.dart';

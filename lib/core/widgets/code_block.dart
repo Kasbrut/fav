@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A bordered, monospace surface for multi-line code or configuration text.
 class CodeBlock extends StatelessWidget {

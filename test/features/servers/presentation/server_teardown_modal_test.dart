@@ -2,7 +2,6 @@ import 'package:fav/app.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/persistence/secure_store.dart';
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
 import 'package:fav/features/install/data/ssh/host_key_store.dart';
 import 'package:fav/features/servers/application/server_teardown_controller.dart';
@@ -15,6 +14,7 @@ import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_preferences_repository.dart';
 import '../../../support/in_memory_secure_store.dart';
