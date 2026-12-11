@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/data/device_auth_service.dart';
 import 'package:fav/features/settings/domain/user_preferences.dart';
@@ -9,9 +10,7 @@ import 'package:fav/features/settings/presentation/widgets/app_lock_section.dart
 import 'package:fav/features/settings/presentation/widgets/danger_zone_section.dart';
 import 'package:fav/features/settings/presentation/widgets/diagnostic_export_section.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,12 +66,7 @@ void main() {
           ),
         ],
         child: const MaterialApp(
-          localizationsDelegates: [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: SettingsScreen(),
         ),
@@ -117,12 +111,7 @@ void main() {
           deviceAuthServiceProvider.overrideWithValue(auth),
         ],
         child: const MaterialApp(
-          localizationsDelegates: [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: SettingsScreen(),
         ),
@@ -195,12 +184,7 @@ void main() {
         deviceAuthServiceProvider.overrideWithValue(auth),
       ],
       child: MaterialApp(
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
       ),

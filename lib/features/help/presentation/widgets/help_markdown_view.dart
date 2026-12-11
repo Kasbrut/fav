@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 /// Markdown renderer for Help screens. Intercepts three URL schemes:

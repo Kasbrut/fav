@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/monitoring/application/history_provider.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Two `ChoiceChip`s that pick the visible time window for the history.

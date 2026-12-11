@@ -1,4 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/empty_state.dart';
 import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/monitoring/application/history_provider.dart';
@@ -9,7 +10,6 @@ import 'package:fav/features/monitoring/presentation/history/event_log_table.dar
 import 'package:fav/features/monitoring/presentation/history/history_filter_bar.dart';
 import 'package:fav/features/monitoring/presentation/history/history_range_chips.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Per-server connection history: timeline chart + filterable log table.

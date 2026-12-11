@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:flutter/material.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 
 /// Keeps page content readable on wide windows without changing compact UI.
 class ResponsiveContent extends StatelessWidget {

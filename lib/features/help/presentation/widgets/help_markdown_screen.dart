@@ -1,11 +1,11 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/empty_state.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/features/help/presentation/external_link.dart';
 import 'package:fav/features/help/presentation/widgets/help_markdown_view.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:go_router/go_router.dart';
 

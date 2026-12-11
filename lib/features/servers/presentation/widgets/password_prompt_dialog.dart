@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_text_field.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 
 /// Shows a dialog asking for the SSH password for [target].
 ///

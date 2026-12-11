@@ -1,11 +1,11 @@
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 
 /// Detail card for a single [ErrorCode] — shows the message, cause, fix.
 class TroubleshootingDetailScreen extends StatelessWidget {

@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_theme.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/install/presentation/advanced_form_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

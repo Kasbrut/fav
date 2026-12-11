@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_colors.dart';
 import 'package:fav/core/theme/app_theme.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/presentation/widgets/help_markdown_view.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

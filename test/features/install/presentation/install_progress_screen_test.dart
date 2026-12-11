@@ -1,5 +1,6 @@
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/theme/app_theme.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/install/application/install_controller.dart';
 import 'package:fav/features/install/application/run_polling_controller.dart';
 import 'package:fav/features/install/domain/install_run.dart';
@@ -7,7 +8,6 @@ import 'package:fav/features/install/domain/install_step.dart';
 import 'package:fav/features/install/presentation/install_progress_screen.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

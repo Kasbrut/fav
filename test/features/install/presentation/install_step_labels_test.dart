@@ -1,7 +1,7 @@
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
 import 'package:fav/features/install/presentation/install_step_labels.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

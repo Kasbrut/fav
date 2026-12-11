@@ -1,8 +1,8 @@
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/servers/domain/host_key_fingerprint.dart';
 import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Tests for the host key and password prompt dialogs.

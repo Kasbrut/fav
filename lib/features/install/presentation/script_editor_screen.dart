@@ -5,6 +5,7 @@ import 'package:fav/core/crypto/sha256_hasher.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
 import 'package:fav/core/theme/app_text_theme.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/line_diff.dart';
 import 'package:fav/core/utils/suspicious_script_patterns.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
@@ -19,7 +20,6 @@ import 'package:fav/features/install/data/scripts/effective_script_resolver.dart
 import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
 import 'package:fav/features/install/domain/user_script.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 
 /// Material [ColorScheme] for the light theme.
 ///

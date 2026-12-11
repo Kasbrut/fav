@@ -1,10 +1,10 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/monitoring/application/history_provider.dart';
 import 'package:fav/features/monitoring/application/peer_display_labels_provider.dart';
 import 'package:fav/features/monitoring/domain/peer_event.dart';
 import 'package:fav/features/monitoring/presentation/history/history_format.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Peer (client) selector. This is a **global** filter: it narrows both the

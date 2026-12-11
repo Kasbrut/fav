@@ -1,6 +1,6 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_card.dart';
-import 'package:flutter/material.dart';
 
 /// Row inside the Help hub or a category list. Leading icon, title, optional
 /// subtitle, trailing chevron. The whole row is tappable.

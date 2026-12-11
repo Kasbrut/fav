@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/core/widgets/code_block.dart';
 import 'package:fav/features/settings/application/app_reset_service.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

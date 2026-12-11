@@ -1,10 +1,10 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/features/help/presentation/widgets/help_category_tile.dart';
 import 'package:fav/features/help/presentation/widgets/help_coffee_card.dart';
 import 'package:fav/features/help/presentation/widgets/help_featured_card.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 /// Hub of the Help tab — featured Quick Start card plus 7 category rows.

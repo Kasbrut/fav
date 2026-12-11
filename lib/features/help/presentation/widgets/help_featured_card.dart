@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:flutter/material.dart';
+import 'package:fav/core/theme/flutter_material.dart';
 
 /// The "Quick Start" featured card on top of `HelpHubScreen`. Larger and
 /// visually distinct from a plain category tile.
