@@ -37,7 +37,7 @@ jobs:
               git clone https://github.com/Kasbrut/fav.git build/com.kasbrut.fav
               git -C build/com.kasbrut.fav checkout --detach 47ccf54584c524ae9f220c62b0acf76457a5dd61
               printf "git https://github.com/Kasbrut/fav.git" > build/.fdroidvcs-com.kasbrut.fav
-              chown -R vagrant /build
+              chown -R vagrant /build /opt/fdroidserver
               su -s /bin/bash vagrant -c "
                 set -e
                 fdroid build --test --no-tarball com.kasbrut.fav:5
