@@ -1,6 +1,5 @@
 import 'package:fav/app.dart';
 import 'package:fav/core/persistence/secure_store.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_text_field.dart';
 import 'package:fav/core/widgets/password_strength_bar.dart';
 import 'package:fav/features/install/application/install_controller.dart';
@@ -14,6 +13,7 @@ import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_preferences_repository.dart';
 import '../../../support/in_memory_secure_store.dart';

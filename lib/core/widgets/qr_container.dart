@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 /// A white, rounded frame rendering [data] as a QR code.

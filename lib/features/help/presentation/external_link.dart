@@ -1,5 +1,5 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Shows a confirmation dialog before launching [uri] in the default

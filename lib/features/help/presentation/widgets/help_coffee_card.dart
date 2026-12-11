@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A warm, visually distinct entry point for the optional coffee page.
 class HelpCoffeeCard extends StatelessWidget {

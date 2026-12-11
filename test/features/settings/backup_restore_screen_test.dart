@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/core/persistence/secure_store.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/presentation/backup_restore_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/in_memory_secure_store.dart';
 

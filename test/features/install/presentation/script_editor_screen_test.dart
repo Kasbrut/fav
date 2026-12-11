@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/effective_script_resolver.dart';
 import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
@@ -15,6 +14,7 @@ import 'package:fav/features/peers/data/peer_script_source.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/fake_effective_scripts.dart';
 import '../../../support/in_memory_user_script_repository.dart';

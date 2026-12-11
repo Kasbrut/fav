@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_banner.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/app_search_field.dart';
@@ -25,6 +24,7 @@ import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Home screen showing the list of registered servers (spec §9.1).
 class ServerListScreen extends ConsumerStatefulWidget {

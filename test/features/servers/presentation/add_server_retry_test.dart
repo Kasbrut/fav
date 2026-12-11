@@ -1,9 +1,9 @@
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/servers/presentation/add_server_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/server_fakes.dart';
 

@@ -1,10 +1,10 @@
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/presentation/widgets/wipe_confirmation_dialogs.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Danger zone section on the Settings screen. Single destructive action.
 class DangerZoneSection extends ConsumerWidget {

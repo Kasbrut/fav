@@ -1,9 +1,9 @@
 import 'package:fav/app.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/application/app_reset_service.dart';
 import 'package:fav/features/settings/presentation/post_wipe_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// [AppResetService] fake: records whether `wipe()` ran, without touching
 /// Hive or secure storage.

@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/application/app_lock_controller.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Replaces the whole app UI with a lock screen while the app lock is
 /// engaged. Mounted in `MaterialApp.router`'s `builder:` so it covers every

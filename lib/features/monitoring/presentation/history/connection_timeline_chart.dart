@@ -1,14 +1,12 @@
-import 'dart:async';
-
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/monitoring/application/peer_display_labels_provider.dart';
 import 'package:fav/features/monitoring/domain/connection_session.dart';
 import 'package:fav/features/monitoring/presentation/history/history_format.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 const double _trackHeight = 30;
 const double _rowGap = AppSpacing.md;
@@ -360,68 +358,66 @@ void _showSessionSheet(
   ConnectionSession session,
   String serverId,
 ) {
-  unawaited(
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => Consumer(
-        builder: (context, ref, _) {
-          final l10n = AppLocalizations.of(context)!;
-          final labels = ref.watch(peerDisplayLabelsProvider(serverId));
-          final displayLabel = peerDisplayLabel(session.peerPublicKey, labels);
-          final fallback = isPubkeyFallback(session.peerPublicKey, labels);
-          final now = DateTime.now().toUtc();
-          final duration = session.durationUntil(now);
-          final theme = Theme.of(context);
-          final fmt = DateFormat.yMMMd().add_Hms();
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.xl,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  displayLabel,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontFamily: monoFamilyFor(isFallback: fallback),
-                    fontFamilyFallback: monoFallbackFor(isFallback: fallback),
-                  ),
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => Consumer(
+      builder: (context, ref, _) {
+        final l10n = AppLocalizations.of(context)!;
+        final labels = ref.watch(peerDisplayLabelsProvider(serverId));
+        final displayLabel = peerDisplayLabel(session.peerPublicKey, labels);
+        final fallback = isPubkeyFallback(session.peerPublicKey, labels);
+        final now = DateTime.now().toUtc();
+        final duration = session.durationUntil(now);
+        final theme = Theme.of(context);
+        final fmt = DateFormat.yMMMd().add_Hms();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                displayLabel,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFamily: monoFamilyFor(isFallback: fallback),
+                  fontFamilyFallback: monoFallbackFor(isFallback: fallback),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                _SheetRow(
-                  label: l10n.historySessionStartLabel,
-                  value: fmt.format(session.start.toLocal()),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _SheetRow(
+                label: l10n.historySessionStartLabel,
+                value: fmt.format(session.start.toLocal()),
+              ),
+              _SheetRow(
+                label: l10n.historySessionEndLabel,
+                value: session.end == null
+                    ? l10n.historySessionInProgress
+                    : fmt.format(session.end!.toLocal()),
+              ),
+              _SheetRow(
+                label: l10n.historySessionDurationLabel,
+                value: formatDuration(l10n, duration),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                l10n.historyBytesPair(
+                  formatBytes(session.rxBytes),
+                  formatBytes(session.txBytes),
                 ),
-                _SheetRow(
-                  label: l10n.historySessionEndLabel,
-                  value: session.end == null
-                      ? l10n.historySessionInProgress
-                      : fmt.format(session.end!.toLocal()),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                _SheetRow(
-                  label: l10n.historySessionDurationLabel,
-                  value: formatDuration(l10n, duration),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  l10n.historyBytesPair(
-                    formatBytes(session.rxBytes),
-                    formatBytes(session.txBytes),
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+              ),
+            ],
+          ),
+        );
+      },
     ),
   );
 }

@@ -1,12 +1,12 @@
 // The SSH key fixture is a single unsplittable base64 token.
 // ignore_for_file: lines_longer_than_80_chars
 
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/servers/data/ssh_key_file_importer.dart';
 import 'package:fav/features/servers/presentation/widgets/ssh_key_editor.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _ed25519 =
     'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILumuaB4RSmE61UE6zVVVutcGA5HoayYq1PhFhdkFg9e user@laptop';

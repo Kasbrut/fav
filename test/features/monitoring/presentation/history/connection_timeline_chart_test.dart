@@ -1,6 +1,5 @@
 import 'package:fav/core/theme/app_text_theme.dart';
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/monitoring/domain/connection_session.dart';
 import 'package:fav/features/monitoring/presentation/history/connection_timeline_chart.dart';
 import 'package:fav/features/peers/application/peers_controller.dart';
@@ -10,6 +9,7 @@ import 'package:fav/features/peers/domain/peer_repository.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../support/static_peer_repository.dart';
 import '../../../../support/widget_harness.dart';

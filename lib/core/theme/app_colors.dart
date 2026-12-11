@@ -1,4 +1,4 @@
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Raw colour palette extracted from the design mockups, in the GitHub Primer
 /// style.

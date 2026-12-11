@@ -1,6 +1,6 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One option in a [SectionRadioCard].
 class SectionRadioOption<T> {

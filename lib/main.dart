@@ -1,7 +1,6 @@
 import 'package:fav/app.dart';
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/core/persistence/secure_store.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
 import 'package:fav/features/peers/data/legacy_peer_migrator.dart';
 import 'package:fav/features/peers/data/secure_peer_secret_repository.dart';
@@ -10,6 +9,7 @@ import 'package:fav/features/settings/application/backup_service.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/data/preferences_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Application entry point.
 Future<void> main() async {

@@ -1,4 +1,3 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/help/presentation/report_issue_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -6,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

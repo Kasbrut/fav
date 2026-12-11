@@ -4,7 +4,6 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_text_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/core/utils/log_scrubber.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
@@ -14,6 +13,7 @@ import 'package:fav/features/settings/application/extended_diagnostic_provider.d
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 

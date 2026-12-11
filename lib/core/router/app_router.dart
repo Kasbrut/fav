@@ -1,5 +1,4 @@
 import 'package:fav/core/router/home_shell.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/presentation/donate_screen.dart';
 import 'package:fav/features/help/presentation/faq_screen.dart';
 import 'package:fav/features/help/presentation/firewall_guide_screen.dart';
@@ -31,6 +30,7 @@ import 'package:fav/features/settings/presentation/settings_screen.dart';
 import 'package:fav/features/shell/presentation/ssh_shell_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Route path for the server list (home) tab.
 const String serverListRoute = '/';

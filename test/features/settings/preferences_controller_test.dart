@@ -1,4 +1,3 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/application/locale_override_provider.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/application/theme_mode_provider.dart';
@@ -8,6 +7,7 @@ import 'package:fav/features/settings/domain/locale_choice.dart';
 import 'package:fav/features/settings/domain/user_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _FakeRepo implements PreferencesRepository {
   _FakeRepo([UserPreferences? initial])

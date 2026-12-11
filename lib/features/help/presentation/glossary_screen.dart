@@ -1,10 +1,10 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/features/help/domain/glossary_entries.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Renders the 14-entry glossary. When [term] matches an entry's slug, the
 /// list scrolls to that card on first frame.

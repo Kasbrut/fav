@@ -1,9 +1,9 @@
 import 'dart:ui' show Tristate;
 
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/shell/presentation/shell_extra_keys_bar.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xterm/xterm.dart';
 
 void main() {

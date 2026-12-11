@@ -1,7 +1,6 @@
 import 'package:fav/core/persistence/secure_store.dart';
 import 'package:fav/core/sharing/profile_share_service.dart';
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/monitoring/application/client_live_status_provider.dart';
 import 'package:fav/features/monitoring/domain/client_live_status.dart';
 import 'package:fav/features/profile/data/secure_client_profile_repository.dart';
@@ -11,6 +10,7 @@ import 'package:fav/features/servers/domain/wireguard_installation.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/in_memory_secure_store.dart';
 import '../../../support/server_fakes.dart';

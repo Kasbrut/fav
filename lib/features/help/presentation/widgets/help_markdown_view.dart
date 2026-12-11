@@ -1,6 +1,10 @@
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:fav/core/theme/legacy_material_host.dart';
+// flutter_markdown_plus still expects SDK ThemeData.
+// ignore: deprecated_member_use, migrate_design_widgets
+import 'package:flutter/material.dart' as legacy;
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Markdown renderer for Help screens. Intercepts three URL schemes:
 ///
@@ -32,7 +36,10 @@ class HelpMarkdownView extends StatelessWidget {
   final ValueChanged<Uri>? onExternal;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LegacyMaterialHost(child: Builder(builder: _buildMarkdown));
+
+  Widget _buildMarkdown(BuildContext context) {
     final theme = Theme.of(context);
     // Falls back to the colour scheme when the semantic extension is absent
     // (e.g. a bare-theme widget test); the app always registers it.
@@ -46,14 +53,15 @@ class HelpMarkdownView extends StatelessWidget {
       // The default blockquote styling hardcodes a light-blue background that
       // ignores the theme, leaving light text unreadable on dark mode. Render
       // blockquotes as theme-aware "info" callouts instead.
-      styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-        blockquotePadding: const EdgeInsets.all(12),
-        blockquoteDecoration: BoxDecoration(
-          color: infoSurface,
-          borderRadius: BorderRadius.circular(6),
-          border: Border(left: BorderSide(color: info, width: 4)),
-        ),
-      ),
+      styleSheet: MarkdownStyleSheet.fromTheme(legacy.Theme.of(context))
+          .copyWith(
+            blockquotePadding: const EdgeInsets.all(12),
+            blockquoteDecoration: BoxDecoration(
+              color: infoSurface,
+              borderRadius: BorderRadius.circular(6),
+              border: Border(left: BorderSide(color: info, width: 4)),
+            ),
+          ),
       onTapLink: (text, href, title) {
         if (href == null) return;
         // Use Uri only for scheme detection; extract the authority/path from

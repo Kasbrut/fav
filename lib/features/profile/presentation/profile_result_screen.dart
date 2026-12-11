@@ -1,7 +1,6 @@
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/sharing/profile_share_service.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/wireguard_tunnel_name.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/code_block.dart';
@@ -20,6 +19,7 @@ import 'package:fav/features/servers/domain/wireguard_installation.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Screen presenting the WireGuard client profile produced by an
 /// installation (spec §9.1 `ProfileResult`, RF-16): QR code, parsed details,

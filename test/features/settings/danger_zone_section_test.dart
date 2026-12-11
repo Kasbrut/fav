@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/settings/application/app_reset_service.dart';
 import 'package:fav/features/settings/presentation/post_wipe_screen.dart';
 import 'package:fav/features/settings/presentation/widgets/danger_zone_section.dart';
@@ -10,6 +9,7 @@ import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// [AppResetService] fake whose `wipe()` calls each stay pending until
 /// their per-call completer is resolved, so tests can observe the app state

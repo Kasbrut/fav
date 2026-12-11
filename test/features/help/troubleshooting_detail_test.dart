@@ -1,7 +1,7 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/help/presentation/troubleshooting_detail_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('renders title, cause, fix sections for a known code', (

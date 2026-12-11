@@ -1,10 +1,10 @@
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/profile/presentation/import_instructions_screen.dart';
 import 'package:fav/features/profile/presentation/widgets/instruction_store_links.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Asserting on the rendered label text (read from the real localizations, not
 // hardcoded) keeps the test independent of which icon each store uses.

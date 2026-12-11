@@ -1,11 +1,11 @@
 import 'package:fav/core/theme/app_text_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/features/monitoring/domain/peer_event.dart';
 import 'package:fav/features/monitoring/presentation/history/event_log_table.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
 import 'package:fav/features/peers/domain/peer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../support/static_peer_repository.dart';
 import '../../../../support/widget_harness.dart';

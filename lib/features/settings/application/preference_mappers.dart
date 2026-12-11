@@ -1,6 +1,6 @@
-import 'package:fav/core/theme/flutter_material.dart' show Locale, ThemeMode;
 import 'package:fav/features/settings/domain/app_theme_mode.dart';
 import 'package:fav/features/settings/domain/locale_choice.dart';
+import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 
 /// Maps the Flutter-free [AppThemeMode] domain enum to Flutter's [ThemeMode].
 extension AppThemeModeMaterial on AppThemeMode {

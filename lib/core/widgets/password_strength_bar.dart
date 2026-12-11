@@ -1,8 +1,8 @@
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
-import 'package:fav/core/theme/flutter_material.dart';
 import 'package:fav/core/utils/password_strength.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A coloured bar and label reflecting new-password strength (spec §9.3).
 class PasswordStrengthBar extends StatelessWidget {

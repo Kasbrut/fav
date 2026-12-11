@@ -3,7 +3,7 @@ import 'package:fav/core/theme/app_colors.dart';
 import 'package:fav/core/theme/app_component_themes.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
 import 'package:fav/core/theme/app_text_theme.dart';
-import 'package:fav/core/theme/flutter_material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Assembles a [ThemeData] from the design-system tokens.
 ThemeData _buildTheme({
