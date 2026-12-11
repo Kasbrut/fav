@@ -27,6 +27,7 @@ jobs:
               set -euo pipefail
               export ANDROID_HOME=/opt/android-sdk
               export PATH="/opt/android-sdk/cmdline-tools/latest/bin:$PATH"
+              sdkmanager "platform-tools" "build-tools;37.0.0" "platforms;android-37.0" "ndk;28.2.13676358"
               git init -q /opt/fdroidserver
               git -C /opt/fdroidserver fetch --depth 1 https://gitlab.com/fdroid/fdroidserver.git 4fec67d28e7a2517f1ee594181ec5635bd809273
               git -C /opt/fdroidserver checkout --detach FETCH_HEAD
