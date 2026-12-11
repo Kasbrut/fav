@@ -2,7 +2,10 @@ diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
 index d5e3a4b..df9ad98 100644
 --- a/android/app/build.gradle.kts
 +++ b/android/app/build.gradle.kts
-@@ -25,11 +25,3 @@
+@@ -22,14 +22,6 @@ val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKe
+     .all { !it.isNullOrBlank() }
+ val allowDebugSigning = System.getenv("FAV_ALLOW_DEBUG_SIGNING") == "true"
+
 -// Never silently produce a debug-signed public release.
 -if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
 -    check(hasReleaseSigning || allowDebugSigning) {
