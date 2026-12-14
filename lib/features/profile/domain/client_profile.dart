@@ -1,3 +1,4 @@
+import 'package:fav/core/utils/equality.dart';
 import 'package:meta/meta.dart';
 
 /// A WireGuard client profile parsed from the `.conf` produced by the
@@ -72,12 +73,12 @@ class ClientProfile {
         other.clientPublicKey == clientPublicKey &&
         other.address == address &&
         other.ipv6Address == ipv6Address &&
-        _listEquals(other.dns, dns) &&
+        listEquals(other.dns, dns) &&
         other.mtu == mtu &&
         other.serverPublicKey == serverPublicKey &&
         other.presharedKey == presharedKey &&
         other.endpoint == endpoint &&
-        _listEquals(other.allowedIps, allowedIps) &&
+        listEquals(other.allowedIps, allowedIps) &&
         other.persistentKeepalive == persistentKeepalive &&
         other.version == version;
   }
@@ -97,16 +98,4 @@ class ClientProfile {
     persistentKeepalive,
     version,
   );
-}
-
-bool _listEquals<T>(List<T> a, List<T> b) {
-  if (a.length != b.length) {
-    return false;
-  }
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) {
-      return false;
-    }
-  }
-  return true;
 }
