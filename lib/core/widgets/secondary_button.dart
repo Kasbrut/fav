@@ -1,4 +1,4 @@
-import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/action_button_content.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A full-width, medium-emphasis secondary action button.
@@ -30,27 +30,13 @@ class SecondaryButton extends StatelessWidget {
       width: double.infinity,
       child: OutlinedButton(
         onPressed: isLoading ? null : onPressed,
-        child: isLoading
-            ? SizedBox(
-                width: AppSpacing.lg,
-                height: AppSpacing.lg,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-              )
-            : icon == null
-            ? Text(label)
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 18),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(label),
-                ],
-              ),
+        child: ActionButtonContent(
+          label: label,
+          icon: icon,
+          progressColor: isLoading
+              ? Theme.of(context).colorScheme.primary
+              : null,
+        ),
       ),
     );
   }

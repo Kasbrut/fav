@@ -1,4 +1,4 @@
-import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/action_button_content.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A full-width, high-emphasis primary action button.
@@ -32,42 +32,14 @@ class PrimaryButton extends StatelessWidget {
       width: double.infinity,
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
-        child: isLoading
-            ? SizedBox(
-                width: AppSpacing.lg,
-                height: AppSpacing.lg,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    Theme.of(context).colorScheme.onPrimary,
-                  ),
-                ),
-              )
-            : _PrimaryButtonLabel(label: label, icon: icon),
+        child: ActionButtonContent(
+          label: label,
+          icon: icon,
+          progressColor: isLoading
+              ? Theme.of(context).colorScheme.onPrimary
+              : null,
+        ),
       ),
-    );
-  }
-}
-
-/// The label-and-optional-icon content of a [PrimaryButton].
-class _PrimaryButtonLabel extends StatelessWidget {
-  const _PrimaryButtonLabel({required this.label, this.icon});
-
-  final String label;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    if (icon == null) {
-      return Text(label);
-    }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18),
-        const SizedBox(width: AppSpacing.sm),
-        Text(label),
-      ],
     );
   }
 }
