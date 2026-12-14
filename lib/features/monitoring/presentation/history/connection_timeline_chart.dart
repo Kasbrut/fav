@@ -2,6 +2,7 @@ import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
 import 'package:fav/features/monitoring/application/peer_display_labels_provider.dart';
 import 'package:fav/features/monitoring/domain/connection_session.dart';
+import 'package:fav/features/monitoring/presentation/history/history_detail_sheet.dart';
 import 'package:fav/features/monitoring/presentation/history/history_format.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -337,7 +338,7 @@ class _SessionBar extends StatelessWidget {
         button: true,
         label: semanticLabel,
         child: GestureDetector(
-          onTap: () => _showSessionSheet(context, session, serverId),
+          onTap: () => showSessionDetails(context, session, serverId),
           child: Container(
             decoration: BoxDecoration(
               color: color,
@@ -348,103 +349,6 @@ class _SessionBar extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-void _showSessionSheet(
-  BuildContext context,
-  ConnectionSession session,
-  String serverId,
-) {
-  showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => Consumer(
-      builder: (context, ref, _) {
-        final l10n = AppLocalizations.of(context)!;
-        final labels = ref.watch(peerDisplayLabelsProvider(serverId));
-        final displayLabel = peerDisplayLabel(session.peerPublicKey, labels);
-        final fallback = isPubkeyFallback(session.peerPublicKey, labels);
-        final now = DateTime.now().toUtc();
-        final duration = session.durationUntil(now);
-        final theme = Theme.of(context);
-        final fmt = DateFormat.yMMMd().add_Hms();
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.xl,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                displayLabel,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontFamily: monoFamilyFor(isFallback: fallback),
-                  fontFamilyFallback: monoFallbackFor(isFallback: fallback),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _SheetRow(
-                label: l10n.historySessionStartLabel,
-                value: fmt.format(session.start.toLocal()),
-              ),
-              _SheetRow(
-                label: l10n.historySessionEndLabel,
-                value: session.end == null
-                    ? l10n.historySessionInProgress
-                    : fmt.format(session.end!.toLocal()),
-              ),
-              _SheetRow(
-                label: l10n.historySessionDurationLabel,
-                value: formatDuration(l10n, duration),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                l10n.historyBytesPair(
-                  formatBytes(session.rxBytes),
-                  formatBytes(session.txBytes),
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    ),
-  );
-}
-
-class _SheetRow extends StatelessWidget {
-  const _SheetRow({required this.label, required this.value});
-  final String label;
-  final String value;
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 100,
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
-        ],
       ),
     );
   }
