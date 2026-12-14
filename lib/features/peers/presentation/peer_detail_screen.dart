@@ -1,14 +1,10 @@
-import 'dart:async';
-
 import 'package:fav/core/errors/app_exception.dart';
-import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/sharing/profile_share_service.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/utils/wireguard_tunnel_name.dart';
 import 'package:fav/core/widgets/empty_state.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
-import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
 import 'package:fav/features/peers/application/peer_secret_provider.dart';
 import 'package:fav/features/peers/application/peers_controller.dart';
@@ -16,7 +12,6 @@ import 'package:fav/features/peers/domain/peer.dart';
 import 'package:fav/features/peers/presentation/widgets/peer_rename_dialog.dart';
 import 'package:fav/features/profile/presentation/profile_result_screen.dart';
 import 'package:fav/features/servers/application/server_list_controller.dart';
-import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -129,7 +124,6 @@ class _PeerDetailScreenState extends ConsumerState<PeerDetailScreen> {
   }
 
   Future<void> _rename(Peer peer) async {
-    final l10n = AppLocalizations.of(context)!;
     final newLabel = await showPeerRenameDialog(
       context: context,
       currentLabel: peer.label,
@@ -143,18 +137,7 @@ class _PeerDetailScreenState extends ConsumerState<PeerDetailScreen> {
           .renamePeer(peer: peer, newLabel: newLabel);
     } on AppException catch (error) {
       if (mounted) {
-        ref.read(recentErrorsProvider.notifier).record(error.code);
-        unawaited(
-          ref
-              .read(preferencesControllerProvider.notifier)
-              .recordError(error.code.id, DateTime.now()),
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizedErrorMessage(l10n, error.code)),
-            action: errorHelpSnackBarAction(context, ref, error.code),
-          ),
-        );
+        showErrorSnackBar(context, ref, error.code);
       }
     }
   }

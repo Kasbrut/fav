@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_banner.dart';
@@ -9,7 +8,6 @@ import 'package:fav/core/widgets/app_search_field.dart';
 import 'package:fav/core/widgets/code_block.dart';
 import 'package:fav/core/widgets/empty_state.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
-import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
 import 'package:fav/features/install/application/install_controller.dart';
 import 'package:fav/features/install/application/run_recovery_provider.dart';
@@ -20,7 +18,6 @@ import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/server_card.dart';
 import 'package:fav/features/servers/presentation/widgets/server_teardown_modal.dart';
-import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -244,18 +241,7 @@ class _IncompleteRunsBanner extends ConsumerWidget {
           ),
         );
       case RecoveryFailed(:final error):
-        ref.read(recentErrorsProvider.notifier).record(error.code);
-        unawaited(
-          ref
-              .read(preferencesControllerProvider.notifier)
-              .recordError(error.code.id, DateTime.now()),
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizedErrorMessage(l10n, error.code)),
-            action: errorHelpSnackBarAction(context, ref, error.code),
-          ),
-        );
+        showErrorSnackBar(context, ref, error.code);
     }
   }
 }

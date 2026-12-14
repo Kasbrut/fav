@@ -14,7 +14,6 @@ import 'package:fav/features/peers/application/peers_controller.dart';
 import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
-import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -93,41 +92,23 @@ class _AddPeerScreenState extends ConsumerState<AddPeerScreen> {
       }
       return;
     } on AppException catch (error) {
-      if (!mounted) {
-        return;
-      }
-      ref.read(recentErrorsProvider.notifier).record(error.code);
-      unawaited(
-        ref
-            .read(preferencesControllerProvider.notifier)
-            .recordError(error.code.id, DateTime.now()),
-      );
-      setState(() {
-        _errorMessage = localizedErrorMessage(l10n, error.code);
-        _lastErrorCode = error.code;
-        _submitting = false;
-      });
+      _showFailure(error.code);
     } on Object {
-      if (!mounted) {
-        return;
-      }
-      ref
-          .read(recentErrorsProvider.notifier)
-          .record(ErrorCode.connHostUnreachable);
-      unawaited(
-        ref
-            .read(preferencesControllerProvider.notifier)
-            .recordError(ErrorCode.connHostUnreachable.id, DateTime.now()),
-      );
-      setState(() {
-        _errorMessage = localizedErrorMessage(
-          l10n,
-          ErrorCode.connHostUnreachable,
-        );
-        _lastErrorCode = ErrorCode.connHostUnreachable;
-        _submitting = false;
-      });
+      _showFailure(ErrorCode.connHostUnreachable);
     }
+  }
+
+  void _showFailure(ErrorCode code) {
+    if (!mounted) return;
+    unawaited(ref.read(recentErrorsProvider.notifier).record(code));
+    setState(() {
+      _errorMessage = localizedErrorMessage(
+        AppLocalizations.of(context)!,
+        code,
+      );
+      _lastErrorCode = code;
+      _submitting = false;
+    });
   }
 
   @override
