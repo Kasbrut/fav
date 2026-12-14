@@ -3,10 +3,12 @@ import 'package:fav/core/persistence/secure_store.dart';
 import 'package:fav/core/widgets/app_text_field.dart';
 import 'package:fav/core/widgets/password_strength_bar.dart';
 import 'package:fav/features/install/application/install_controller.dart';
+import 'package:fav/features/install/data/ssh/dart_ssh_client.dart';
 import 'package:fav/features/install/data/ssh/host_key_store.dart';
 import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/install/domain/new_user_spec.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
+import 'package:fav/features/servers/data/server_probe.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -121,6 +123,52 @@ void main() {
     // The install screen for a root login asks for the management user too.
     expect(find.text(l10n.fieldNewUsername.toUpperCase()), findsOneWidget);
     expect(find.text(l10n.fieldPassword.toUpperCase()), findsOneWidget);
+  });
+
+  testWidgets('adding a non-root server launches once without a new user', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final l10n = await loadEn();
+    final controller = _StubInstallController();
+    await pumpApp(
+      tester,
+      FakeServerRepository(),
+      extraOverrides: [
+        installControllerProvider.overrideWith(() => controller),
+        sshClientFactoryProvider.overrideWithValue(StubSshClient.new),
+        serverProbeProvider.overrideWithValue(
+          StubServerProbe(metadata: testMetadata()),
+        ),
+      ],
+    );
+    await tester.tap(find.text(l10n.actionAddServer).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(AppTextField, l10n.fieldServerName.toUpperCase()),
+      'new-vps',
+    );
+    await tester.enterText(
+      find.bySemanticsLabel(l10n.fieldHost).first,
+      '192.0.2.10',
+    );
+    await tester.enterText(
+      find.widgetWithText(AppTextField, l10n.fieldUsername.toUpperCase()),
+      'operator',
+    );
+    await tester.enterText(
+      find.widgetWithText(AppTextField, l10n.fieldPassword.toUpperCase()),
+      'ssh-password',
+    );
+    await tester.tap(find.text(l10n.actionConnectInstall));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(controller.startCalls, 1);
+    expect(controller.startedServer?.username, 'operator');
+    expect(controller.startedPassword, 'ssh-password');
+    expect(controller.startedNewUser, isNull);
   });
 
   testWidgets('the install screen starts the install with the credentials', (

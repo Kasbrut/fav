@@ -14,10 +14,9 @@ import 'package:fav/core/widgets/secondary_button.dart';
 import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
-import 'package:fav/features/install/application/install_controller.dart';
 import 'package:fav/features/install/application/install_form_controller.dart';
-import 'package:fav/features/install/domain/new_user_spec.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
+import 'package:fav/features/install/presentation/install_launch.dart';
 import 'package:fav/features/servers/application/add_server_controller.dart';
 import 'package:fav/features/servers/domain/host_key_fingerprint.dart';
 import 'package:fav/features/servers/domain/server.dart';
@@ -90,15 +89,12 @@ class _AddServerScreenState extends ConsumerState<AddServerScreen> {
   bool get _isRootLogin => _username.text.trim() == 'root';
 
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
-    if (_isRootLogin &&
-        evaluatePasswordStrength(_newPassword.text) == PasswordStrength.weak) {
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPasswordTooWeak)));
+    if (!validateInstallForm(
+      context,
+      form: _formKey.currentState,
+      isRootLogin: _isRootLogin,
+      newPassword: _newPassword.text,
+    )) {
       return;
     }
     // Drop the field focus before opening the host-key dialog. Otherwise
@@ -139,23 +135,14 @@ class _AddServerScreenState extends ConsumerState<AddServerScreen> {
   }
 
   void _startInstall(Server server) {
-    final newUser = _isRootLogin
-        ? NewUserSpec(
-            username: _newUsername.text.trim(),
-            password: _newPassword.text,
-          )
-        : null;
-    unawaited(
-      ref
-          .read(installControllerProvider.notifier)
-          .start(
-            server: server,
-            options: ref.read(installFormProvider),
-            sshPassword: _password.text,
-            newUser: newUser,
-          ),
+    launchInstall(
+      context,
+      ref,
+      server: server,
+      sshPassword: _password.text,
+      newUsername: _newUsername.text,
+      newPassword: _newPassword.text,
     );
-    context.go(installProgressRoute);
   }
 
   void _onStateChanged(AddServerState? previous, AddServerState next) {
@@ -199,7 +186,7 @@ class _AddServerScreenState extends ConsumerState<AddServerScreen> {
       ..watch(installFormProvider)
       ..listen(addServerControllerProvider, _onStateChanged);
 
-    final busy = state is AddServerConnecting || state is AddServerProbing;
+    final busy = state.isBusy;
 
     return Scaffold(
       appBar: AppBar(
