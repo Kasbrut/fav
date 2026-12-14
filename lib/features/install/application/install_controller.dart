@@ -4,9 +4,9 @@ import 'package:fav/core/crypto/ed25519_keypair.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/core/utils/ipv6.dart';
-import 'package:fav/core/utils/shell_quote.dart';
 import 'package:fav/features/install/application/anti_lockout_service.dart';
 import 'package:fav/features/install/application/hardening_service.dart';
+import 'package:fav/features/install/application/install_ssh.dart';
 import 'package:fav/features/install/application/monitoring_install_service.dart';
 import 'package:fav/features/install/application/run_polling_controller.dart';
 import 'package:fav/features/install/application/run_recovery_provider.dart';
@@ -602,13 +602,13 @@ class InstallController extends Notifier<InstallFlowState> {
       // the reported outcome — is tied to the run DIR, the only piece that
       // can hold secrets. A key-auth non-root login has no sudo password and
       // must still report success after removing it (review L5).
-      final result = await _runMaybeSudo(
+      final result = await runInstallCommand(
         client,
         "rm -f '${runPaths.statePath}' "
         "'${runPaths.exitPath}' '${runPaths.pidPath}' "
         "'${runPaths.logPath}' 2>/dev/null; "
         "rm -rf '${runPaths.runDir}' && printf '$marker\\n'",
-        target.username != 'root' ? pwd : null,
+        sudoPassword: target.username != 'root' ? pwd : null,
       );
       return result.stdout.contains(marker);
     } on Object catch (error) {
@@ -761,23 +761,6 @@ class InstallController extends Notifier<InstallFlowState> {
   /// post-install operations so the resolver picks the stored key after
   /// `_sshPassword` was wiped at the end of [_finalizeSuccess].
   String? _passwordForResume() => _sshPassword.isEmpty ? null : _sshPassword;
-
-  /// Runs [command] on [client], elevating with `sudo -S` (password via stdin)
-  /// when [sudoPassword] is set — for reading root-owned files as a non-root
-  /// login. Runs it plainly when null (root login).
-  Future<SshCommandResult> _runMaybeSudo(
-    SshClient client,
-    String command,
-    String? sudoPassword,
-  ) {
-    if (sudoPassword == null) {
-      return client.run(command);
-    }
-    return client.run(
-      "sudo -S -p '' -- sh -c ${shellSingleQuote(command)}",
-      stdin: '$sudoPassword\n',
-    );
-  }
 
   Future<RunPollingState> _pollToCompletion({
     required SshClient client,
@@ -1141,28 +1124,28 @@ class InstallController extends Notifier<InstallFlowState> {
       await client.connect(
         await _paramsFor(_server, password: _passwordForResume()),
       );
-      serverPublicKey = (await _runMaybeSudo(
+      serverPublicKey = (await runInstallCommand(
         client,
         "cat '/etc/wireguard/${iface}_server_public.key' 2>/dev/null",
-        sudoPassword,
+        sudoPassword: sudoPassword,
       )).stdout.trim();
-      final backup = (await _runMaybeSudo(
+      final backup = (await runInstallCommand(
         client,
         'ls -1d /etc/wireguard/backups/*/ 2>/dev/null | tail -1',
-        sudoPassword,
+        sudoPassword: sudoPassword,
       )).stdout.trim();
       backupPath = backup.isEmpty ? null : backup;
-      final profile = (await _runMaybeSudo(
+      final profile = (await runInstallCommand(
         client,
         "cat '${_paths.clientConfigPath}' 2>/dev/null",
-        sudoPassword,
+        sudoPassword: sudoPassword,
       )).stdout;
       rawProfile = profile.isEmpty ? null : profile;
       if (expectsV2) {
-        final result = (await _runMaybeSudo(
+        final result = (await runInstallCommand(
           client,
           "cat '${_paths.networkResultPath}' 2>/dev/null",
-          sudoPassword,
+          sudoPassword: sudoPassword,
         )).stdout;
         if (result.trim().isEmpty) {
           throw const AppException(
@@ -1191,22 +1174,22 @@ class InstallController extends Notifier<InstallFlowState> {
       // while we still have an authenticated session, together with the
       // root-written state/exit/pid files (audit F3), elevating for a
       // sudoer login.
-      await _runMaybeSudo(
+      await runInstallCommand(
         client,
         "rm -rf '${_paths.runDir}' '${_paths.statePath}' "
         "'${_paths.exitPath}' '${_paths.pidPath}'",
-        sudoPassword,
+        sudoPassword: sudoPassword,
       );
     } on AppException {
       // A malformed/missing v2 result is a hard success gate, but the run
       // directory may still contain credentials. Remove only this run's
       // owned files before surfacing the failure.
       try {
-        await _runMaybeSudo(
+        await runInstallCommand(
           client,
           "rm -rf '${_paths.runDir}' '${_paths.statePath}' "
           "'${_paths.exitPath}' '${_paths.pidPath}'",
-          sudoPassword,
+          sudoPassword: sudoPassword,
         );
       } on Object {
         appLogger.w('v2 result cleanup failed');
@@ -1215,11 +1198,11 @@ class InstallController extends Notifier<InstallFlowState> {
     } on Object catch (error) {
       if (expectsV2) {
         try {
-          await _runMaybeSudo(
+          await runInstallCommand(
             client,
             "rm -rf '${_paths.runDir}' '${_paths.statePath}' "
             "'${_paths.exitPath}' '${_paths.pidPath}'",
-            sudoPassword,
+            sudoPassword: sudoPassword,
           );
         } on Object {
           appLogger.w('v2 result transport cleanup failed');

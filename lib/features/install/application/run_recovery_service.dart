@@ -1,6 +1,6 @@
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
-import 'package:fav/core/utils/shell_quote.dart';
+import 'package:fav/features/install/application/install_ssh.dart';
 import 'package:fav/features/install/application/ssh_auth_resolver.dart';
 import 'package:fav/features/install/data/hive_run_repository.dart';
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
@@ -14,9 +14,6 @@ import 'package:fav/features/servers/domain/server_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import 'package:meta/meta.dart';
-
-/// Sentinel separating the state file from the exit file in the probe output.
-const String _exitSentinel = '---WG-EXIT---';
 
 /// Marker printed when the installer process is still alive.
 const String _aliveMarker = 'WG-ALIVE';
@@ -170,16 +167,11 @@ class RunRecoveryService {
     RunPaths paths,
     String? sudoPassword,
   ) async {
-    final probe = await _runMaybeSudo(
+    final (:stateRaw, :exitRaw, isFramed: _) = await readRunFiles(
       client,
-      "cat '${paths.statePath}' 2>/dev/null; "
-      "echo '$_exitSentinel'; "
-      "cat '${paths.exitPath}' 2>/dev/null",
-      sudoPassword,
+      paths,
+      sudoPassword: sudoPassword,
     );
-    final parts = probe.stdout.split(_exitSentinel);
-    final stateRaw = parts.isEmpty ? '' : parts.first;
-    final exitRaw = parts.length > 1 ? parts.last.trim() : '';
     final parsed = _stateParser.tryParse(stateRaw);
 
     if (exitRaw.isNotEmpty) {
@@ -205,7 +197,11 @@ class RunRecoveryService {
       // config.env; it must not linger on the server after the app has the
       // data (spec §10.1). Best-effort — the run already completed.
       try {
-        await _runMaybeSudo(client, "rm -rf '${paths.runDir}'", sudoPassword);
+        await runInstallCommand(
+          client,
+          "rm -rf '${paths.runDir}'",
+          sudoPassword: sudoPassword,
+        );
       } on Object {
         // Ignore: a cleanup failure must not turn a completed run into a
         // failure. The next recovery/teardown will retry.
@@ -244,32 +240,15 @@ class RunRecoveryService {
     // run, so a pid recycled after a server reboot is not mistaken for a
     // live installer. Read the (root-owned) pid file under sudo for a
     // non-root login.
-    final result = await _runMaybeSudo(
+    final result = await runInstallCommand(
       client,
       "pid=\$(cat '${paths.pidPath}' 2>/dev/null) && "
       r'kill -0 "$pid" 2>/dev/null && '
       "tr '\\0' ' ' < \"/proc/\$pid/cmdline\" 2>/dev/null "
       "| grep -q '${paths.runId}' && echo '$_aliveMarker'",
-      sudoPassword,
+      sudoPassword: sudoPassword,
     );
     return result.stdout.contains(_aliveMarker);
-  }
-
-  /// Runs [command] on [client], elevating with `sudo -S` (password via stdin)
-  /// when [sudoPassword] is set — for reading root-owned files as a non-root
-  /// login. Runs it plainly when null (root login).
-  Future<SshCommandResult> _runMaybeSudo(
-    SshClient client,
-    String command,
-    String? sudoPassword,
-  ) {
-    if (sudoPassword == null) {
-      return client.run(command);
-    }
-    return client.run(
-      "sudo -S -p '' -- sh -c ${shellSingleQuote(command)}",
-      stdin: '$sudoPassword\n',
-    );
   }
 }
 

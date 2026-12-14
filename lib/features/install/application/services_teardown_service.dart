@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/core/utils/shell_quote.dart';
+import 'package:fav/features/install/application/install_ssh.dart';
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/domain/run_paths.dart';
 import 'package:fav/features/install/domain/script_source.dart';
@@ -195,14 +196,7 @@ class ServicesTeardownService {
         "rm -rf '${RunPaths.runRoot}' "
         "'${RunPaths.stateDir}' '${RunPaths.logDir}'";
     try {
-      if (sudoPassword == null) {
-        await client.run(sweep);
-      } else {
-        await client.run(
-          "sudo -S -p '' -- sh -c ${shellSingleQuote(sweep)}",
-          stdin: '$sudoPassword\n',
-        );
-      }
+      await runInstallCommand(client, sweep, sudoPassword: sudoPassword);
     } on Object catch (error) {
       // The teardown itself succeeded; never fail it over leftover files.
       _logger.w('Installer-dir sweep failed: ${error.runtimeType}');

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:fav/core/utils/shell_quote.dart';
+import 'package:fav/features/install/application/install_ssh.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/servers/domain/wireguard_installation.dart';
 
@@ -120,10 +121,7 @@ class WireguardPortReachabilityService {
     if (sudoPassword == null) {
       return client.run('sudo -n -- sh -c ${shellSingleQuote(command)}');
     }
-    return client.run(
-      "sudo -S -p '' -- sh -c ${shellSingleQuote(command)}",
-      stdin: '$sudoPassword\n',
-    );
+    return runInstallCommand(client, command, sudoPassword: sudoPassword);
   }
 
   String _hostOnly(String endpoint) {
