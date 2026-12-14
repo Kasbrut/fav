@@ -3,9 +3,16 @@ import 'package:fav/core/sharing/profile_share_service.dart';
 import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/monitoring/application/client_live_status_provider.dart';
 import 'package:fav/features/monitoring/domain/client_live_status.dart';
+import 'package:fav/features/peers/data/hive_peer_repository.dart';
+import 'package:fav/features/peers/data/secure_peer_secret_repository.dart';
+import 'package:fav/features/peers/domain/peer.dart';
+import 'package:fav/features/peers/presentation/peer_detail_screen.dart';
+import 'package:fav/features/profile/data/client_profile_parser.dart';
 import 'package:fav/features/profile/data/secure_client_profile_repository.dart';
 import 'package:fav/features/profile/presentation/profile_result_screen.dart';
+import 'package:fav/features/profile/presentation/widgets/ipv6_profile_status.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
+import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/domain/wireguard_installation.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../support/in_memory_secure_store.dart';
 import '../../../support/server_fakes.dart';
+import '../../../support/static_peer_repository.dart';
 
 // 32-byte all-zero base64 key — accepted by the X25519 derivation in the
 // async parser (M15-T3). The server/PSK strings are not decoded, so they can
@@ -43,6 +51,7 @@ class _RecordingShareService implements ProfileShareService {
   String? savedReturn = 'wireguard-srv-1.conf';
   Exception? saveError;
   Exception? shareError;
+  bool shareConfirmed = true;
 
   @override
   Future<String?> saveProfile({
@@ -58,7 +67,7 @@ class _RecordingShareService implements ProfileShareService {
   }
 
   @override
-  Future<void> shareProfile({
+  Future<bool> shareProfile({
     required String content,
     required Rect sharePositionOrigin,
     String? subject,
@@ -67,6 +76,7 @@ class _RecordingShareService implements ProfileShareService {
     if (shareError != null) throw shareError!;
     lastSharedContent = content;
     lastSharedSubject = subject;
+    return shareConfirmed;
   }
 
   @override
@@ -75,11 +85,19 @@ class _RecordingShareService implements ProfileShareService {
   }
 }
 
+class _UnavailableServerList extends FakeServerRepository {
+  @override
+  Future<List<Server>> getAll() async =>
+      throw Exception('private server detail');
+}
+
 Future<void> _pumpScreen(
   WidgetTester tester, {
   required String serverId,
   required ProfileShareService share,
   String? seedRawConf,
+  bool forPeer = false,
+  bool failServerList = false,
   String serverLabel = 'vps-test',
   Ipv6Mode ipv6Mode = Ipv6Mode.routed,
 }) async {
@@ -91,12 +109,33 @@ Future<void> _pumpScreen(
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
   final store = InMemorySecureStore();
-  if (seedRawConf != null) {
+  final peers = <Peer>[];
+  if (forPeer) {
+    final parsed = await const ClientProfileParser().parse(_validConf);
+    peers.add(
+      Peer(
+        id: 'peer-1',
+        serverId: serverId,
+        label: 'phone',
+        address: '10.13.13.2/32',
+        ipv6Address: '2606:4700:4700::2/128',
+        publicKey: parsed.clientPublicKey,
+        createdAt: DateTime.utc(2026),
+      ),
+    );
+    if (seedRawConf != null) {
+      await SecurePeerSecretRepository(
+        store,
+      ).save(peerId: 'peer-1', rawConf: seedRawConf);
+    }
+  } else if (seedRawConf != null) {
     await SecureClientProfileRepository(
       store,
     ).save(serverId: serverId, rawConf: seedRawConf);
   }
-  final serverRepository = FakeServerRepository();
+  final serverRepository = failServerList
+      ? _UnavailableServerList()
+      : FakeServerRepository();
   final ipv6Subnet = ipv6Mode == Ipv6Mode.routed
       ? '2606:4700:4700::/64'
       : 'fd12:3456:789a::/64';
@@ -133,7 +172,11 @@ Future<void> _pumpScreen(
   );
   await tester.pumpWidget(
     ProviderScope(
+      // Surface repository failures immediately instead of waiting for retries.
+      retry: (_, _) => null,
       overrides: [
+        if (forPeer)
+          peerRepositoryProvider.overrideWithValue(StaticPeerRepository(peers)),
         secureStoreProvider.overrideWithValue(store),
         serverRepositoryProvider.overrideWithValue(serverRepository),
         profileShareServiceProvider.overrideWithValue(share),
@@ -147,7 +190,9 @@ Future<void> _pumpScreen(
         theme: lightTheme,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ProfileResultScreen(serverId: serverId),
+        home: forPeer
+            ? PeerDetailScreen(serverId: serverId, peerId: 'peer-1')
+            : ProfileResultScreen(serverId: serverId),
       ),
     ),
   );
@@ -316,4 +361,126 @@ void main() {
     expect(find.textContaining('secret platform detail'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('peer copy and share use the peer configuration', (tester) async {
+    final share = _RecordingShareService();
+    await _pumpScreen(
+      tester,
+      serverId: 'srv-1',
+      share: share,
+      forPeer: true,
+      seedRawConf: _validConf,
+    );
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    expect(share.lastCopied, _validConf);
+    await tester.tap(find.text('Share'));
+    await tester.pumpAndSettle();
+    expect(share.lastSharedContent, _validConf);
+    expect(share.lastShareOrigin?.isEmpty, isFalse);
+  });
+
+  for (final forPeer in [false, true]) {
+    group(forPeer ? 'peer' : 'server', () {
+      testWidgets('only confirmed sharing marks the profile exported', (
+        tester,
+      ) async {
+        final share = _RecordingShareService()..shareConfirmed = false;
+        await _pumpScreen(
+          tester,
+          serverId: 'srv-1',
+          share: share,
+          forPeer: forPeer,
+          seedRawConf: _validConf,
+        );
+        bool exported() => tester
+            .widget<Ipv6ProfileStatus>(find.byType(Ipv6ProfileStatus))
+            .profileExported;
+        await tester.tap(find.text('Share'));
+        await tester.pumpAndSettle();
+        expect(exported(), isFalse);
+        expect(find.byType(SnackBar), findsNothing);
+        share.shareConfirmed = true;
+        await tester.tap(find.text('Share'));
+        await tester.pumpAndSettle();
+        expect(exported(), isTrue);
+      });
+      testWidgets('a failed server lookup blocks saving and hides details', (
+        tester,
+      ) async {
+        final share = _RecordingShareService();
+        await _pumpScreen(
+          tester,
+          serverId: 'srv-1',
+          share: share,
+          forPeer: forPeer,
+          seedRawConf: _validConf,
+          failServerList: true,
+        );
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(share.lastSavedName, isNull);
+        expect(
+          find.text('Could not export the profile. Try again.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('private server detail'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+      testWidgets('cancelled save leaves export pending, retry succeeds', (
+        tester,
+      ) async {
+        final share = _RecordingShareService()..savedReturn = null;
+        await _pumpScreen(
+          tester,
+          serverId: 'srv-1',
+          share: share,
+          forPeer: forPeer,
+          seedRawConf: _validConf,
+        );
+        bool exported() => tester
+            .widget<Ipv6ProfileStatus>(find.byType(Ipv6ProfileStatus))
+            .profileExported;
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(
+          share.lastSavedName,
+          forPeer ? 'vps-test-phone.conf' : 'vps-test.conf',
+        );
+        expect(share.lastSavedContent, _validConf);
+        expect(exported(), isFalse);
+        expect(find.byType(SnackBar), findsNothing);
+        share.savedReturn = 'saved.conf';
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(exported(), isTrue);
+      });
+      testWidgets('save errors are generic and leave export pending', (
+        tester,
+      ) async {
+        final share = _RecordingShareService()
+          ..saveError = Exception('sensitive path');
+        await _pumpScreen(
+          tester,
+          serverId: 'srv-1',
+          share: share,
+          forPeer: forPeer,
+          seedRawConf: _validConf,
+        );
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Could not export the profile. Try again.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('sensitive path'), findsNothing);
+        expect(
+          tester
+              .widget<Ipv6ProfileStatus>(find.byType(Ipv6ProfileStatus))
+              .profileExported,
+          isFalse,
+        );
+      });
+    });
+  }
 }
