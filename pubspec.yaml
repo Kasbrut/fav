@@ -3,7 +3,7 @@ description: "Cross-platform Flutter app that provisions a Debian/Ubuntu server 
 # This is an application, not a pub.dev library.
 publish_to: 'none'
 
-version: 1.0.4+5
+version: 1.0.5+6
 
 environment:
   # The Flutter minimum supplies Dart 3.14. Keep the existing Dart language version.
@@ -18,7 +18,7 @@ dependencies:
   # Cupertino widget is used directly (removing it breaks the icon build).
   cupertino_icons: ^2.0.0
   dart_zxcvbn: ^0.1.0+4
-  dartssh2: ^4.1.0
+  dartssh2: ^4.4.0
   device_info_plus: ^13.3.0
   # Needs 12.x: the 11.x stable line pins win32 ^5 and conflicts with the *_plus
   # plugins (win32 ^6); 12.x also restored the Android "save" `bytes` arg that a

@@ -1,7 +1,8 @@
 Maintenance release for FAV.
 
-- Updated navigation, local storage and hashing dependencies.
-- Updated the build and release workflows and adopted the latest Dart lint rules.
+- Strengthened SSH host key verification by updating dartssh2 to 4.4.0.
+- Migrated the interface to the standalone Material UI package.
+- Updated Flutter, Android build tools, file selection and local storage dependencies.
 
 This release provides signed Android APKs, an Android App Bundle, Linux x64 AppImage and DEB packages, and SHA-256 checksums.
 
