@@ -27,11 +27,11 @@ EOF
   printf 'HostKey %s/hostkey\nPermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nInclude %s/conditional.conf\n' "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR" >"$WG_ROOT/etc/ssh/sshd_config"
   run "$REAL_SSHD" -T -f "$WG_ROOT/etc/ssh/sshd_config"
   [ "$status" -eq 0 ]
-  [[ "$output" == *'permitrootlogin no'* ]]
-  [[ "$output" == *'kbdinteractiveauthentication no'* ]]
+  grep -Fxiq 'permitrootlogin no' <<<"$output"
+  grep -Fxiq 'kbdinteractiveauthentication no' <<<"$output"
   run "$REAL_SSHD" -T -f "$WG_ROOT/etc/ssh/sshd_config" -C user=root,addr=192.0.2.10,host=example.test
   [ "$status" -eq 0 ]
-  [[ "$output" == *'kbdinteractiveauthentication yes'* ]]
+  grep -Fxiq 'kbdinteractiveauthentication yes' <<<"$output"
   cp "$WG_ROOT/etc/ssh/sshd_config" "$BATS_TEST_TMPDIR/original"
   run bash "$SCRIPTS_DIR/disable_password_auth.sh"
   [ "$status" -ne 0 ]
@@ -64,16 +64,16 @@ EOF
     [[ -z $context ]] || args=(-C "$context")
     run "$REAL_SSHD" -T -f "$WG_ROOT/etc/ssh/sshd_config" "${args[@]}"
     [ "$status" -eq 0 ]
-    [[ "$output" == *'passwordauthentication no'* ]]
-    [[ "$output" == *'kbdinteractiveauthentication no'* ]]
-    [[ "$output" == *'pubkeyauthentication yes'* ]]
+    grep -Fxiq 'passwordauthentication no' <<<"$output"
+    grep -Fxiq 'kbdinteractiveauthentication no' <<<"$output"
+    grep -Fxiq 'pubkeyauthentication yes' <<<"$output"
   done
   printf 'Match User deploy\nInclude %s/etc/ssh/custom/inner.conf\n' "$WG_ROOT" >"$WG_ROOT/etc/ssh/custom/outer.conf"
   printf 'PasswordAuthentication yes\n' >"$WG_ROOT/etc/ssh/custom/inner.conf"
   printf 'Include %s/etc/ssh/custom/outer.conf\n' "$WG_ROOT" >>"$WG_ROOT/etc/ssh/sshd_config"
   run "$REAL_SSHD" -T -f "$WG_ROOT/etc/ssh/sshd_config" -C user=deploy,addr=192.0.2.10,host=example.test
   [ "$status" -eq 0 ]
-  [[ "$output" == *'passwordauthentication yes'* ]]
+  grep -Fxiq 'passwordauthentication yes' <<<"$output"
   run bash "$SCRIPTS_DIR/disable_password_auth.sh"
   [ "$status" -ne 0 ]
   [[ "$output" == *WG-HRD-ABORTED* ]]

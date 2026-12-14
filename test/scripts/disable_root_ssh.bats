@@ -23,13 +23,12 @@ setup() {
   printf 'HostKey %s/hostkey\nPermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nInclude %s/conditional.conf\n' "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR" >"$WG_ROOT/etc/ssh/sshd_config"
   run "$REAL_SSHD" -T -f "$WG_ROOT/etc/ssh/sshd_config"
   [ "$status" -eq 0 ]
-  [[ "$output" == *'permitrootlogin no'* ]]
-  [[ "$output" == *'kbdinteractiveauthentication no'* ]]
+  grep -Fxiq 'permitrootlogin no' <<<"$output"
+  grep -Fxiq 'kbdinteractiveauthentication no' <<<"$output"
   run "$REAL_SSHD" -T -f "$WG_ROOT/etc/ssh/sshd_config" -C user=root,addr=192.0.2.10,host=example.test
   [ "$status" -eq 0 ]
   # OpenSSH versions serialize this equivalent setting under either name.
-  [[ "$output" == *'permitrootlogin prohibit-password'* ||
-     "$output" == *'permitrootlogin without-password'* ]]
+  grep -Fxiq -e 'permitrootlogin prohibit-password' -e 'permitrootlogin without-password' <<<"$output"
   cp "$WG_ROOT/etc/ssh/sshd_config" "$BATS_TEST_TMPDIR/original"
   run bash "$SCRIPTS_DIR/disable_root_ssh.sh"
   [ "$status" -ne 0 ]
@@ -60,14 +59,14 @@ setup() {
     [[ -z $context ]] || args=(-C "$context")
     run "$REAL_SSHD" -T -f "$WG_ROOT/etc/ssh/sshd_config" "${args[@]}"
     [ "$status" -eq 0 ]
-    [[ "$output" == *'permitrootlogin no'* ]]
+    grep -Fxiq 'permitrootlogin no' <<<"$output"
   done
   printf 'Match User root\nInclude %s/etc/ssh/custom/inner.conf\n' "$WG_ROOT" >"$WG_ROOT/etc/ssh/custom/outer.conf"
   printf 'PermitRootLogin yes\n' >"$WG_ROOT/etc/ssh/custom/inner.conf"
   printf 'Include %s/etc/ssh/custom/outer.conf\n' "$WG_ROOT" >>"$WG_ROOT/etc/ssh/sshd_config"
   run "$REAL_SSHD" -T -f "$WG_ROOT/etc/ssh/sshd_config" -C user=root,addr=192.0.2.10,host=example.test
   [ "$status" -eq 0 ]
-  [[ "$output" == *'permitrootlogin yes'* ]]
+  grep -Fxiq 'permitrootlogin yes' <<<"$output"
   run bash "$SCRIPTS_DIR/disable_root_ssh.sh"
   [ "$status" -ne 0 ]
   [[ "$output" == *WG-LCK-ABORTED* ]]
