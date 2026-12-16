@@ -30,7 +30,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Each file has two versions: the immutable bundled original and an editable
 /// override stored in the encrypted `scripts` box keyed by relative path. The
-/// override is always the version uploaded/run; the original is the backup the
+/// original is the backup the
 /// "Restore" actions return to. Lives in Settings → Danger Zone (the scripts
 /// run as root, so editing them is a destructive-class operation).
 class ScriptEditorScreen extends ConsumerStatefulWidget {
@@ -407,6 +407,13 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
                 enabled: _paths.length > 1 && !_editing,
                 onTap: _openPicker,
               ),
+              if (kTeardownBundleAssets.contains(_selectedPath))
+                Text(
+                  _selectedPath == kReopenSshScript
+                      ? l10n.scriptReopenScope
+                      : l10n.scriptRollbackScope,
+                  style: theme.textTheme.bodySmall,
+                ),
               const SizedBox(height: AppSpacing.sm),
               Row(
                 children: [
@@ -775,7 +782,7 @@ class _FileSelector extends StatelessWidget {
 }
 
 /// Bottom sheet listing every editable script, grouped, for selection.
-class _ScriptPickerSheet extends StatelessWidget {
+class _ScriptPickerSheet extends StatefulWidget {
   const _ScriptPickerSheet({
     required this.paths,
     required this.overridden,
@@ -787,20 +794,32 @@ class _ScriptPickerSheet extends StatelessWidget {
   final String selected;
 
   @override
+  State<_ScriptPickerSheet> createState() => _ScriptPickerSheetState();
+}
+
+class _ScriptPickerSheetState extends State<_ScriptPickerSheet> {
+  bool _modifiedOnly = false;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final paths = widget.paths
+        .where((path) => !_modifiedOnly || widget.overridden.contains(path))
+        .toList();
     const order = [
       ScriptGroup.installer,
       ScriptGroup.hardening,
       ScriptGroup.monitoring,
       ScriptGroup.peers,
+      ScriptGroup.recovery,
     ];
     final labels = {
       ScriptGroup.installer: l10n.scriptGroupInstaller,
       ScriptGroup.hardening: l10n.scriptGroupHardening,
       ScriptGroup.monitoring: l10n.scriptGroupMonitoring,
       ScriptGroup.peers: l10n.scriptGroupPeers,
+      ScriptGroup.recovery: l10n.scriptGroupRecovery,
     };
     return SafeArea(
       child: ListView(
@@ -814,6 +833,15 @@ class _ScriptPickerSheet extends StatelessWidget {
         children: [
           Text(l10n.scriptEditorChooseFile, style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
+          if (widget.overridden.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilterChip(
+                label: Text(l10n.scriptModifiedOnly),
+                selected: _modifiedOnly,
+                onSelected: (value) => setState(() => _modifiedOnly = value),
+              ),
+            ),
           for (final group in order)
             if (paths.any((p) => scriptGroupFor(p) == group)) ...[
               Padding(
@@ -832,7 +860,7 @@ class _ScriptPickerSheet extends StatelessWidget {
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  selected: path == selected,
+                  selected: path == widget.selected,
                   title: Text(
                     path,
                     style: const TextStyle(
@@ -841,9 +869,10 @@ class _ScriptPickerSheet extends StatelessWidget {
                       fontSize: 13,
                     ),
                   ),
-                  trailing: overridden.contains(path)
+                  trailing: widget.overridden.contains(path)
                       ? Icon(
                           Icons.edit_outlined,
+                          semanticLabel: l10n.scriptEditorModifiedBadge,
                           size: 16,
                           color: theme.colorScheme.onSurfaceVariant,
                         )
