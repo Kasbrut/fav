@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show FlutterView;
 
 import 'package:fav/core/crypto/sha256_hasher.dart';
 import 'package:fav/core/theme/app_dimens.dart';
@@ -56,7 +57,29 @@ class ScriptEditorScreen extends ConsumerStatefulWidget {
   ConsumerState<ScriptEditorScreen> createState() => _ScriptEditorScreenState();
 }
 
-class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
+class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
+    with WidgetsBindingObserver {
+  late FlutterView _view;
+  bool _keyboardOpen = false;
+
+  bool get _hasKeyboard => _view.viewInsets.bottom > _view.viewPadding.bottom;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _view = View.of(context);
+    _keyboardOpen = _hasKeyboard;
+  }
+
+  @override
+  void didChangeMetrics() {
+    // The final keyboard frame may leave the shell size unchanged. Listen
+    // to the view itself even when LayoutBuilder receives no new constraints.
+    if (_keyboardOpen != _hasKeyboard) {
+      setState(() => _keyboardOpen = _hasKeyboard);
+    }
+  }
+
   final CodeController _code = CodeController(
     language: bash,
     // Loading a script must not turn literal tabs into spaces.
@@ -100,11 +123,13 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _code
       ..removeListener(_onCodeChanged)
       ..dispose();
@@ -371,7 +396,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
         title: l10n.scriptEditorTitle,
         maxContentWidth: AppSizes.contentMaxWidth,
         actions: [
-          if (_editing)
+          if (_editing && _keyboardOpen)
             IconButton(
               icon: const Icon(Icons.keyboard_hide_outlined),
               tooltip: l10n.scriptHideKeyboard,
@@ -464,7 +489,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
       builder: (context, constraints) {
         // The outer navigation shell may already have consumed the IME
         // insets. Keep the editor mounted while the keyboard opens.
-        final typing = _editing && View.of(context).viewInsets.bottom > 0;
+        final typing = _editing && _keyboardOpen;
         final height = constraints.maxHeight;
         Widget panel(Widget child, double fraction) => ConstrainedBox(
           constraints: BoxConstraints(maxHeight: height * fraction),

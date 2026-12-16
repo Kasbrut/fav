@@ -110,9 +110,11 @@ void main() {
       tester.getSize(find.byKey(const ValueKey('script-content'))).height,
       greaterThan(80),
     );
+    expect(find.text('Save'), findsNothing);
     await tester.tap(find.byIcon(Icons.keyboard_hide_outlined));
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.keyboard_hide_outlined), findsNothing);
     expect(
       tester
           .widget<EditableText>(find.byType(EditableText).first)
