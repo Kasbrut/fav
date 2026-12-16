@@ -71,59 +71,52 @@ class EffectiveScriptResolver {
         detail: 'unknown script path',
       );
     }
-    final override = await _overrides.getById(id);
-    if (override != null) {
-      return Uint8List.fromList(utf8.encode(override.content));
-    }
-    return await originalBytesFor(relativePath);
+    final original = await originalBytesFor(relativePath);
+    if (relativePath == kReopenSshScript) return original;
+    return await _checkedOverride(id, original) ?? original;
   }
 
-  /// Returns the installer `bundle` with every overridden asset's bytes
-  /// substituted, and the canonical [ScriptBundle.bundleHash] recomputed over
-  /// the effective set.
-  ///
-  /// Only covers paths present in the installer bundle (peer scripts are
-  /// uploaded by their own runners and are not part of a [ScriptBundle]).
-  Future<ScriptBundle> effectiveBundle() async {
-    final overridesById = await _loadOverrides();
-    if (overridesById.isEmpty) {
-      return _bundle;
+  Future<Uint8List?> _checkedOverride(String id, Uint8List original) async {
+    final script = await _overrides.getById(id);
+    if (script == null) return null;
+    if (script.needsReview(original)) {
+      throw const AppException(ErrorCode.scriptReview);
     }
-    final assets = [
-      for (final asset in _bundle.assets)
-        if (overridesById.containsKey(asset.relativePath))
-          ScriptAsset(
-            relativePath: asset.relativePath,
-            bytes: Uint8List.fromList(
-              utf8.encode(overridesById[asset.relativePath]!),
-            ),
-          )
-        else
-          asset,
-    ]..sort((a, b) => a.relativePath.compareTo(b.relativePath));
+    return Uint8List.fromList(utf8.encode(script.content));
+  }
+
+  /// Validate only scripts relevant to the bundle. Peer overrides are
+  /// resolved separately. SSH recovery always uses the verified original.
+  Future<ScriptBundle> effectiveBundle() async {
+    final assets = <ScriptAsset>[];
+    var modified = false;
+    for (final asset in _bundle.assets) {
+      final path = asset.relativePath;
+      final id = scriptIdsByPath[path];
+      final bytes = id == null || path == kReopenSshScript
+          ? null
+          : await _checkedOverride(id, asset.bytes);
+      if (bytes == null) {
+        assets.add(asset);
+      } else {
+        modified = true;
+        assets.add(ScriptAsset(relativePath: path, bytes: bytes));
+      }
+    }
+    if (!modified) return _bundle;
+    assets.sort((a, b) => a.relativePath.compareTo(b.relativePath));
     return ScriptBundle(
       assets: assets,
       bundleHash: canonicalBundleHash(assets),
     );
   }
 
-  /// Whether the user has at least one override for a known catalog path.
+  /// Include pending reviews in the editor indicator without executing them.
   Future<bool> hasAnyOverride() async {
-    final overridesById = await _loadOverrides();
-    return overridesById.isNotEmpty;
-  }
-
-  // Keep orphaned rows intact for older backups and future recovery.
-  // Read by the same storage key as bytesFor and the editor.
-  Future<Map<String, String>> _loadOverrides() async {
-    final result = <String, String>{};
-    for (final entry in scriptIdsByPath.entries) {
-      final script = await _overrides.getById(entry.value);
-      if (script != null) {
-        result[entry.key] = script.content;
-      }
+    for (final id in scriptIdsByPath.values) {
+      if (await _overrides.getById(id) != null) return true;
     }
-    return result;
+    return false;
   }
 }
 

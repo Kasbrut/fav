@@ -5,6 +5,7 @@ Map<String, Object?> userScriptToMap(UserScript script) {
   return {
     'id': script.id,
     'content': script.content,
+    if (script.originalHash != null) 'originalHash': script.originalHash,
     'contentHash': script.contentHash,
     'createdAt': script.createdAt.toIso8601String(),
   };
@@ -15,6 +16,7 @@ UserScript userScriptFromMap(Map<dynamic, dynamic> map) {
   return UserScript(
     id: map['id'] as String,
     content: map['content'] as String,
+    originalHash: map['originalHash'] as String?,
     contentHash: map['contentHash'] as String,
     createdAt: DateTime.parse(map['createdAt'] as String),
   );

@@ -19,6 +19,7 @@ class UserScript {
     required this.content,
     required this.contentHash,
     required this.createdAt,
+    this.originalHash,
   });
 
   /// Creates a [UserScript] for [content], computing its SHA-256 hash.
@@ -26,10 +27,12 @@ class UserScript {
     required String id,
     required String content,
     required DateTime createdAt,
+    String? originalHash,
   }) {
     return UserScript(
       id: id,
       content: content,
+      originalHash: originalHash,
       contentHash: sha256Hex(utf8.encode(content)),
       createdAt: createdAt,
     );
@@ -44,6 +47,14 @@ class UserScript {
   /// Lowercase hexadecimal SHA-256 digest of [content].
   final String contentHash;
 
+  /// Digest of the bundled bytes at last save, absent on legacy rows.
+  final String? originalHash;
+
+  /// Require review when either the baseline or saved content is uncertain.
+  bool needsReview(List<int> original) =>
+      originalHash != sha256Hex(original) ||
+      contentHash != sha256Hex(utf8.encode(content));
+
   /// When this script version was saved.
   final DateTime createdAt;
 
@@ -53,9 +64,11 @@ class UserScript {
         other.id == id &&
         other.content == content &&
         other.contentHash == contentHash &&
+        other.originalHash == originalHash &&
         other.createdAt == createdAt;
   }
 
   @override
-  int get hashCode => Object.hash(id, content, contentHash, createdAt);
+  int get hashCode =>
+      Object.hash(id, content, contentHash, originalHash, createdAt);
 }

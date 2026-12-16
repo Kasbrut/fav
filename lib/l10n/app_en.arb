@@ -340,6 +340,10 @@
   "@errNetNoInternetFix": {
     "description": "Fix text for ERR-NET-01 on the troubleshooting card."
   },
+  "errScriptReview": "Review this customization before use.",
+  "errScriptReviewCause": "The original changed or the saved hashes could not be verified.",
+  "errScriptReviewFix": "In the script editor, compare the changes and approve them or restore the original.",
+  "scriptReviewAccept": "Approve changes",
   "errScriptInvalid": "The custom script has syntax errors.",
   "@errScriptInvalid": {
     "description": "User message for error ERR-SCRIPT-01."

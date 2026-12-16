@@ -47,6 +47,9 @@ enum ErrorCode {
   /// `ERR-SCRIPT-01` — the custom script failed `bash -n` validation.
   scriptInvalid('ERR-SCRIPT-01'),
 
+  /// A saved customization needs explicit review against the current asset.
+  scriptReview('ERR-SCRIPT-02'),
+
   /// `ERR-TMO-01` — polling timed out with no response from the server.
   pollingTimeout('ERR-TMO-01'),
 

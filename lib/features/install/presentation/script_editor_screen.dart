@@ -56,11 +56,17 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
   /// Active override content, per path (absent ⇒ no override / uses original).
   final Map<String, String> _overrides = {};
 
+  final Map<String, String> _originalHashes = {};
+  final Set<String> _pendingReview = {};
+
   String _selectedPath = kOrchestratorScript;
+
+  bool get _needsReview => _pendingReview.contains(_selectedPath);
 
   /// Baseline content of the selected file: what "unchanged" means right now.
   String _loadedContent = '';
 
+  bool _saving = false;
   bool _editing = false;
   bool _showDiff = false;
   bool _showHash = false;
@@ -72,9 +78,9 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
   /// The content to treat as the selected file's baseline.
   String _baselineFor(String path) => _overrides[path] ?? _defaults[path] ?? '';
 
-  String get _currentHash => sha256Hex(utf8.encode(_code.text));
+  String get _currentHash => sha256Hex(utf8.encode(_code.fullText));
 
-  bool get _dirty => _editing && _code.text != _loadedContent;
+  bool get _dirty => _editing && _code.fullText != _loadedContent;
 
   @override
   void initState() {
@@ -102,10 +108,14 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
         final path = entry.key;
         final original = await resolver.originalBytesFor(path);
         defaults[path] = utf8.decode(original);
+        _originalHashes[path] = sha256Hex(original);
         paths.add(path);
         final override = await repo.getById(entry.value);
         if (override != null) {
           overrides[path] = override.content;
+          if (path != kReopenSshScript && override.needsReview(original)) {
+            _pendingReview.add(path);
+          }
         }
       }
       if (!mounted) {
@@ -118,7 +128,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
       _overrides
         ..clear()
         ..addAll(overrides);
-      _selectedPath = kOrchestratorScript;
+      _selectedPath = _pendingReview.firstOrNull ?? kOrchestratorScript;
       _loadedContent = _baselineFor(_selectedPath);
       // fullText, not .text — see _setCode.
       _code.fullText = _loadedContent;
@@ -182,6 +192,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
         .read(userScriptRepositoryProvider)
         .delete(scriptIdsByPath[_selectedPath]!);
     _overrides.remove(_selectedPath);
+    _pendingReview.remove(_selectedPath);
     _setCode(_selectedDefault);
     setState(() {
       _loadedContent = _selectedDefault;
@@ -208,6 +219,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
       await repo.delete(scriptIdsByPath[path]!);
     }
     _overrides.clear();
+    _pendingReview.clear();
     _setCode(_selectedDefault);
     setState(() {
       _loadedContent = _selectedDefault;
@@ -353,7 +365,10 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
         actions: [
           // The only overflow action is "Restore all originals"; show the menu
           // only when there is at least one override to restore.
-          if (!_loading && _loadError == null && _overrides.isNotEmpty)
+          if (!_saving &&
+              !_loading &&
+              _loadError == null &&
+              _overrides.isNotEmpty)
             _buildOverflow(l10n),
         ],
       ),
@@ -367,7 +382,10 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
                   child: Text('$_loadError', textAlign: TextAlign.center),
                 ),
               )
-            : _buildBody(context, l10n),
+            : AbsorbPointer(
+                absorbing: _saving,
+                child: _buildBody(context, l10n),
+              ),
       ),
     );
   }
@@ -391,7 +409,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
 
   Widget _buildBody(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
-    final lineCount = _code.text.split('\n').length;
+    final lineCount = _code.fullText.split('\n').length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -435,9 +453,11 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
+        if (_needsReview)
+          Text(l10n.errScriptReview, style: theme.textTheme.bodySmall),
         Expanded(
           child: _showDiff
-              ? _DiffView(original: _selectedDefault, modified: _code.text)
+              ? _DiffView(original: _selectedDefault, modified: _code.fullText)
               : _buildCodeField(theme),
         ),
         _buildFooter(context, l10n),
@@ -480,7 +500,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
     const gutterMargin = AppSpacing.xs;
     // Measure the widest line number exactly (font-independent) instead of
     // estimating per-digit, so the numbers never wrap.
-    final maxLabel = _code.text.split('\n').length.toString();
+    final maxLabel = _code.fullText.split('\n').length.toString();
     final painter = TextPainter(
       text: TextSpan(text: maxLabel, style: codeStyle),
       textDirection: TextDirection.ltr,
@@ -493,7 +513,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
         data: CodeThemeData(styles: _highlightStyles(theme)),
         child: CodeField(
           controller: _code,
-          readOnly: !_editing,
+          readOnly: _saving || !_editing,
           expands: true,
           background: scheme.surfaceContainerHighest,
           textStyle: codeStyle,
@@ -587,6 +607,11 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
   List<Widget> _buildActions(AppLocalizations l10n) {
     if (_showDiff) {
       return [
+        if (_needsReview)
+          PrimaryButton(
+            label: l10n.scriptReviewAccept,
+            onPressed: () => unawaited(_save()),
+          ),
         SecondaryButton(
           label: l10n.scriptEditorHideChanges,
           icon: Icons.code,
@@ -654,7 +679,17 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
   }
 
   Future<void> _save() async {
-    final content = _code.text;
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await _saveSelected();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _saveSelected() async {
+    final content = _code.fullText;
     final repo = ref.read(userScriptRepositoryProvider);
     if (content == _selectedDefault) {
       // Content identical to the original is not a customization.
@@ -674,6 +709,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
       await repo.save(
         UserScript.fromContent(
           id: scriptIdsByPath[_selectedPath]!,
+          originalHash: _originalHashes[_selectedPath],
           content: content,
           createdAt: DateTime.now(),
         ),
@@ -685,6 +721,8 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
     }
     final l10n = AppLocalizations.of(context)!;
     setState(() {
+      _pendingReview.remove(_selectedPath);
+      _showDiff = false;
       _loadedContent = content;
       _editing = false;
     });
