@@ -262,7 +262,7 @@
   "scriptEditorShowCode": "Editor",
   "scriptEditorNoDiff": "Keine Änderungen gegenüber dem Standardskript.",
   "actionCustomize": "Anpassen",
-  "scriptEditorMeta": "bash · {count} Zeilen",
+  "scriptEditorMeta": "{language} · {count} Zeilen",
   "scriptEditorReadOnly": "Schreibgeschützt",
   "scriptEditorEditingBadge": "Bearbeitung",
   "scriptEditorModuleLocked": "Das Bearbeiten dieses Skripts ist noch nicht verfügbar.",

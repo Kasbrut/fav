@@ -665,10 +665,10 @@
   "scriptEditorShowCode": "Editor",
   "scriptEditorNoDiff": "No changes from the default script.",
   "actionCustomize": "Customize",
-  "scriptEditorMeta": "bash · {count} lines",
+  "scriptEditorMeta": "{language} · {count} lines",
   "@scriptEditorMeta": {
     "description": "Language and line-count label in the script editor.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {"language": {"type": "String"}, "count": {"type": "int"}}
   },
   "scriptEditorReadOnly": "Read-only",
   "@scriptEditorReadOnly": {

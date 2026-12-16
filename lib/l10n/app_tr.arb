@@ -262,7 +262,7 @@
   "scriptEditorShowCode": "Düzenleyici",
   "scriptEditorNoDiff": "Varsayılan betikten farklılık yok.",
   "actionCustomize": "Özelleştir",
-  "scriptEditorMeta": "bash · {count} satır",
+  "scriptEditorMeta": "{language} · {count} satır",
   "scriptEditorReadOnly": "Salt okunur",
   "scriptEditorEditingBadge": "Düzenleniyor",
   "scriptEditorModuleLocked": "Bu betiği düzenleme henüz kullanılamıyor.",

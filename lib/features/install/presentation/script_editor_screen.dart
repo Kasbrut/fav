@@ -23,8 +23,23 @@ import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:highlight/highlight.dart' show Mode;
 import 'package:highlight/languages/bash.dart' show bash;
+import 'package:highlight/languages/ini.dart' show ini;
+import 'package:highlight/languages/plaintext.dart' show plaintext;
+import 'package:highlight/languages/python.dart' show python;
 import 'package:material_ui/material_ui.dart';
+
+// Keep the visible language and syntax mode together on every file switch.
+({String label, Mode mode}) _languageFor(String path) {
+  return switch (path.split('.').last) {
+    'sh' => (label: 'Bash', mode: bash),
+    'py' => (label: 'Python', mode: python),
+    'service' || 'timer' => (label: 'systemd', mode: ini),
+    'logrotate' => (label: 'logrotate', mode: plaintext),
+    _ => (label: 'TXT', mode: plaintext),
+  };
+}
 
 /// Viewer + editor for every bundled script (RF-09, RF-10, spec §6.3, §8).
 ///
@@ -42,7 +57,13 @@ class ScriptEditorScreen extends ConsumerStatefulWidget {
 }
 
 class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
-  final CodeController _code = CodeController(language: bash);
+  final CodeController _code = CodeController(
+    language: bash,
+    // Loading a script must not turn literal tabs into spaces.
+    modifiers: CodeController.defaultCodeModifiers
+        .where((modifier) => modifier is! TabModifier)
+        .toList(),
+  );
 
   bool _loading = true;
   Object? _loadError;
@@ -120,6 +141,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
       _selectedPath = kOrchestratorScript;
       _loadedContent = _baselineFor(_selectedPath);
       // fullText, not .text — see _setCode.
+      _code.language = _languageFor(_selectedPath).mode;
       _code.fullText = _loadedContent;
       _code.addListener(_onCodeChanged);
       setState(() => _loading = false);
@@ -141,16 +163,17 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
   /// by the controller as an *edit* of the current document and mangles a
   /// full-document swap (the newly selected file rendered as the tail of the
   /// previous one, cut mid-line — live editor corruption, 2026-08-19).
-  void _setCode(String text) {
+  void _setCode(String text, {String? path}) {
     _code
       ..removeListener(_onCodeChanged)
+      ..language = _languageFor(path ?? _selectedPath).mode
       ..fullText = text
       ..addListener(_onCodeChanged);
   }
 
   void _selectFile(String path) {
     final baseline = _baselineFor(path);
-    _setCode(baseline);
+    _setCode(baseline, path: path);
     setState(() {
       _selectedPath = path;
       _loadedContent = baseline;
@@ -408,20 +431,23 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
                 onTap: _openPicker,
               ),
               const SizedBox(height: AppSpacing.sm),
-              Row(
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   _statusBadge(l10n),
-                  if (_editing) ...[
-                    const SizedBox(width: AppSpacing.sm),
+                  if (_editing)
                     StatusBadge(
                       label: l10n.scriptEditorEditingBadge,
                       variant: StatusBadgeVariant.info,
                       icon: Icons.edit_outlined,
                     ),
-                  ],
-                  const Spacer(),
                   Text(
-                    l10n.scriptEditorMeta(lineCount),
+                    l10n.scriptEditorMeta(
+                      _languageFor(_selectedPath).label,
+                      lineCount,
+                    ),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -690,7 +716,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
     ).showSnackBar(SnackBar(content: Text(l10n.scriptEditorSaved)));
   }
 
-  /// Syntax-highlight colours for bash, derived from the app theme so the
+  /// Syntax-highlight colours for scripts, derived from the app theme so the
   /// editor adapts to light and dark mode.
   Map<String, TextStyle> _highlightStyles(ThemeData theme) {
     final scheme = theme.colorScheme;
