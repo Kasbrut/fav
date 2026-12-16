@@ -371,6 +371,12 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
         title: l10n.scriptEditorTitle,
         maxContentWidth: AppSizes.contentMaxWidth,
         actions: [
+          if (_editing)
+            IconButton(
+              icon: const Icon(Icons.keyboard_hide_outlined),
+              tooltip: l10n.scriptHideKeyboard,
+              onPressed: () => FocusScope.of(context).unfocus(),
+            ),
           // The only overflow action is "Restore all originals"; show the menu
           // only when there is at least one override to restore.
           if (!_loading && _loadError == null && _overrides.isNotEmpty)
@@ -412,59 +418,73 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
   Widget _buildBody(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
     final lineCount = _code.text.split('\n').length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.sm,
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _FileSelector(
+            path: _selectedPath,
+            enabled: _paths.length > 1 && !_editing,
+            onTap: _openPicker,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _FileSelector(
-                path: _selectedPath,
-                enabled: _paths.length > 1 && !_editing,
-                onTap: _openPicker,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  _statusBadge(l10n),
-                  if (_editing)
-                    StatusBadge(
-                      label: l10n.scriptEditorEditingBadge,
-                      variant: StatusBadgeVariant.info,
-                      icon: Icons.edit_outlined,
-                    ),
-                  Text(
-                    l10n.scriptEditorMeta(
-                      _languageFor(_selectedPath).label,
-                      lineCount,
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+              _statusBadge(l10n),
+              if (_editing)
+                StatusBadge(
+                  label: l10n.scriptEditorEditingBadge,
+                  variant: StatusBadgeVariant.info,
+                  icon: Icons.edit_outlined,
+                ),
+              Text(
+                l10n.scriptEditorMeta(
+                  _languageFor(_selectedPath).label,
+                  lineCount,
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Expanded(
-          child: _showDiff
-              ? _DiffView(original: _selectedDefault, modified: _code.text)
-              : _buildCodeField(theme),
-        ),
-        _buildFooter(context, l10n),
-      ],
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The outer navigation shell may already have consumed the IME
+        // insets. Keep the editor mounted while the keyboard opens.
+        final typing = _editing && View.of(context).viewInsets.bottom > 0;
+        final height = constraints.maxHeight;
+        Widget panel(Widget child, double fraction) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: height * fraction),
+          child: SingleChildScrollView(primary: false, child: child),
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!typing) panel(header, .34),
+            Expanded(
+              key: const ValueKey('script-content'),
+              child: _showDiff
+                  ? _DiffView(original: _selectedDefault, modified: _code.text)
+                  : _buildCodeField(theme),
+            ),
+            if (!typing) panel(_buildFooter(context, l10n), .42),
+          ],
+        );
+      },
     );
   }
 

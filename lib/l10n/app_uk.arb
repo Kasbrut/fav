@@ -266,6 +266,7 @@
   "scriptEditorReadOnly": "Лише для читання",
   "scriptEditorEditingBadge": "Редагування",
   "scriptEditorModuleLocked": "Редагування цього скрипта поки що недоступне.",
+  "scriptHideKeyboard": "Сховати клавіатуру",
   "scriptEditorVerify": "Перевірити (SHA-256)",
   "scriptHashCopied": "SHA-256 скопійовано в буфер обміну.",
   "scriptEditorDiscard": "Відхилити зміни",
