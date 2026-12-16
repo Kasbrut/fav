@@ -133,7 +133,7 @@ void main() {
     'online',
     'cleanup',
   ]) {
-    test('recovers abrupt restore termination at $stage', () async {
+    Future<void> verifyRecovery() async {
       final temp = Directory.systemTemp.createTempSync(
         'fav_restore_interrupt_',
       );
@@ -222,6 +222,14 @@ void main() {
         await Hive.close();
         temp.deleteSync(recursive: true);
       }
-    });
+    }
+
+    test(
+      'recovers abrupt restore termination at $stage',
+      verifyRecovery,
+      // The child has a 45-second deadline. Keep the parent alive for the
+      // database setup and recovery assertions on slower machines.
+      timeout: const Timeout(Duration(seconds: 75)),
+    );
   }
 }
