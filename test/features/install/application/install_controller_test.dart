@@ -134,6 +134,23 @@ void main() {
         .start(server: testServer(), options: options, sshPassword: 'pw');
   }
 
+  test('unverified release stops before SSH or upload', () async {
+    final client = RecordingSshClient();
+    final container = makeContainer(client: client);
+    await container
+        .read(installControllerProvider.notifier)
+        .start(
+          server: testServer().copyWith(
+            metadata: testMetadata().copyWith(osVersion: '99'),
+          ),
+          options: const AdvancedOptions(),
+          sshPassword: 'pw',
+        );
+    final failure = container.read(installControllerProvider) as InstallFailure;
+    expect(failure.error.code, ErrorCode.sysUnsupportedDistro);
+    expect(client.runCommands, isEmpty);
+  });
+
   test('fails when the bundled script integrity check fails', () async {
     final container = makeContainer(
       client: RecordingSshClient(),

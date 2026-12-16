@@ -26,6 +26,7 @@ import 'package:fav/features/install/data/ssh/ssh_error_mapper.dart';
 import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/install/domain/install_step.dart';
+import 'package:fav/features/install/domain/installer_release.dart';
 import 'package:fav/features/install/domain/management_identity.dart';
 import 'package:fav/features/install/domain/new_user_spec.dart';
 import 'package:fav/features/install/domain/run_paths.dart';
@@ -279,6 +280,17 @@ class InstallController extends Notifier<InstallFlowState> {
     _recoveredManagement = null;
     _cancelled = false;
     state = const InstallPreparing();
+
+    // Older records may lack metadata. Module 00 always checks the live OS
+    // again before package installation, including after a server rebuild.
+    final metadata = server.metadata;
+    if (metadata != null &&
+        !supportsInstallation(metadata.osId, metadata.osVersion)) {
+      state = const InstallFailure(
+        error: AppException(ErrorCode.sysUnsupportedDistro),
+      );
+      return;
+    }
 
     // M15-T1: generate (or load) the app's Ed25519 keypair for every install,
     // not only when hardening is enabled. The public key flows into the
