@@ -407,6 +407,8 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
                 enabled: _paths.length > 1 && !_editing,
                 onTap: _openPicker,
               ),
+              if (isPeerScriptPath(_selectedPath))
+                Text(l10n.scriptPeerScope, style: theme.textTheme.bodySmall),
               if (kTeardownBundleAssets.contains(_selectedPath))
                 Text(
                   _selectedPath == kReopenSshScript
