@@ -34,6 +34,7 @@ class HomeShell extends StatelessWidget {
               child: Row(
                 children: [
                   NavigationRail(
+                    scrollable: true,
                     selectedIndex: navigationShell.currentIndex,
                     onDestinationSelected: navigationShell.goBranch,
                     labelType: NavigationRailLabelType.all,
