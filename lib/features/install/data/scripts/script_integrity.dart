@@ -19,7 +19,7 @@ const Map<String, String> kBundledScriptHashes = {
   'install_wireguard.sh':
       '7632ba46911534c0e340cd51f4dc0897c15739700f8904f30a449c1d0b265274',
   'lib/common.sh':
-      '26b76bf5ff7d7e5f521d27786aae2c6dc22e04587bd336fa9ff57f7e7a098b18',
+      '6beafe0fb367de136fb8d642b03b1b9f805b9fb6769046319411629c160eafbc',
   'lib/firewall_manager.py':
       '9933d4af43bba41f37fa5cbb9c3d3cd623d5b77ea8a90ea7817e3f5ae9ba7b73',
   'lib/network_probe.py':
@@ -84,7 +84,7 @@ const Map<String, String> kBundledScriptHashes = {
 
 /// Expected canonical hash over the whole bundled script set (spec §8.6).
 const String kBundledScriptSetHash =
-    '9efe9b9c57b2ba4019d61a813163458961b49be0ba90ef6f0277429ba8dd8264';
+    'bcdf8407ce7a55194aacf8f74c3f07d71817a9b65e405ec58a62b69b3a6ac5ed';
 
 /// Verifies the bundled scripts against the compiled-in hashes (spec §8.6).
 class ScriptIntegrityVerifier {

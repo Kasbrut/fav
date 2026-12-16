@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
 import 'package:fav/features/install/domain/install_run.dart';
@@ -23,6 +24,56 @@ void main() {
       'error': error,
     });
   }
+
+  test('Dart timeline, shell state and numbered modules stay in sync', () {
+    final files =
+        Directory('lib/assets/scripts/modules')
+            .listSync()
+            .map((file) => file.uri.pathSegments.last)
+            .where((name) => RegExp(r'^\d\d_.*\.sh$').hasMatch(name))
+            .toList()
+          ..sort();
+    final expected = files.map((name) => name.substring(3, name.length - 3));
+    final shell = File('lib/assets/scripts/lib/common.sh').readAsStringSync();
+    final keys = shell
+        .split('STEP_KEYS=(')
+        .last
+        .split(')')
+        .first
+        .trim()
+        .split(RegExp(r'\s+'));
+    expect(keys, orderedEquals(expected));
+    expect(kRunStepKeys, orderedEquals(expected));
+  });
+
+  test('old state files remain complete without network_probe', () {
+    final result = parser.tryParse(
+      stateJson(
+        steps: {
+          for (final key in kRunStepKeys)
+            if (key != 'network_probe') key: {'status': 'done'},
+        },
+      ),
+    );
+    expect(result!.status, RunStatus.success);
+  });
+
+  test('reports failures in each previously omitted module', () {
+    for (final key in ['network_probe', 'deploy_user_keys', 'firewall_guard']) {
+      final result = parser.tryParse(
+        stateJson(
+          steps: {
+            key: {'status': 'error'},
+          },
+        ),
+      );
+      expect(result!.status, RunStatus.failed);
+      expect(
+        result.steps.singleWhere((step) => step.status == StepStatus.error).key,
+        key,
+      );
+    }
+  });
 
   group('RunStateParser.tryParse', () {
     test('parses a well-formed state file', () {
