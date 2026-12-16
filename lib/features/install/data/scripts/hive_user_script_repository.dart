@@ -21,7 +21,11 @@ class HiveUserScriptRepository implements UserScriptRepository {
   @override
   Future<UserScript?> getById(String id) async {
     final raw = _box.get(id);
-    return raw == null ? null : userScriptFromMap(raw);
+    // Never apply a mismatched restored row to another script.
+    if (raw == null || raw['id'] != id) {
+      return null;
+    }
+    return userScriptFromMap(raw);
   }
 
   @override

@@ -5,48 +5,67 @@ import 'package:fav/features/install/domain/script_source.dart';
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Relative paths of every bundled installer script, in upload order.
-const List<String> kScriptManifest = [
-  'install_wireguard.sh',
-  'lib/common.sh',
-  'lib/firewall_manager.py',
-  'lib/network_probe.py',
-  'lib/profile_renderer.py',
-  'modules/00_probe.sh',
-  'modules/10_install_pkgs.sh',
-  'modules/15_network_probe.sh',
-  'modules/20_create_user.sh',
-  'modules/25_deploy_app_key.sh',
-  'modules/26_deploy_user_keys.sh',
-  'modules/30_generate_keys.sh',
-  'modules/40_write_server_conf.sh',
-  'modules/45_firewall_guard.sh',
-  'modules/50_enable_forwarding.sh',
-  'modules/60_firewall.sh',
-  'modules/70_start_service.sh',
-  'modules/80_hardening.sh',
-  'modules/90_health_check.sh',
-  'modules/99_finalize.sh',
-  'disable_root_ssh.sh',
-  'disable_password_auth.sh',
+/// A stored identity is permanent, even when the asset moves.
+/// Use the historical path as ID to read existing databases and backups
+/// without copying or deleting rows. A new variant must have its own ID.
+class ScriptEntry {
+  /// Only specify [path] when it differs from the original location.
+  const ScriptEntry(this.id, {String? path}) : path = path ?? id;
+
+  /// Immutable key in the encrypted scripts box.
+  final String id;
+
+  /// Current relative asset and upload path.
+  final String path;
+}
+
+/// Stable installer identities in upload order.
+const List<ScriptEntry> kInstallerEntries = [
+  ScriptEntry('install_wireguard.sh'),
+  ScriptEntry('lib/common.sh'),
+  ScriptEntry('lib/firewall_manager.py'),
+  ScriptEntry('lib/network_probe.py'),
+  ScriptEntry('lib/profile_renderer.py'),
+  ScriptEntry('modules/00_probe.sh'),
+  ScriptEntry('modules/10_install_pkgs.sh'),
+  ScriptEntry('modules/15_network_probe.sh'),
+  ScriptEntry('modules/20_create_user.sh'),
+  ScriptEntry('modules/25_deploy_app_key.sh'),
+  ScriptEntry('modules/26_deploy_user_keys.sh'),
+  ScriptEntry('modules/30_generate_keys.sh'),
+  ScriptEntry('modules/40_write_server_conf.sh'),
+  ScriptEntry('modules/45_firewall_guard.sh'),
+  ScriptEntry('modules/50_enable_forwarding.sh'),
+  ScriptEntry('modules/60_firewall.sh'),
+  ScriptEntry('modules/70_start_service.sh'),
+  ScriptEntry('modules/80_hardening.sh'),
+  ScriptEntry('modules/90_health_check.sh'),
+  ScriptEntry('modules/99_finalize.sh'),
+  ScriptEntry('disable_root_ssh.sh'),
+  ScriptEntry('disable_password_auth.sh'),
   // M15-T2: monitoring agent bundle. Uploaded by the install flow in a
   // dedicated session, like the anti-lockout / hardening scripts above.
-  'install_monitor.sh',
-  'wg-monitor.sh',
-  'lib/wg-monitor.service',
-  'lib/wg-monitor.timer',
-  'lib/wg-monitor.logrotate',
+  ScriptEntry('install_monitor.sh'),
+  ScriptEntry('wg-monitor.sh'),
+  ScriptEntry('lib/wg-monitor.service'),
+  ScriptEntry('lib/wg-monitor.timer'),
+  ScriptEntry('lib/wg-monitor.logrotate'),
   // Teardown bundle (Phase 1). Staged in /tmp by ServicesTeardownService,
   // never with the install scripts.
-  'teardown_wireguard.sh',
-  'teardown/modules/10_stop_service.sh',
-  'teardown/modules/20_remove_monitor.sh',
-  'teardown/modules/30_remove_firewall.sh',
-  'teardown/modules/40_remove_forwarding.sh',
-  'teardown/modules/50_remove_config.sh',
-  'teardown/modules/60_remove_fail2ban_jail.sh',
-  'reopen_ssh.sh',
+  ScriptEntry('teardown_wireguard.sh'),
+  ScriptEntry('teardown/modules/10_stop_service.sh'),
+  ScriptEntry('teardown/modules/20_remove_monitor.sh'),
+  ScriptEntry('teardown/modules/30_remove_firewall.sh'),
+  ScriptEntry('teardown/modules/40_remove_forwarding.sh'),
+  ScriptEntry('teardown/modules/50_remove_config.sh'),
+  ScriptEntry('teardown/modules/60_remove_fail2ban_jail.sh'),
+  ScriptEntry('reopen_ssh.sh'),
 ];
+
+/// Physical paths for the integrity check and asset loader.
+final List<String> kScriptManifest = List.unmodifiable(
+  kInstallerEntries.map((entry) => entry.path),
+);
 
 /// Relative path of the orchestrator script — the installer entry point
 /// shown and edited in the script editor (spec §6.3).

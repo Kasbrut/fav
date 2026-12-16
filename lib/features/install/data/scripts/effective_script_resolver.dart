@@ -14,8 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Resolves the *effective* content of every script: the user's editable
 /// override when one exists, otherwise the immutable bundled original.
 ///
-/// Overrides are stored in the encrypted `scripts` box keyed by relative path
-/// (see [kEditableScriptPaths]) and are layered AFTER boot integrity
+/// Overrides are stored in the encrypted `scripts` box keyed by stable ID
+/// (see [scriptIdsByPath]) and are layered AFTER boot integrity
 /// verification — the `bundle` passed here is the pristine, verified set, so a
 /// tampered override can never corrupt the trusted baseline used for diff and
 /// restore (spec §8.6).
@@ -64,7 +64,14 @@ class EffectiveScriptResolver {
   /// Returns the effective bytes for [relativePath]: the override when present,
   /// otherwise [originalBytesFor].
   Future<Uint8List> bytesFor(String relativePath) async {
-    final override = await _overrides.getById(relativePath);
+    final id = scriptIdsByPath[relativePath];
+    if (id == null) {
+      throw const AppException(
+        ErrorCode.scriptInvalid,
+        detail: 'unknown script path',
+      );
+    }
+    final override = await _overrides.getById(id);
     if (override != null) {
       return Uint8List.fromList(utf8.encode(override.content));
     }
@@ -106,45 +113,27 @@ class EffectiveScriptResolver {
     return overridesById.isNotEmpty;
   }
 
-  /// Deletes any override row whose key is not a current catalog path.
-  ///
-  /// Pre-release builds stored orchestrator overrides under a random UUID
-  /// (`AdvancedOptions.customScriptId`). Those keys never match a path, so
-  /// they would otherwise linger forever and make [hasAnyOverride] spuriously
-  /// true. Best-effort: a delete failure is not fatal.
-  Future<void> pruneUnknownOverrides() async {
-    const known = {...kEditableScriptPaths};
-    final all = await _overrides.getAll();
-    for (final script in all) {
-      if (!known.contains(script.id)) {
-        await _overrides.delete(script.id);
+  // Keep orphaned rows intact for older backups and future recovery.
+  // Read by the same storage key as bytesFor and the editor.
+  Future<Map<String, String>> _loadOverrides() async {
+    final result = <String, String>{};
+    for (final entry in scriptIdsByPath.entries) {
+      final script = await _overrides.getById(entry.value);
+      if (script != null) {
+        result[entry.key] = script.content;
       }
     }
-  }
-
-  /// Loads all overrides keyed by path, filtered to known catalog paths so a
-  /// stale UUID-keyed row can never be counted or applied.
-  Future<Map<String, String>> _loadOverrides() async {
-    const known = {...kEditableScriptPaths};
-    final all = await _overrides.getAll();
-    return {
-      for (final script in all)
-        if (known.contains(script.id)) script.id: script.content,
-    };
+    return result;
   }
 }
 
 /// Provides an [EffectiveScriptResolver] over the integrity-verified bundle.
-///
-/// Prunes stale (non-catalog) override rows once on construction.
 final FutureProvider<EffectiveScriptResolver> effectiveScriptResolverProvider =
     FutureProvider<EffectiveScriptResolver>((ref) async {
       final bundle = await ref.watch(bootIntegrityProvider.future);
-      final resolver = EffectiveScriptResolver(
+      return EffectiveScriptResolver(
         bundle: bundle,
         peerSource: ref.watch(peerScriptSourceProvider),
         overrides: ref.watch(userScriptRepositoryProvider),
       );
-      await resolver.pruneUnknownOverrides();
-      return resolver;
     });

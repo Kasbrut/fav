@@ -29,8 +29,8 @@ import 'package:material_ui/material_ui.dart';
 /// Viewer + editor for every bundled script (RF-09, RF-10, spec §6.3, §8).
 ///
 /// Each file has two versions: the immutable bundled original and an editable
-/// override stored in the encrypted `scripts` box keyed by relative path. The
-/// override is always the version uploaded/run; the original is the backup the
+/// override stored in the encrypted `scripts` box keyed by stable ID. The
+/// original is the backup the
 /// "Restore" actions return to. Lives in Settings → Danger Zone (the scripts
 /// run as root, so editing them is a destructive-class operation).
 class ScriptEditorScreen extends ConsumerStatefulWidget {
@@ -98,11 +98,12 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
       final defaults = <String, String>{};
       final overrides = <String, String>{};
       final paths = <String>[];
-      for (final path in kEditableScriptPaths) {
+      for (final entry in scriptIdsByPath.entries) {
+        final path = entry.key;
         final original = await resolver.originalBytesFor(path);
         defaults[path] = utf8.decode(original);
         paths.add(path);
-        final override = await repo.getById(path);
+        final override = await repo.getById(entry.value);
         if (override != null) {
           overrides[path] = override.content;
         }
@@ -177,7 +178,9 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
     if (confirmed != true) {
       return;
     }
-    await ref.read(userScriptRepositoryProvider).delete(_selectedPath);
+    await ref
+        .read(userScriptRepositoryProvider)
+        .delete(scriptIdsByPath[_selectedPath]!);
     _overrides.remove(_selectedPath);
     _setCode(_selectedDefault);
     setState(() {
@@ -202,7 +205,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
     }
     final repo = ref.read(userScriptRepositoryProvider);
     for (final path in _overrides.keys.toList()) {
-      await repo.delete(path);
+      await repo.delete(scriptIdsByPath[path]!);
     }
     _overrides.clear();
     _setCode(_selectedDefault);
@@ -655,7 +658,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
     final repo = ref.read(userScriptRepositoryProvider);
     if (content == _selectedDefault) {
       // Content identical to the original is not a customization.
-      await repo.delete(_selectedPath);
+      await repo.delete(scriptIdsByPath[_selectedPath]!);
       _overrides.remove(_selectedPath);
     } else {
       // The override will be uploaded and run as root: warn on common
@@ -670,7 +673,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
       }
       await repo.save(
         UserScript.fromContent(
-          id: _selectedPath,
+          id: scriptIdsByPath[_selectedPath]!,
           content: content,
           createdAt: DateTime.now(),
         ),

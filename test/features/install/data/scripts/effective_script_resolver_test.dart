@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fav/core/errors/app_exception.dart';
+import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/editable_script_catalog.dart';
 import 'package:fav/features/install/domain/user_script.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,13 +111,53 @@ void main() {
     expect(await fakeResolver(repo).hasAnyOverride(), isTrue);
   });
 
-  test('pruneUnknownOverrides deletes only non-catalog rows', () async {
+  test('unknown rows survive repeated reads and never execute', () async {
     final repo = InMemoryUserScriptRepository([
-      override('install_wireguard.sh', '# kept\n'),
-      override('a-random-uuid', '# removed\n'),
+      override('retired.sh', '# preserved'),
     ]);
-    await fakeResolver(repo).pruneUnknownOverrides();
-    expect(await repo.getById('install_wireguard.sh'), isNotNull);
-    expect(await repo.getById('a-random-uuid'), isNull);
+    for (var i = 0; i < 2; i++) {
+      final resolver = fakeResolver(repo);
+      await expectLater(
+        resolver.bytesFor('retired.sh'),
+        throwsA(isA<AppException>()),
+      );
+      expect(
+        (await resolver.effectiveBundle()).bundleHash,
+        resolver.pristineBundle.bundleHash,
+      );
+      expect((await repo.getById('retired.sh'))?.content, '# preserved');
+    }
+  });
+
+  test('moving a file preserves the original storage key', () {
+    const moved = ScriptEntry('old.sh', path: 'common/new.sh');
+    expect(indexScriptIds([moved]), {'common/new.sh': 'old.sh'});
+    expect(
+      () => indexScriptIds([moved, const ScriptEntry('old.sh')]),
+      throwsStateError,
+    );
+    expect(
+      () => indexScriptIds([moved, const ScriptEntry('common/new.sh')]),
+      throwsStateError,
+    );
+  });
+
+  test('every editor selection matches the effective upload', () async {
+    final repo = InMemoryUserScriptRepository([
+      for (final entry in editableScripts)
+        override(entry.id, '# custom ${entry.id}'),
+    ]);
+    final resolver = fakeResolver(repo);
+    final bundle = await resolver.effectiveBundle();
+    for (final entry in editableScripts) {
+      final bytes = await resolver.bytesFor(entry.path);
+      expect(utf8.decode(bytes), '# custom ${entry.id}');
+      if (!isPeerScriptPath(entry.path)) {
+        expect(
+          bundle.assets.singleWhere((a) => a.relativePath == entry.path).bytes,
+          bytes,
+        );
+      }
+    }
   });
 }

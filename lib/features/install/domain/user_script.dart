@@ -6,12 +6,8 @@ import 'package:meta/meta.dart';
 /// A user-editable override of a bundled script, stored in the encrypted
 /// database.
 ///
-/// The override is keyed by the script's relative path ([id] == path, e.g.
-/// `modules/60_firewall.sh`); the bundled asset is the immutable original.
-/// The override is always the version actually uploaded/run (spec §6.3,
-/// RF-09, RF-10). An override is never "trusted" — its [contentHash] is
-/// surfaced to the user so they stay aware of what is actually executed
-/// (spec §8.6).
+/// The stable [id] keeps the original path even after an asset moves.
+/// The editor shows [contentHash] so users can verify a customization.
 @immutable
 class UserScript {
   /// Creates a [UserScript] with an already-computed [contentHash].
@@ -39,7 +35,7 @@ class UserScript {
     );
   }
 
-  /// The overridden script's relative path (e.g. `modules/60_firewall.sh`).
+  /// The overridden script's stable ID (e.g. `modules/60_firewall.sh`).
   final String id;
 
   /// The raw bash script content.
