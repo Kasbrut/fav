@@ -316,6 +316,54 @@ void main() {
     return const SshCommandResult(stdout: '', stderr: '', exitCode: 0);
   }
 
+  test('a rejected OS probe never invokes teardown', () async {
+    final client = RecordingSshClient(
+      onRun: (command) {
+        final result = failedInstallServer(command);
+        if (result.stdout != failedPoll) return result;
+        return SshCommandResult(
+          stdout: failedPoll.replaceFirst('done', 'error'),
+          stderr: '',
+          exitCode: 0,
+        );
+      },
+    );
+    final container = makeContainer(client: client);
+    await startInstall(container);
+    expect(container.read(installControllerProvider), isA<InstallFailure>());
+    expect(client.runCommands.where((c) => c.contains('wg-trd-')), isEmpty);
+  });
+
+  for (final hash in [null, 'changed', 'test-hash']) {
+    test('recovered rollback requires matching scripts ($hash)', () async {
+      final client = RecordingSshClient(onRun: failedInstallServer);
+      final container = makeContainer(client: client);
+      await container
+          .read(installControllerProvider.notifier)
+          .attachRecovered(
+            client: client,
+            run: InstallRun(
+              runId: 'run-1',
+              serverId: 'srv-1',
+              status: RunStatus.running,
+              steps: const [],
+              scriptWasModified: false,
+              scriptContentHash: hash,
+              startedAt: DateTime.utc(2026),
+              options: const AdvancedOptions(),
+            ),
+            paths: const RunPaths('run-1'),
+            server: testServer(),
+            sshPassword: 'pw',
+          );
+      expect(container.read(installControllerProvider), isA<InstallFailure>());
+      expect(
+        client.runCommands.any((c) => c.contains('teardown_wireguard.sh')),
+        hash == 'test-hash',
+      );
+    });
+  }
+
   test('reset fires the cleanup only after a terminally failed run', () async {
     final client = RecordingSshClient(onRun: failedInstallServer);
     final container = makeContainer(client: client);

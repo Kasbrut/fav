@@ -181,6 +181,30 @@ void main() {
     );
   });
 
+  test('invalid exit leaves the run available for another recovery', () async {
+    final runs = InMemoryRunRepository();
+    final client = RecordingSshClient(
+      onRun: (command) => ok('---WG-EXIT---\ninvalid'),
+    );
+    final service = RunRecoveryService(
+      sshClientFactory: () => client,
+      serverRepository: await seededServers(),
+      runRepository: runs,
+      authResolver: SshAuthResolver(
+        SecureSshKeyRepository(InMemorySecureStore()),
+      ),
+    );
+
+    final outcome = await service.recover(
+      localRun: runningRun(),
+      password: 'pw',
+    );
+
+    expect(outcome, isA<RecoveryFailed>());
+    expect(runs.runs, isEmpty);
+    expect(client.runCommands, hasLength(1));
+  });
+
   test('orphans the run when the state file is gone', () async {
     final runs = InMemoryRunRepository();
     final client = RecordingSshClient(

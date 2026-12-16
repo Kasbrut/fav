@@ -186,7 +186,7 @@ class RunRecoveryService {
           sudoPassword: sudoPassword,
         );
       }
-      final exitCode = int.tryParse(exitRaw) ?? -1;
+      final exitCode = int.parse(exitRaw);
       final completed = localRun.copyWith(
         status: exitCode == 0 ? RunStatus.success : RunStatus.failed,
         steps: parsed?.steps ?? localRun.steps,

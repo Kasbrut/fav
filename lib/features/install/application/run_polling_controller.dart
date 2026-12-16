@@ -243,7 +243,12 @@ class RunPollingController extends Notifier<RunPollingState> {
       }
       return;
     }
-    final updated = _run.copyWith(status: parsed.status, steps: parsed.steps);
+    // A final step can fail before the exit trap has finished writing.
+    // Until its marker arrives the run must remain recoverable.
+    final updated = _run.copyWith(
+      status: RunStatus.running,
+      steps: parsed.steps,
+    );
     _run = updated;
     _logStepsIfChanged(parsed);
     state = RunPollingState(run: updated, warnings: parsed.warnings);
@@ -260,7 +265,7 @@ class RunPollingController extends Notifier<RunPollingState> {
   }
 
   Future<void> _finishWithExit(String exitRaw, ParsedRunState? parsed) async {
-    final exitCode = int.tryParse(exitRaw) ?? -1;
+    final exitCode = int.parse(exitRaw);
     final steps = parsed?.steps ?? _run.steps;
     final finalRun = _run.copyWith(
       status: exitCode == 0 ? RunStatus.success : RunStatus.failed,
