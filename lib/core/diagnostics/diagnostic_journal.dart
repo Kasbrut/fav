@@ -50,9 +50,21 @@ final class DiagnosticRecord {
   }
 }
 
+/// Settings can inspect or erase the journal, never append arbitrary events.
+abstract interface class DiagnosticHistory {
+  /// Whether recent writes have been successful.
+  bool get healthy;
+
+  /// Load a snapshot, newest first.
+  Future<List<DiagnosticRecord>> read();
+
+  /// Erase all stored events.
+  Future<void> clear();
+}
+
 /// Serializes writes, expiry and erasure in the same queue. Optional logging
 /// must never fail an app operation or recurse into the application logger.
-final class DiagnosticJournal extends LogOutput {
+final class DiagnosticJournal extends LogOutput implements DiagnosticHistory {
   /// A smaller [maxBytes] or an injected clock can be used in tests.
   DiagnosticJournal({
     DateTime Function()? clock,
@@ -73,6 +85,7 @@ final class DiagnosticJournal extends LogOutput {
   bool _degraded = false;
 
   /// False if the optional database could not open or a write was dropped.
+  @override
   bool get healthy => _box?.isOpen == true && !_degraded;
 
   Future<T> _serial<T>(Future<T> Function() task) {
@@ -165,6 +178,7 @@ final class DiagnosticJournal extends LogOutput {
   }
 
   /// Snapshot in reverse chronological order, after all pending writes.
+  @override
   Future<List<DiagnosticRecord>> read() => _serial(() async {
     final box = _box;
     if (box == null || !box.isOpen) throw StateError('Journal unavailable');
@@ -176,6 +190,7 @@ final class DiagnosticJournal extends LogOutput {
   });
 
   /// Delete only diagnostics. The application's server and run data survive.
+  @override
   Future<void> clear() => _serial(() async {
     final box = _box;
     if (box == null || !box.isOpen) throw StateError('Journal unavailable');
@@ -196,6 +211,6 @@ final class DiagnosticJournal extends LogOutput {
 final diagnosticJournal = DiagnosticJournal();
 
 /// Override for widget tests.
-final diagnosticJournalProvider = Provider<DiagnosticJournal>(
+final diagnosticJournalProvider = Provider<DiagnosticHistory>(
   (ref) => diagnosticJournal,
 );

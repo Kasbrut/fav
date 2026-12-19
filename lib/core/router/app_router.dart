@@ -24,6 +24,7 @@ import 'package:fav/features/servers/presentation/add_server_screen.dart';
 import 'package:fav/features/servers/presentation/server_detail_screen.dart';
 import 'package:fav/features/servers/presentation/server_list_screen.dart';
 import 'package:fav/features/settings/presentation/backup_restore_screen.dart';
+import 'package:fav/features/settings/presentation/diagnostic_screen.dart';
 import 'package:fav/features/settings/presentation/language_picker_screen.dart';
 import 'package:fav/features/settings/presentation/post_wipe_screen.dart';
 import 'package:fav/features/settings/presentation/settings_screen.dart';
@@ -46,6 +47,9 @@ const String addServerRoute = '/servers/add';
 
 /// Route path for the advanced installation options screen.
 const String advancedFormRoute = '/servers/add/advanced';
+
+/// Local encrypted event history.
+const settingsDiagnosticsRoute = '/settings/diagnostics';
 
 /// Route path for the installer-script editor (Settings → Danger Zone).
 const String settingsScriptsRoute = '/settings/scripts';
@@ -160,6 +164,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
                 path: settingsRoute,
                 builder: (context, state) => const SettingsScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'diagnostics',
+                    builder: (context, state) => const DiagnosticScreen(),
+                  ),
                   GoRoute(
                     path: 'scripts',
                     builder: (context, state) => const ScriptEditorScreen(),

@@ -1,0 +1,171 @@
+import 'package:fav/core/diagnostics/diagnostic_journal.dart';
+import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/responsive_app_bar.dart';
+import 'package:fav/core/widgets/responsive_content.dart';
+import 'package:fav/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logger/logger.dart';
+import 'package:material_ui/material_ui.dart';
+
+final FutureProvider<List<DiagnosticRecord>> _snapshot =
+    FutureProvider.autoDispose(
+      (ref) => ref.watch(diagnosticJournalProvider).read(),
+    );
+
+/// A local snapshot of allowlisted events. Event names match the support file.
+class DiagnosticScreen extends ConsumerStatefulWidget {
+  /// Creates the log screen.
+  const DiagnosticScreen({super.key});
+
+  @override
+  ConsumerState<DiagnosticScreen> createState() => _DiagnosticScreenState();
+}
+
+class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
+  bool _problems = false;
+  bool _recent = false;
+  bool _busy = false;
+
+  Future<void> _clear() async {
+    final t = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(t.journalClear),
+        content: Text(t.journalConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(t.actionCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(t.actionConfirm),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(diagnosticJournalProvider).clear();
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(t.journalUnavailable)));
+      }
+    } finally {
+      if (mounted) {
+        ref.invalidate(_snapshot);
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final snapshot = ref.watch(_snapshot);
+    final rows = snapshot.asData?.value ?? const <DiagnosticRecord>[];
+    final cutoff = DateTime.now().toUtc().subtract(const Duration(days: 1));
+    final visible = rows
+        .where(
+          (row) =>
+              (!_recent || row.time.isAfter(cutoff)) &&
+              (!_problems || row.event.kind.level != Level.info),
+        )
+        .toList();
+    final unavailable = !ref.watch(diagnosticJournalProvider).healthy;
+    return Scaffold(
+      appBar: ResponsiveAppBar(
+        title: t.journalTitle,
+        maxContentWidth: AppSizes.contentMaxWidth,
+        actions: [
+          IconButton(
+            tooltip: t.journalClear,
+            icon: const Icon(Icons.delete_outline),
+            onPressed: _busy || rows.isEmpty ? null : _clear,
+          ),
+        ],
+      ),
+      body: ResponsiveContent(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            try {
+              ref.invalidate(_snapshot);
+              await ref.read(_snapshot.future);
+            } on Object {
+              // The provider exposes the error state below.
+            }
+          },
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            itemCount: visible.length + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.journalHint),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        FilterChip(
+                          label: const Text('24 h'),
+                          selected: _recent,
+                          onSelected: (value) =>
+                              setState(() => _recent = value),
+                        ),
+                        FilterChip(
+                          label: Text(t.journalProblems),
+                          selected: _problems,
+                          onSelected: (value) =>
+                              setState(() => _problems = value),
+                        ),
+                      ],
+                    ),
+                    const Divider(),
+                    if (snapshot.isLoading || _busy)
+                      const LinearProgressIndicator()
+                    else if (snapshot.hasError || unavailable) ...[
+                      Text(t.journalUnavailable),
+                      TextButton(
+                        onPressed: () => ref.invalidate(_snapshot),
+                        child: Text(t.actionRetry),
+                      ),
+                    ] else if (visible.isEmpty)
+                      Text(t.journalEmpty),
+                  ],
+                );
+              }
+              final row = visible[index - 1];
+              final event = row.event;
+              final level = event.kind.level;
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  switch (level) {
+                    Level.error => Icons.error_outline,
+                    Level.warning => Icons.warning_amber,
+                    _ => Icons.info_outline,
+                  },
+                  semanticLabel: level.name,
+                  color: level == Level.error
+                      ? Theme.of(context).colorScheme.error
+                      : null,
+                ),
+                title: Text(event.kind.name),
+                subtitle: Text(
+                  [row.time.toIso8601String(), ?event.code?.id].join('\n'),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
