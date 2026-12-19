@@ -1,54 +1,11 @@
 import 'dart:collection';
 
+import 'package:fav/core/utils/secret_redaction.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 
-/// Matches `secretKey: value` / `secretKey=value` pairs in a log line.
-final RegExp _secretAssignment = RegExp(
-  r'(password|passwd|secret|private[_\s]?key|psk|preshared[_\s]?key|token)'
-  r'(\s*[:=]\s*)(\S+)',
-  caseSensitive: false,
-);
-
-/// Replaces likely secret values in [line] with a redaction marker.
-///
-/// Defense in depth (spec §10.1): the primary rule is that callers never pass
-/// secrets to the logger; this scrubs the obvious cases that slip through.
-String redactSecrets(String line) {
-  if (line.contains('PRIVATE KEY')) {
-    return '<redacted: private key material>';
-  }
-  return line.replaceAllMapped(
-    _secretAssignment,
-    (match) => '${match.group(1)}${match.group(2)}<redacted>',
-  );
-}
-
-/// Redacts a *sequence* of lines, suppressing everything inside a
-/// `BEGIN … PRIVATE KEY` / `END … PRIVATE KEY` block — [redactSecrets] is
-/// per-line, so a block's base64 body would otherwise survive (security
-/// audit M3 on the log-attachment feature). Lines outside a block go
-/// through [redactSecrets] as usual.
-List<String> redactSecretLines(Iterable<String> lines) {
-  final out = <String>[];
-  var inPemBlock = false;
-  for (final line in lines) {
-    if (inPemBlock) {
-      if (line.contains('PRIVATE KEY') && line.contains('END')) {
-        inPemBlock = false;
-      }
-      continue;
-    }
-    if (line.contains('PRIVATE KEY')) {
-      out.add('<redacted: private key material>');
-      inPemBlock = line.contains('BEGIN');
-      continue;
-    }
-    out.add(redactSecrets(line));
-  }
-  return out;
-}
+export 'package:fav/core/utils/secret_redaction.dart';
 
 /// A [LogPrinter] that redacts likely secrets from another printer's output.
 class RedactingLogPrinter extends LogPrinter {
@@ -59,7 +16,7 @@ class RedactingLogPrinter extends LogPrinter {
 
   @override
   List<String> log(LogEvent event) {
-    return _base.log(event).map(redactSecrets).toList();
+    return redactSecretLines(_base.log(event));
   }
 }
 
@@ -91,7 +48,7 @@ class AppLogBuffer extends LogOutput {
     final level = origin.level.name.toUpperCase();
     // Block-aware redaction: a multi-line message carrying a PEM block must
     // not leak its base64 body line by line (audit M3).
-    final redacted = redactSecretLines(origin.message.toString().split('\n'));
+    final redacted = redactSecretLines([origin.message.toString()]);
     for (final line in redacted) {
       _add('[$stamp] $level $line');
     }
@@ -112,7 +69,9 @@ class AppLogBuffer extends LogOutput {
     if (_lines.length >= capacity) {
       _lines.removeFirst();
     }
-    _lines.add(line);
+    // Bound retained memory even if a remote tool emits one enormous line.
+    const limit = 4096;
+    _lines.add(line.length > limit ? '${line.substring(0, limit)}…' : line);
   }
 }
 

@@ -9,6 +9,8 @@
 /// the device.
 library;
 
+import 'package:fav/core/utils/secret_redaction.dart';
+
 final RegExp _userAt = RegExp('[A-Za-z0-9._-]+@');
 final RegExp _ipv4 = RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}\b');
 final RegExp _domain = RegExp(r'\b(?:[A-Za-z0-9-]+\.)+([A-Za-z]{2,})\b');
@@ -98,4 +100,5 @@ String scrubLogLine(String line) {
 }
 
 /// Scrubs every line and joins them for the editable preview.
-String scrubLog(Iterable<String> lines) => lines.map(scrubLogLine).join('\n');
+String scrubLog(Iterable<String> lines) =>
+    redactSecretLines(lines).map(scrubLogLine).join('\n');
