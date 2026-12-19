@@ -29,6 +29,9 @@ enum ErrorCode {
   /// `ERR-SYS-02` — the server kernel is too old for WireGuard.
   sysKernelTooOld('ERR-SYS-02'),
 
+  /// `ERR-SYS-03` — the planned OS release could not be confirmed.
+  sysTargetUnverified('ERR-SYS-03'),
+
   /// `ERR-RUN-01` — the run is no longer present on the server.
   runLost('ERR-RUN-01'),
 

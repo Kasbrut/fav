@@ -8,3 +8,6 @@ const Map<String, Set<String>> installerReleases = {
 /// Match VERSION_ID exactly. A missing version cannot select a variant.
 bool supportsInstallation(String id, String version) =>
     installerReleases[id]?.contains(version) ?? false;
+
+/// Exact ID and VERSION_ID of the host for which scripts are selected.
+typedef InstallerTarget = ({String id, String version});

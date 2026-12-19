@@ -7,6 +7,7 @@ import 'package:fav/features/install/application/install_controller.dart';
 import 'package:fav/features/install/application/run_recovery_provider.dart';
 import 'package:fav/features/install/data/hive_run_repository.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
+import 'package:fav/features/install/data/provisioner/installer_target_probe.dart';
 import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
 import 'package:fav/features/install/data/scripts/script_integrity.dart';
 import 'package:fav/features/install/data/ssh/dart_ssh_client.dart';
@@ -86,6 +87,7 @@ void main() {
 
   ProviderContainer makeContainer({
     required RecordingSshClient client,
+    bool liveProbe = false,
     Exception? integrityError,
     UserScriptRepository? userScripts,
     Logger? logger,
@@ -98,6 +100,10 @@ void main() {
       retry: (_, _) => null,
       overrides: [
         sshClientFactoryProvider.overrideWithValue(() => client),
+        if (!liveProbe)
+          installerTargetProbeProvider.overrideWithValue(
+            (_) async => (id: 'debian', version: '12'),
+          ),
         bootIntegrityProvider.overrideWith((ref) {
           if (integrityError != null) {
             throw integrityError;
@@ -132,6 +138,59 @@ void main() {
     return container
         .read(installControllerProvider.notifier)
         .start(server: testServer(), options: options, sshPassword: 'pw');
+  }
+
+  for (final reinstall in [false, true]) {
+    test('release drift prevents staging (reinstall: $reinstall)', () async {
+      final runs = InMemoryRunRepository();
+      var reads = 0;
+      final client = RecordingSshClient(
+        onRun: (cmd) {
+          if (cmd.contains('/etc/os-release')) {
+            reads++;
+            final version = reinstall && reads == 1 ? '12' : '13';
+            return SshCommandResult(
+              stdout: 'ID=debian\nVERSION_ID="$version"\n---FAV-OS-END---\n',
+              stderr: '',
+              exitCode: -1,
+            );
+          }
+          expect(cmd, contains('WG-PRESENT'));
+          return SshCommandResult(
+            stdout: reinstall ? 'WG-PRESENT' : '',
+            stderr: '',
+            exitCode: 0,
+          );
+        },
+      );
+      final container = makeContainer(
+        client: client,
+        liveProbe: true,
+        runRepository: runs,
+      );
+      final controller = container.read(installControllerProvider.notifier);
+      await controller.start(
+        server: reinstall
+            ? testServer()
+            : testServer().copyWith(metadata: testMetadata()),
+        options: const AdvancedOptions(),
+        sshPassword: 'pw',
+      );
+      if (reinstall) {
+        expect(
+          container.read(installControllerProvider),
+          isA<InstallNeedsConfirmation>(),
+        );
+        await controller.confirmReinstall();
+      }
+      final failure =
+          container.read(installControllerProvider) as InstallFailure;
+      expect(failure.error.code, ErrorCode.sysTargetUnverified);
+      expect(reads, reinstall ? 2 : 1);
+      expect(client.closeCount, client.connectCount);
+      expect(client.uploads, isEmpty);
+      expect(runs.runs, isEmpty);
+    });
   }
 
   test('unverified release stops before SSH or upload', () async {

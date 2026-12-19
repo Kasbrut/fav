@@ -263,6 +263,18 @@
   "@errSysUnsupportedDistroFix": {
     "description": "Fix text for ERR-SYS-01 on the troubleshooting card."
   },
+  "errSysTargetUnverified": "Could not confirm the server OS version.",
+  "@errSysTargetUnverified": {
+    "description": "ERR-SYS-03 message for an unverified installation target."
+  },
+  "errSysTargetUnverifiedCause": "The server reported a different version or returned incomplete information. No scripts were uploaded.",
+  "@errSysTargetUnverifiedCause": {
+    "description": "ERR-SYS-03 Cause for an unverified installation target."
+  },
+  "errSysTargetUnverifiedFix": "Refresh the server information and restart the installation.",
+  "@errSysTargetUnverifiedFix": {
+    "description": "ERR-SYS-03 Fix for an unverified installation target."
+  },
   "errSysKernelTooOld": "The kernel is not compatible with WireGuard.",
   "@errSysKernelTooOld": {
     "description": "User message for error ERR-SYS-02."

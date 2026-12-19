@@ -16,6 +16,7 @@ import 'package:fav/features/install/application/wireguard_port_reachability_ser
 import 'package:fav/features/install/data/hive_run_repository.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
 import 'package:fav/features/install/data/provisioner/debian_provisioner.dart';
+import 'package:fav/features/install/data/provisioner/installer_target_probe.dart';
 import 'package:fav/features/install/data/provisioner/network_result_parser.dart';
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
 import 'package:fav/features/install/data/provisioner/wireguard_probe.dart';
@@ -179,7 +180,7 @@ class InstallController extends Notifier<InstallFlowState> {
   String? _sshPublicKey;
   bool _wantsHardening = false;
   bool _cancelled = false;
-  InstallRun? _pendingRun;
+  ({InstallRun run, InstallerTarget target})? _pendingRun;
 
   /// Management username restored from a recovered run — set only when the
   /// matching app key pair still exists locally (M3): finalize then records
@@ -364,10 +365,18 @@ class InstallController extends Notifier<InstallFlowState> {
     }
 
     final bool alreadyInstalled;
+    final InstallerTarget target;
     try {
       alreadyInstalled = await ref
           .read(wireguardProbeProvider)
           .isWireguardInstalled(client);
+      if (_cancelled) throw _cancelledError;
+      target = await _verifyTarget(
+        client,
+        metadata == null
+            ? null
+            : (id: metadata.osId, version: metadata.osVersion),
+      );
     } on AppException catch (error) {
       await client.close();
       state = InstallFailure(error: error);
@@ -386,7 +395,7 @@ class InstallController extends Notifier<InstallFlowState> {
       // Do not hold the SSH connection across the confirmation dialog;
       // confirmReinstall() reconnects freshly.
       await client.close();
-      _pendingRun = run;
+      _pendingRun = (run: run, target: target);
       state = InstallNeedsConfirmation(server);
       return;
     }
@@ -395,8 +404,8 @@ class InstallController extends Notifier<InstallFlowState> {
 
   /// Confirms a reinstall after an existing installation was detected.
   Future<void> confirmReinstall() async {
-    final run = _pendingRun;
-    if (state is! InstallNeedsConfirmation || run == null) {
+    final pending = _pendingRun;
+    if (state is! InstallNeedsConfirmation || pending == null) {
       return;
     }
     _pendingRun = null;
@@ -406,6 +415,8 @@ class InstallController extends Notifier<InstallFlowState> {
       await client.connect(
         await _paramsFor(_server, password: _passwordForResume()),
       );
+      if (_cancelled) throw _cancelledError;
+      await _verifyTarget(client, pending.target);
     } on AppException catch (error) {
       // No `run` on a connect failure — see start() (audit F11).
       await client.close();
@@ -418,7 +429,18 @@ class InstallController extends Notifier<InstallFlowState> {
       );
       return;
     }
-    await _proceedWithInstall(client, run);
+    await _proceedWithInstall(client, pending.run);
+  }
+
+  Future<InstallerTarget> _verifyTarget(
+    SshClient client,
+    InstallerTarget? expected,
+  ) async {
+    final live = await ref.read(installerTargetProbeProvider)(client);
+    if (expected != null && expected != live) {
+      throw const AppException(ErrorCode.sysTargetUnverified);
+    }
+    return live;
   }
 
   /// Resumes polling a run recovered after the app was reopened (spec §6.4).
