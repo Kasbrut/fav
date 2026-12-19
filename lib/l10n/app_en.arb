@@ -674,6 +674,30 @@
   "scriptModifiedBanner": "This run uses a customized installation script.",
   "scriptEditorTitle": "Installation script",
   "advancedScriptTileSubtitle": "The exact commands that run on your server.",
+  "scriptScopeApplies": "Edits here apply to {systems}.",
+  "@scriptScopeApplies": {
+    "description": "Scope of a proposed script edit in the advanced editor.",
+    "placeholders": {
+      "systems": {
+        "type": "String",
+        "example": "Debian 12, Ubuntu 24.04"
+      }
+    }
+  },
+  "scriptScopeExcluded": "A more specific customization takes priority for {systems}.",
+  "@scriptScopeExcluded": {
+    "description": "Scope of a proposed script edit in the advanced editor.",
+    "placeholders": {
+      "systems": {
+        "type": "String",
+        "example": "Debian 12, Ubuntu 24.04"
+      }
+    }
+  },
+  "scriptScopeUnused": "No release uses this scope.",
+  "@scriptScopeUnused": {
+    "description": "Scope of a proposed script edit in the advanced editor."
+  },
   "scriptInherited": "Inherited from {source}",
   "@scriptInherited": {
     "description": "Path of the script supplying this scope until customized.",

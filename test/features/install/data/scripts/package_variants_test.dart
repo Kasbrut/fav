@@ -28,6 +28,42 @@ void main() {
 
   const distro = 'debian/$kPackageModule';
   const exact = 'debian/13/$kPackageModule';
+  test('scope preview matches actual selection across all overrides', () async {
+    final scopes = [
+      kPackageModule,
+      ...scopeParents.keys.where((path) => path.endsWith('/$kPackageModule')),
+    ];
+    for (var mask = 0; mask < 1 << scopes.length; mask++) {
+      final saved = {
+        for (var i = 0; i < scopes.length; i++)
+          if ((mask & (1 << i)) != 0) scopes[i],
+      };
+      for (final path in scopes) {
+        final impact = scriptEditImpact(path, saved.contains)!;
+        final resolver = fakeResolver(
+          InMemoryUserScriptRepository([
+            for (final scope in {...saved, path}) custom(scope),
+          ]),
+        );
+        final targets = scriptEditImpact(
+          kPackageModule,
+          (_) => false,
+        )!.affected;
+        for (final target in targets) {
+          final leaf = scriptForTarget(kPackageModule, target);
+          final actual = utf8.decode(await resolver.bytesFor(leaf));
+          final selected = actual == '# custom $path';
+          expect(impact.affected.contains(target), selected);
+          expect(
+            impact.excluded.contains(target),
+            !selected && scriptCandidates(leaf).contains(path),
+          );
+        }
+      }
+    }
+    expect(scriptEditImpact(kReopenSshScript, (_) => true), isNull);
+  });
+
   for (final (target, expected) in [
     ((id: 'debian', version: '12'), distro),
     ((id: 'debian', version: '13'), exact),
