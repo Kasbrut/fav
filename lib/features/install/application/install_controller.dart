@@ -4,9 +4,9 @@ import 'package:fav/core/crypto/ed25519_keypair.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/core/utils/ipv6.dart';
-import 'package:fav/core/utils/shell_quote.dart';
 import 'package:fav/features/install/application/anti_lockout_service.dart';
 import 'package:fav/features/install/application/hardening_service.dart';
+import 'package:fav/features/install/application/install_ssh.dart';
 import 'package:fav/features/install/application/monitoring_install_service.dart';
 import 'package:fav/features/install/application/run_polling_controller.dart';
 import 'package:fav/features/install/application/run_recovery_provider.dart';
@@ -16,6 +16,7 @@ import 'package:fav/features/install/application/wireguard_port_reachability_ser
 import 'package:fav/features/install/data/hive_run_repository.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
 import 'package:fav/features/install/data/provisioner/debian_provisioner.dart';
+import 'package:fav/features/install/data/provisioner/installer_target_probe.dart';
 import 'package:fav/features/install/data/provisioner/network_result_parser.dart';
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
 import 'package:fav/features/install/data/provisioner/wireguard_probe.dart';
@@ -26,6 +27,7 @@ import 'package:fav/features/install/data/ssh/ssh_error_mapper.dart';
 import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/install/domain/install_step.dart';
+import 'package:fav/features/install/domain/installer_release.dart';
 import 'package:fav/features/install/domain/management_identity.dart';
 import 'package:fav/features/install/domain/new_user_spec.dart';
 import 'package:fav/features/install/domain/run_paths.dart';
@@ -178,7 +180,7 @@ class InstallController extends Notifier<InstallFlowState> {
   String? _sshPublicKey;
   bool _wantsHardening = false;
   bool _cancelled = false;
-  InstallRun? _pendingRun;
+  ({InstallRun run, InstallerTarget target})? _pendingRun;
 
   /// Management username restored from a recovered run — set only when the
   /// matching app key pair still exists locally (M3): finalize then records
@@ -280,6 +282,17 @@ class InstallController extends Notifier<InstallFlowState> {
     _cancelled = false;
     state = const InstallPreparing();
 
+    // Older records may lack metadata. Module 00 always checks the live OS
+    // again before package installation, including after a server rebuild.
+    final metadata = server.metadata;
+    if (metadata != null &&
+        !supportsInstallation(metadata.osId, metadata.osVersion)) {
+      state = const InstallFailure(
+        error: AppException(ErrorCode.sysUnsupportedDistro),
+      );
+      return;
+    }
+
     // M15-T1: generate (or load) the app's Ed25519 keypair for every install,
     // not only when hardening is enabled. The public key flows into the
     // installer via SSH_PUBKEY and the dedicated step `25_deploy_app_key`
@@ -355,10 +368,18 @@ class InstallController extends Notifier<InstallFlowState> {
     }
 
     final bool alreadyInstalled;
+    final InstallerTarget target;
     try {
       alreadyInstalled = await ref
           .read(wireguardProbeProvider)
           .isWireguardInstalled(client);
+      if (_cancelled) throw _cancelledError;
+      target = await _verifyTarget(
+        client,
+        metadata == null
+            ? null
+            : (id: metadata.osId, version: metadata.osVersion),
+      );
     } on AppException catch (error) {
       await client.close();
       state = InstallFailure(error: error);
@@ -377,7 +398,7 @@ class InstallController extends Notifier<InstallFlowState> {
       // Do not hold the SSH connection across the confirmation dialog;
       // confirmReinstall() reconnects freshly.
       await client.close();
-      _pendingRun = run;
+      _pendingRun = (run: run, target: target);
       state = InstallNeedsConfirmation(server);
       return;
     }
@@ -386,8 +407,8 @@ class InstallController extends Notifier<InstallFlowState> {
 
   /// Confirms a reinstall after an existing installation was detected.
   Future<void> confirmReinstall() async {
-    final run = _pendingRun;
-    if (state is! InstallNeedsConfirmation || run == null) {
+    final pending = _pendingRun;
+    if (state is! InstallNeedsConfirmation || pending == null) {
       return;
     }
     _pendingRun = null;
@@ -397,6 +418,8 @@ class InstallController extends Notifier<InstallFlowState> {
       await client.connect(
         await _paramsFor(_server, password: _passwordForResume()),
       );
+      if (_cancelled) throw _cancelledError;
+      await _verifyTarget(client, pending.target);
     } on AppException catch (error) {
       // No `run` on a connect failure — see start() (audit F11).
       await client.close();
@@ -409,7 +432,18 @@ class InstallController extends Notifier<InstallFlowState> {
       );
       return;
     }
-    await _proceedWithInstall(client, run);
+    await _proceedWithInstall(client, pending.run);
+  }
+
+  Future<InstallerTarget> _verifyTarget(
+    SshClient client,
+    InstallerTarget? expected,
+  ) async {
+    final live = await ref.read(installerTargetProbeProvider)(client);
+    if (expected != null && expected != live) {
+      throw const AppException(ErrorCode.sysTargetUnverified);
+    }
+    return live;
   }
 
   /// Resumes polling a run recovered after the app was reopened (spec §6.4).
@@ -467,9 +501,13 @@ class InstallController extends Notifier<InstallFlowState> {
     // monitoring is skipped rather than failing the recovery (audit M3 —
     // `_bundle` used to stay uninitialized and threw on every recovered
     // success).
+    var canRollback = false;
     try {
       _resolver = await ref.read(effectiveScriptResolverProvider.future);
       _bundle = await _resolver.effectiveBundle();
+      // Never use a later customization or guessed interface for recovery.
+      canRollback =
+          run.options != null && run.scriptContentHash == _bundle.bundleHash;
     } on Object catch (error) {
       appLogger.w(
         'recovered-run bundle init failed: ${error.runtimeType}; '
@@ -492,7 +530,7 @@ class InstallController extends Notifier<InstallFlowState> {
       paths: paths,
       sudoPassword: sudoPassword,
     );
-    await _handlePollResult(run, pollState);
+    await _handlePollResult(run, pollState, canRollback: canRollback);
   }
 
   /// Cancels a running or pending installation.
@@ -605,13 +643,13 @@ class InstallController extends Notifier<InstallFlowState> {
       // the reported outcome — is tied to the run DIR, the only piece that
       // can hold secrets. A key-auth non-root login has no sudo password and
       // must still report success after removing it (review L5).
-      final result = await _runMaybeSudo(
+      final result = await runInstallCommand(
         client,
         "rm -f '${runPaths.statePath}' "
         "'${runPaths.exitPath}' '${runPaths.pidPath}' "
         "'${runPaths.logPath}' 2>/dev/null; "
         "rm -rf '${runPaths.runDir}' && printf '$marker\\n'",
-        target.username != 'root' ? pwd : null,
+        sudoPassword: target.username != 'root' ? pwd : null,
       );
       return result.stdout.contains(marker);
     } on Object catch (error) {
@@ -712,7 +750,7 @@ class InstallController extends Notifier<InstallFlowState> {
       paths: _paths,
       sudoPassword: sudoPassword,
     );
-    await _handlePollResult(run, pollState);
+    await _handlePollResult(run, pollState, canRollback: true);
   }
 
   InstallRun _buildInitialRun(
@@ -765,23 +803,6 @@ class InstallController extends Notifier<InstallFlowState> {
   /// `_sshPassword` was wiped at the end of [_finalizeSuccess].
   String? _passwordForResume() => _sshPassword.isEmpty ? null : _sshPassword;
 
-  /// Runs [command] on [client], elevating with `sudo -S` (password via stdin)
-  /// when [sudoPassword] is set — for reading root-owned files as a non-root
-  /// login. Runs it plainly when null (root login).
-  Future<SshCommandResult> _runMaybeSudo(
-    SshClient client,
-    String command,
-    String? sudoPassword,
-  ) {
-    if (sudoPassword == null) {
-      return client.run(command);
-    }
-    return client.run(
-      "sudo -S -p '' -- sh -c ${shellSingleQuote(command)}",
-      stdin: '$sudoPassword\n',
-    );
-  }
-
   Future<RunPollingState> _pollToCompletion({
     required SshClient client,
     required InstallRun run,
@@ -820,8 +841,9 @@ class InstallController extends Notifier<InstallFlowState> {
 
   Future<void> _handlePollResult(
     InstallRun run,
-    RunPollingState pollState,
-  ) async {
+    RunPollingState pollState, {
+    required bool canRollback,
+  }) async {
     // The poller has persisted the run's terminal status by now: refresh the
     // cached incomplete-runs list so the resume banner stops offering a run
     // that already finished (device test 2026-08-19). On a timeout the run
@@ -833,7 +855,17 @@ class InstallController extends Notifier<InstallFlowState> {
       return;
     }
     if (pollState.error != null) {
-      await _rollbackFailedInstall();
+      // Polling can end while the detached installer is still running.
+      // A refused OS probe also leaves nothing for teardown to undo.
+      if (canRollback &&
+          pollState.error!.code == ErrorCode.runStepFailed &&
+          finalRun.status == RunStatus.failed &&
+          finalRun.runType == RunType.install &&
+          finalRun.steps.any(
+            (step) => step.key == 'probe' && step.status == StepStatus.done,
+          )) {
+        await _rollbackFailedInstall();
+      }
       state = InstallFailure(
         error: pollState.error!,
         run: finalRun,
@@ -1144,28 +1176,28 @@ class InstallController extends Notifier<InstallFlowState> {
       await client.connect(
         await _paramsFor(_server, password: _passwordForResume()),
       );
-      serverPublicKey = (await _runMaybeSudo(
+      serverPublicKey = (await runInstallCommand(
         client,
         "cat '/etc/wireguard/${iface}_server_public.key' 2>/dev/null",
-        sudoPassword,
+        sudoPassword: sudoPassword,
       )).stdout.trim();
-      final backup = (await _runMaybeSudo(
+      final backup = (await runInstallCommand(
         client,
         'ls -1d /etc/wireguard/backups/*/ 2>/dev/null | tail -1',
-        sudoPassword,
+        sudoPassword: sudoPassword,
       )).stdout.trim();
       backupPath = backup.isEmpty ? null : backup;
-      final profile = (await _runMaybeSudo(
+      final profile = (await runInstallCommand(
         client,
         "cat '${_paths.clientConfigPath}' 2>/dev/null",
-        sudoPassword,
+        sudoPassword: sudoPassword,
       )).stdout;
       rawProfile = profile.isEmpty ? null : profile;
       if (expectsV2) {
-        final result = (await _runMaybeSudo(
+        final result = (await runInstallCommand(
           client,
           "cat '${_paths.networkResultPath}' 2>/dev/null",
-          sudoPassword,
+          sudoPassword: sudoPassword,
         )).stdout;
         if (result.trim().isEmpty) {
           throw const AppException(
@@ -1194,22 +1226,22 @@ class InstallController extends Notifier<InstallFlowState> {
       // while we still have an authenticated session, together with the
       // root-written state/exit/pid files (audit F3), elevating for a
       // sudoer login.
-      await _runMaybeSudo(
+      await runInstallCommand(
         client,
         "rm -rf '${_paths.runDir}' '${_paths.statePath}' "
         "'${_paths.exitPath}' '${_paths.pidPath}'",
-        sudoPassword,
+        sudoPassword: sudoPassword,
       );
     } on AppException {
       // A malformed/missing v2 result is a hard success gate, but the run
       // directory may still contain credentials. Remove only this run's
       // owned files before surfacing the failure.
       try {
-        await _runMaybeSudo(
+        await runInstallCommand(
           client,
           "rm -rf '${_paths.runDir}' '${_paths.statePath}' "
           "'${_paths.exitPath}' '${_paths.pidPath}'",
-          sudoPassword,
+          sudoPassword: sudoPassword,
         );
       } on Object {
         appLogger.w('v2 result cleanup failed');
@@ -1218,11 +1250,11 @@ class InstallController extends Notifier<InstallFlowState> {
     } on Object catch (error) {
       if (expectsV2) {
         try {
-          await _runMaybeSudo(
+          await runInstallCommand(
             client,
             "rm -rf '${_paths.runDir}' '${_paths.statePath}' "
             "'${_paths.exitPath}' '${_paths.pidPath}'",
-            sudoPassword,
+            sudoPassword: sudoPassword,
           );
         } on Object {
           appLogger.w('v2 result transport cleanup failed');

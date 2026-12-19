@@ -261,6 +261,51 @@ void main() {
     expect(state.connectionLost, isFalse);
   });
 
+  test('failed step without exit remains resumable after timeout', () async {
+    final runs = InMemoryRunRepository();
+    final container = makeContainer(runs);
+    var calls = 0;
+    final client = RecordingSshClient(
+      onRun: (_) => ++calls == 1
+          ? poll(runningState.replaceFirst('done', 'error'), '')
+          : poll('', ''),
+    );
+    await container
+        .read(runPollingControllerProvider.notifier)
+        .start(
+          client: client,
+          run: baseRun(),
+          paths: paths,
+          pollInterval: fastInterval,
+          maxConsecutiveFailures: 1,
+        );
+    expect(
+      container.read(runPollingControllerProvider).error?.code,
+      ErrorCode.pollingTimeout,
+    );
+    expect(runs.runs.single.status, RunStatus.running);
+  });
+
+  for (final marker in ['broken', '-1', '256', '1\n0']) {
+    test('invalid exit marker remains resumable ($marker)', () async {
+      final container = makeContainer(InMemoryRunRepository());
+      final client = RecordingSshClient(
+        onRun: (_) => poll(runningState, marker),
+      );
+      await container
+          .read(runPollingControllerProvider.notifier)
+          .start(
+            client: client,
+            run: baseRun(),
+            paths: paths,
+            maxConsecutiveFailures: 1,
+          );
+      final state = container.read(runPollingControllerProvider);
+      expect(state.error?.code, ErrorCode.pollingTimeout);
+      expect(state.run?.status, isNot(RunStatus.failed));
+    });
+  }
+
   test('a hung poll read times out and ends the loop (H5)', () async {
     // A black-holed connection leaves `run` awaiting forever. Without a read
     // timeout the loop would hang; with it, each hung read counts as a failure

@@ -15,10 +15,10 @@ run_probe() {
   kernel=$(uname -r)
   log "OS: ${os_id} ${os_version} | kernel: ${kernel}"
 
-  case $os_id in
-    debian | ubuntu) ;;
+  case "$os_id:$os_version" in
+    debian:12 | debian:13 | ubuntu:24.04 | ubuntu:26.04) ;;
     *)
-      log "Unsupported distribution '${os_id}' (Debian or Ubuntu required)"
+      log "Unsupported distribution or release"
       return 1
       ;;
   esac

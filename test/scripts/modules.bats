@@ -54,6 +54,21 @@ JSON
   [ "$status" -eq 0 ]
 }
 
+@test "00_probe validates release IDs before package installation" {
+  export OS_RELEASE_FILE="$BATS_TEST_TMPDIR/os-release"
+  export MOCK_KERNEL='6.1.0'
+  for release in debian:12 debian:13 ubuntu:24.04 ubuntu:26.04; do
+    printf 'ID=%s\nVERSION_ID="%s"\n' "${release%:*}" "${release#*:}" >"$OS_RELEASE_FILE"
+    run_module modules/00_probe.sh run_probe
+    [ "$status" -eq 0 ]
+  done
+  for release in debian: debian:14 ubuntu:22.04 ubuntu:24.4 ubuntu:12 debian:24.04; do
+    printf 'ID=%s\nVERSION_ID="%s"\n' "${release%:*}" "${release#*:}" >"$OS_RELEASE_FILE"
+    run_module modules/00_probe.sh run_probe
+    [ "$status" -ne 0 ]
+  done
+}
+
 @test "00_probe rejects an unsupported distribution" {
   printf 'ID=fedora\nVERSION_ID=40\n' >"$BATS_TEST_TMPDIR/os-release"
   export OS_RELEASE_FILE="$BATS_TEST_TMPDIR/os-release"
@@ -63,7 +78,7 @@ JSON
 }
 
 @test "00_probe rejects a kernel older than 5.6" {
-  printf 'ID=ubuntu\nVERSION_ID=20.04\n' >"$BATS_TEST_TMPDIR/os-release"
+  printf 'ID=ubuntu\nVERSION_ID=24.04\n' >"$BATS_TEST_TMPDIR/os-release"
   export OS_RELEASE_FILE="$BATS_TEST_TMPDIR/os-release"
   export MOCK_KERNEL='4.19.0'
   run_module modules/00_probe.sh run_probe

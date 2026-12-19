@@ -251,17 +251,29 @@
   "@errHostKeyMismatchFix": {
     "description": "Fix text for ERR-HOST-01 on the troubleshooting card."
   },
-  "errSysUnsupportedDistro": "Unsupported OS. Debian or Ubuntu is required.",
+  "errSysUnsupportedDistro": "Unsupported OS or release.",
   "@errSysUnsupportedDistro": {
     "description": "User message for error ERR-SYS-01."
   },
-  "errSysUnsupportedDistroCause": "The installer only supports Debian and Ubuntu. The server is running a different Linux distribution that is not compatible with the provisioning scripts.",
+  "errSysUnsupportedDistroCause": "The detected distribution or release is outside the tested installation matrix.",
   "@errSysUnsupportedDistroCause": {
     "description": "Cause text for ERR-SYS-01 on the troubleshooting card."
   },
-  "errSysUnsupportedDistroFix": "Reinstall the server with a supported operating system — a recent version of Debian or Ubuntu is recommended. Then try provisioning again.",
+  "errSysUnsupportedDistroFix": "Use a server running Debian 12 / 13, Ubuntu 24.04 / 26.04.",
   "@errSysUnsupportedDistroFix": {
     "description": "Fix text for ERR-SYS-01 on the troubleshooting card."
+  },
+  "errSysTargetUnverified": "Could not confirm the server OS version.",
+  "@errSysTargetUnverified": {
+    "description": "ERR-SYS-03 message for an unverified installation target."
+  },
+  "errSysTargetUnverifiedCause": "The server reported a different version or returned incomplete information. No scripts were uploaded.",
+  "@errSysTargetUnverifiedCause": {
+    "description": "ERR-SYS-03 Cause for an unverified installation target."
+  },
+  "errSysTargetUnverifiedFix": "Refresh the server information and restart the installation.",
+  "@errSysTargetUnverifiedFix": {
+    "description": "ERR-SYS-03 Fix for an unverified installation target."
   },
   "errSysKernelTooOld": "The kernel is not compatible with WireGuard.",
   "@errSysKernelTooOld": {
