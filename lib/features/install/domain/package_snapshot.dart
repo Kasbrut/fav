@@ -49,6 +49,9 @@ class PackageSnapshot {
 
   static final _version = RegExp(r'^[0-9][0-9A-Za-z.+:~-]{0,127}$');
 
+  /// Shared boundary for dpkg and APT observations.
+  static bool validVersion(String value) => _version.hasMatch(value);
+
   /// Reject incomplete or malformed observations, including restored data.
   static PackageSnapshot? parse(Object? raw, {required bool hardening}) {
     final names = packagesForInstall(hardening: hardening);
@@ -57,8 +60,7 @@ class PackageSnapshot {
     for (final name in names) {
       if (!raw.containsKey(name)) return null;
       final version = raw[name];
-      if (version != null &&
-          (version is! String || !_version.hasMatch(version))) {
+      if (version != null && (version is! String || !validVersion(version))) {
         return null;
       }
       result[name] = version as String?;

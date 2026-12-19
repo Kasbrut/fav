@@ -9,6 +9,7 @@ import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
 import 'package:fav/features/peers/data/secure_peer_secret_repository.dart';
 import 'package:fav/features/profile/data/secure_client_profile_repository.dart';
+import 'package:fav/features/servers/application/package_check.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/features/servers/data/server_probe.dart';
 import 'package:fav/features/servers/domain/host_key_fingerprint.dart';
@@ -122,6 +123,10 @@ class ServerListController extends AsyncNotifier<List<Server>> {
     try {
       await client.connect(params);
       final metadata = await ref.read(serverProbeProvider).probe(client);
+      final scope = packageScope(server.copyWith(metadata: metadata));
+      if (scope != null) {
+        await ref.read(packageCheckProvider(scope).notifier).check(client);
+      }
       await ref
           .read(serverRepositoryProvider)
           .save(
