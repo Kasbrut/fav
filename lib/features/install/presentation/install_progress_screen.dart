@@ -7,6 +7,8 @@ import 'package:fav/core/theme/app_semantic_colors.dart';
 import 'package:fav/core/utils/log_scrubber.dart';
 import 'package:fav/core/widgets/app_banner.dart';
 import 'package:fav/core/widgets/code_block.dart';
+import 'package:fav/core/widgets/detail_row.dart';
+import 'package:fav/core/widgets/expandable_details.dart';
 import 'package:fav/core/widgets/install_step_tile.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
 import 'package:fav/core/widgets/primary_button.dart';
@@ -17,6 +19,7 @@ import 'package:fav/features/install/application/install_controller.dart';
 import 'package:fav/features/install/application/run_polling_controller.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/install/domain/install_step.dart';
+import 'package:fav/features/install/domain/package_snapshot.dart';
 import 'package:fav/features/install/presentation/install_step_labels.dart';
 import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/domain/server.dart';
@@ -494,32 +497,24 @@ class _RunDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Theme(
-      // Drop the default ExpansionTile divider lines to honour the flat,
-      // hairline-only elevation model.
-      data: theme.copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(bottom: AppSpacing.sm),
-        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-        title: Text(l10n.runDetailsTitle, style: theme.textTheme.titleSmall),
-        children: [
-          Text(
-            l10n.scriptHashLabel,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+    return ExpandableDetails(
+      title: l10n.runDetailsTitle,
+      children: [
+        Text(
+          l10n.scriptHashLabel,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-          const SizedBox(height: AppSpacing.xs),
-          MonospaceText(hash ?? '—'),
-          const SizedBox(height: AppSpacing.md),
-          SecondaryButton(
-            label: l10n.runViewLog,
-            icon: Icons.article,
-            onPressed: onViewLog,
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        MonospaceText(hash ?? '—'),
+        const SizedBox(height: AppSpacing.md),
+        SecondaryButton(
+          label: l10n.runViewLog,
+          icon: Icons.article,
+          onPressed: onViewLog,
+        ),
+      ],
     );
   }
 }
@@ -610,6 +605,7 @@ class _SuccessView extends ConsumerWidget {
             context.go(serverListRoute);
           },
         ),
+        _PackageDetails(run: state.run),
       ],
     );
   }
@@ -731,6 +727,7 @@ class _FailureView extends ConsumerWidget {
           onViewLog: state.run == null ? null : () => _showRunLog(context, ref),
           onCleanup: () => _cleanup(context, ref),
         ),
+        if (state.run case final run?) _PackageDetails(run: run),
       ],
     );
   }
@@ -757,39 +754,74 @@ class _TechnicalDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Theme(
-      // Drop the default ExpansionTile divider lines to honour the flat,
-      // hairline-only elevation model.
-      data: theme.copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(bottom: AppSpacing.sm),
-        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-        title: Text(
-          l10n.errorTechnicalDetails,
-          style: theme.textTheme.titleSmall,
-        ),
-        children: [
-          if (detail != null) ...[
-            CodeBlock(content: detail!),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          if (onViewLog != null) ...[
-            SecondaryButton(
-              label: l10n.runViewLog,
-              icon: Icons.article,
-              onPressed: onViewLog,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          SecondaryButton(
-            label: l10n.actionCleanup,
-            icon: Icons.cleaning_services,
-            onPressed: onCleanup,
-          ),
+    return ExpandableDetails(
+      title: l10n.errorTechnicalDetails,
+      children: [
+        if (detail != null) ...[
+          CodeBlock(content: detail!),
+          const SizedBox(height: AppSpacing.md),
         ],
-      ),
+        if (onViewLog != null) ...[
+          SecondaryButton(
+            label: l10n.runViewLog,
+            icon: Icons.article,
+            onPressed: onViewLog,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        SecondaryButton(
+          label: l10n.actionCleanup,
+          icon: Icons.cleaning_services,
+          onPressed: onCleanup,
+        ),
+      ],
+    );
+  }
+}
+
+/// The same observation window applies to successful and failed installs.
+class _PackageDetails extends StatelessWidget {
+  const _PackageDetails({required this.run});
+
+  final InstallRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final before = run.packagesBefore;
+    final after = run.packagesAfter;
+    if (before == null && after == null && run.target == null) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final packages = <String>{
+      ...?before?.versions.keys,
+      ...?after?.versions.keys,
+    };
+    String display(PackageSnapshot? snapshot, String name) {
+      if (snapshot == null || !snapshot.versions.containsKey(name)) {
+        return l10n.packageUnknown;
+      }
+      return snapshot.versions[name] ?? l10n.packageAbsent;
+    }
+
+    return ExpandableDetails(
+      title: l10n.packageVersions,
+      children: [
+        if (packages.isEmpty)
+          Text(l10n.packageUnknown)
+        else ...[
+          Text(
+            l10n.packageObservationTimes,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (final name in packages)
+            DetailRow(
+              label: name,
+              value: '${display(before, name)} → ${display(after, name)}',
+            ),
+        ],
+      ],
     );
   }
 }
