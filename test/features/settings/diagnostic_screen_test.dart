@@ -1,6 +1,10 @@
+import 'dart:convert';
+
+import 'package:archive/archive.dart';
 import 'package:fav/core/diagnostics/diagnostic_event.dart';
 import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/errors/app_exception.dart';
+import 'package:fav/features/settings/application/diagnostic_export.dart';
 import 'package:fav/features/settings/presentation/diagnostic_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,10 +37,17 @@ class _History implements DiagnosticHistory {
 }
 
 void main() {
-  Future<void> open(WidgetTester tester, _History history) async {
+  Future<void> open(
+    WidgetTester tester,
+    _History history, {
+    Future<bool> Function(DiagnosticExport)? save,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [diagnosticJournalProvider.overrideWithValue(history)],
+        overrides: [
+          diagnosticJournalProvider.overrideWithValue(history),
+          if (save != null) diagnosticSaveProvider.overrideWithValue(save),
+        ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -46,6 +57,62 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('only confirmed, previewed lines enter the ZIP', (tester) async {
+    DiagnosticExport? saved;
+    final history = _History();
+    final expected = jsonEncode(history.rows.first.toMap());
+    await open(
+      tester,
+      history,
+      save: (snapshot) async {
+        saved = snapshot;
+        return true;
+      },
+    );
+    await tester.tap(find.text('Warnings and errors'));
+    await tester.pumpAndSettle();
+    for (final action in ['Cancel', 'Save']) {
+      await tester.tap(find.text('Preview ZIP'));
+      await tester.pumpAndSettle();
+      expect(find.text(expected), findsOneWidget);
+      expect(find.textContaining('installRunning'), findsNothing);
+      expect(saved, isNull);
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+    history.rows.clear();
+    final file = ZipDecoder().decodeBytes(saved!.zip(), verify: true).single;
+    expect(file.name, 'events-v1.jsonl');
+    expect(utf8.decode(file.content), '$expected\n');
+    expect(find.text('ZIP saved'), findsOneWidget);
+  });
+
+  testWidgets('picker cancellation and write errors never claim success', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await open(
+      tester,
+      _History(),
+      save: (_) async {
+        if (++attempts == 1) return false;
+        throw StateError('sensitive path');
+      },
+    );
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Preview ZIP'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('ZIP saved'), findsNothing);
+      expect(find.textContaining('sensitive path'), findsNothing);
+      expect(
+        find.text('Unable to save ZIP'),
+        i == 0 ? findsNothing : findsOneWidget,
+      );
+    }
+  });
 
   testWidgets('filter, cancel, then erase even hidden events', (tester) async {
     final history = _History();
