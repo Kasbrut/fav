@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/utils/secret_redaction.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,7 +103,11 @@ final Logger appLogger = Logger(
           ),
         )
       : RedactingLogPrinter(SimplePrinter()),
-  output: MultiOutput([if (kDebugMode) ConsoleOutput(), appLogBuffer]),
+  output: MultiOutput([
+    if (kDebugMode) ConsoleOutput(),
+    appLogBuffer,
+    diagnosticJournal,
+  ]),
 );
 
 /// Exposes [appLogBuffer] so widgets and tests can read (or override) it.

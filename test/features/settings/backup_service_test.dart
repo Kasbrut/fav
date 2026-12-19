@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:fav/core/diagnostics/diagnostic_event.dart';
+import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
 import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
@@ -74,6 +76,36 @@ void main() {
 
   BackupCodec codec() =>
       BackupCodec(memoryKiB: 8 * 1024, iterations: 1, random: Random(42));
+
+  test('device diagnostics never enter a decrypted backup', () async {
+    final store = InMemorySecureStore();
+    final journal = DiagnosticJournal();
+    await journal.open(store);
+    addTearDown(journal.destroy);
+    final box = Hive.box<String>(diagnosticBoxName);
+    await box.add(
+      jsonEncode(
+        DiagnosticRecord(
+          DateTime.now(),
+          const DiagnosticEvent(DiagnosticKind.packageBaselineMissing),
+        ).toMap(),
+      ),
+    );
+    expect(await journal.read(), hasLength(1));
+    final cipher = codec();
+    final service = BackupService(
+      await database('device'),
+      store,
+      codec: cipher,
+    );
+    const password = 'a synthetic backup password';
+    final data = await cipher.decrypt(
+      bytes: await service.create(password),
+      password: password,
+    );
+    expect(jsonEncode(data), isNot(contains('packageBaselineMissing')));
+    expect(jsonEncode(data), isNot(contains(diagnosticBoxName)));
+  });
 
   test('backup preserves existing and orphaned script keys', () async {
     final source = await database('source');

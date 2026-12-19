@@ -31,6 +31,12 @@ of silently accepting a potentially different server.
   revokes every peer currently present on each reachable server.
 - Logs, errors and diagnostic exports are scrubbed to avoid passwords, private
   keys, pre-shared keys and server-identifying values.
+- The diagnostic journal uses a separate encrypted Hive box with the local
+  database key. Only typed events, UTC timestamps, severity and optional
+  catalogue codes are eligible. Text logs and SSH output are never copied
+  into this box. It is excluded from configuration backups. Entries expire
+  after seven days and are pruned on open, periodically and before reads.
+  A conservative 10 MiB budget evicts the oldest entries first.
 
 Provisioning may temporarily upload a mode-`0600` parameter file containing a
 new management-user password. The remote installer removes that file as soon

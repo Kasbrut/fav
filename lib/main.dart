@@ -1,4 +1,5 @@
 import 'package:fav/app.dart';
+import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/core/persistence/secure_store.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
       secureStore: secureStore,
     );
     await migrator.migrate(firstClientLabel: 'First client');
+    await diagnosticJournal.open(secureStore);
   } on Object catch (error) {
     // A keystore-key/Hive mismatch (e.g. an OS backup restored onto another
     // device) used to die as a white screen with no way out (audit M10).
