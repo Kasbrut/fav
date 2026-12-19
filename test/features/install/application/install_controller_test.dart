@@ -15,6 +15,7 @@ import 'package:fav/features/install/data/ssh/dart_ssh_client.dart';
 import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/install/domain/management_identity.dart';
+import 'package:fav/features/install/domain/package_snapshot.dart';
 import 'package:fav/features/install/domain/run_paths.dart';
 import 'package:fav/features/install/domain/script_source.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
@@ -392,6 +393,47 @@ void main() {
     }
     return const SshCommandResult(stdout: '', stderr: '', exitCode: 0);
   }
+
+  test(
+    'records package changes before rollback on a partial install',
+    () async {
+      final runs = InMemoryRunRepository();
+      var reads = 0;
+      final client = RecordingSshClient(
+        onRun: (cmd) {
+          if (!cmd.contains('dpkg-query')) return failedInstallServer(cmd);
+          reads++;
+          return SshCommandResult(
+            stdout:
+                'sudo\tinstalled\t1.9\n'
+                '${reads == 2 ? "wireguard-tools\tinstalled\t1.0\n" : ""}'
+                '---FAV-PACKAGES-END---\n',
+            stderr: '',
+            exitCode: 0,
+          );
+        },
+      );
+      final container = makeContainer(client: client, runRepository: runs);
+      await startInstall(container);
+      expect(reads, 2);
+      final run = runs.runs.single;
+      expect(run.status, RunStatus.failed);
+      expect(run.packageChange('wireguard-tools'), PackageChange.appeared);
+      expect(run.packageChange('sudo'), PackageChange.unchanged);
+      expect(run.packageChange('fail2ban'), PackageChange.unknown);
+      final operations = client.runCommands;
+      expect(
+        operations.indexWhere((c) => c.contains('dpkg-query')),
+        lessThan(operations.indexWhere((c) => c.contains('mkdir'))),
+      );
+      expect(
+        operations.lastIndexWhere((c) => c.contains('dpkg-query')),
+        lessThan(
+          operations.indexWhere((c) => c.contains('teardown_wireguard.sh')),
+        ),
+      );
+    },
+  );
 
   test('a rejected OS probe never invokes teardown', () async {
     final client = RecordingSshClient(
@@ -1323,6 +1365,27 @@ AllowedIPs = 0.0.0.0/0, ::/0
     expect((state as InstallFailure).error.detail, contains('cancelled'));
     expect(client.runCommands, isEmpty);
     expect(client.uploads, isEmpty);
+    expect(client.closeCount, 1);
+  });
+
+  test('cancel during inventory stops before staging', () async {
+    late ProviderContainer container;
+    final runs = InMemoryRunRepository();
+    final client = RecordingSshClient(
+      onRun: (cmd) {
+        if (cmd.contains('dpkg-query')) {
+          container.read(installControllerProvider.notifier).cancel();
+        }
+        return failedInstallServer(cmd);
+      },
+    );
+    container = makeContainer(client: client, runRepository: runs);
+    await startInstall(container);
+    final state = container.read(installControllerProvider) as InstallFailure;
+    expect(state.error.detail, contains('cancelled'));
+    expect(client.runCommands.last, contains('dpkg-query'));
+    expect(client.uploads, isEmpty);
+    expect(runs.runs, isEmpty);
     expect(client.closeCount, 1);
   });
 

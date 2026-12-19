@@ -1,6 +1,7 @@
 import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/install/domain/install_step.dart';
+import 'package:fav/features/install/domain/package_snapshot.dart';
 import 'package:fav/features/servers/data/network_mappers.dart';
 
 /// Serializes [run] to a storage map.
@@ -17,6 +18,10 @@ Map<String, Object?> runToMap(InstallRun run) {
       'targetId': run.target!.id,
       'targetVersion': run.target!.version,
     },
+    if (run.packagesBefore != null)
+      'packagesBefore': Map.of(run.packagesBefore!.versions),
+    if (run.packagesAfter != null)
+      'packagesAfter': Map.of(run.packagesAfter!.versions),
     'scriptWasModified': run.scriptWasModified,
     'startedAt': run.startedAt.toIso8601String(),
     'completedAt': run.completedAt?.toIso8601String(),
@@ -35,6 +40,12 @@ Map<String, Object?> runToMap(InstallRun run) {
 /// Reconstructs an [InstallRun] from a storage map.
 InstallRun runFromMap(Map<dynamic, dynamic> map) {
   final steps = map['steps'] as List<dynamic>;
+  final options = map['options'] == null
+      ? null
+      : _optionsFromMap(map['options'] as Map<dynamic, dynamic>);
+  PackageSnapshot? snapshot(String key) => options == null
+      ? null
+      : PackageSnapshot.parse(map[key], hardening: options.enableHardening);
   return InstallRun(
     runId: map['runId'] as String,
     serverId: map['serverId'] as String,
@@ -53,9 +64,9 @@ InstallRun runFromMap(Map<dynamic, dynamic> map) {
     startedAt: DateTime.parse(map['startedAt'] as String),
     completedAt: _parseNullableDate(map['completedAt']),
     runType: _runTypeFromName(map['runType'] as String?),
-    options: map['options'] == null
-        ? null
-        : _optionsFromMap(map['options'] as Map<dynamic, dynamic>),
+    options: options,
+    packagesBefore: snapshot('packagesBefore'),
+    packagesAfter: snapshot('packagesAfter'),
     managementUsername: map['managementUsername'] as String?,
     network: map['network'] == null
         ? null

@@ -18,6 +18,7 @@ import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
 import 'package:fav/features/install/data/provisioner/debian_provisioner.dart';
 import 'package:fav/features/install/data/provisioner/installer_target_probe.dart';
 import 'package:fav/features/install/data/provisioner/network_result_parser.dart';
+import 'package:fav/features/install/data/provisioner/package_probe.dart';
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
 import 'package:fav/features/install/data/provisioner/wireguard_probe.dart';
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
@@ -677,7 +678,7 @@ class InstallController extends Notifier<InstallFlowState> {
     }
   }
 
-  Future<void> _proceedWithInstall(SshClient client, InstallRun run) async {
+  Future<void> _proceedWithInstall(SshClient client, InstallRun planned) async {
     // Last boundary before anything is created on the server (audit M4).
     if (_cancelled) {
       await client.close();
@@ -690,6 +691,16 @@ class InstallController extends Notifier<InstallFlowState> {
     // with `sudo -S` (password via stdin). For a root login these stay null.
     final needsSudo = _server.username != 'root';
     final sudoPassword = needsSudo ? _sshPassword : null;
+    final before = await readPackageSnapshot(
+      client,
+      hardening: _options.enableHardening,
+    );
+    if (_cancelled) {
+      await client.close();
+      state = const InstallFailure(error: _cancelledError);
+      return;
+    }
+    final run = planned.copyWith(packagesBefore: before);
     // Persist the generated v2 identity and ULA before the first upload. A
     // confirmation retry or process recovery must reuse these exact values.
     await ref.read(runRepositoryProvider).save(run);

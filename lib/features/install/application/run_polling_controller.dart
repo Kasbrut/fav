@@ -4,6 +4,7 @@ import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/install/application/install_ssh.dart';
 import 'package:fav/features/install/data/hive_run_repository.dart';
+import 'package:fav/features/install/data/provisioner/package_probe.dart';
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/install/domain/install_step.dart';
@@ -205,6 +206,18 @@ class RunPollingController extends Notifier<RunPollingState> {
       failures = 0;
       if (_stopped) {
         return;
+      }
+      final options = _run.options;
+      if (output.exitRaw.isNotEmpty &&
+          _run.runType == RunType.install &&
+          options != null &&
+          _run.target != null) {
+        final after = await readPackageSnapshot(
+          activeClient,
+          hardening: options.enableHardening,
+        );
+        if (_stopped) return;
+        _run = _run.copyWith(packagesAfter: after);
       }
       await _applyOutput(output);
       if (state.isTerminal) {

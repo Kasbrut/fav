@@ -97,6 +97,16 @@ polling/terminal controller. Passwords must not enter persisted entities,
 provider state intended for long-term retention, command-line arguments or
 logs. Teardown retries ask for a new password.
 
+## Package observations
+
+FAV reads the installed versions of the explicit installation packages before
+staging and on the terminal SSH poll, including unsuccessful runs. The filter
+runs on the server. It includes fail2ban only when hardening was requested.
+These observations use the existing encrypted run history. Legacy, partial
+or unreadable data means unknown. A package that appeared between observations
+could also have been installed by another process. This history alone must
+never authorize package updates or removal.
+
 ## Script integrity and portability
 
 The installer/monitor/teardown bundle and peer scripts have separate SHA-256

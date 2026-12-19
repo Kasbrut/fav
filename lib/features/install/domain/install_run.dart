@@ -2,6 +2,7 @@ import 'package:fav/core/utils/equality.dart';
 import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/install/domain/install_step.dart';
 import 'package:fav/features/install/domain/installer_release.dart';
+import 'package:fav/features/install/domain/package_snapshot.dart';
 import 'package:fav/features/servers/domain/wireguard_installation.dart';
 import 'package:meta/meta.dart';
 
@@ -55,6 +56,8 @@ class InstallRun {
     required this.startedAt,
     this.scriptContentHash,
     this.target,
+    this.packagesBefore,
+    this.packagesAfter,
     this.completedAt,
     this.runType = RunType.install,
     this.options,
@@ -82,6 +85,16 @@ class InstallRun {
 
   /// OS release used to resolve this run. Absent for pre-scope records.
   final InstallerTarget? target;
+
+  /// Optional package versions before staging and at the terminal exit.
+  final PackageSnapshot? packagesBefore;
+
+  /// Unknown for interrupted or legacy runs without a final observation.
+  final PackageSnapshot? packagesAfter;
+
+  /// Observed change, never authorization to modify or remove a package.
+  PackageChange packageChange(String name) =>
+      PackageSnapshot.compare(name, packagesBefore, packagesAfter);
 
   /// Whether the executed script was a user-modified variant.
   final bool scriptWasModified;
@@ -126,6 +139,8 @@ class InstallRun {
     RunStatus? status,
     List<InstallStep>? steps,
     String? scriptContentHash,
+    PackageSnapshot? packagesBefore,
+    PackageSnapshot? packagesAfter,
     bool? scriptWasModified,
     DateTime? startedAt,
     DateTime? completedAt,
@@ -145,6 +160,8 @@ class InstallRun {
       steps: steps ?? this.steps,
       scriptContentHash: scriptContentHash ?? this.scriptContentHash,
       target: target,
+      packagesBefore: packagesBefore ?? this.packagesBefore,
+      packagesAfter: packagesAfter ?? this.packagesAfter,
       scriptWasModified: scriptWasModified ?? this.scriptWasModified,
       startedAt: startedAt ?? this.startedAt,
       completedAt: completedAt ?? this.completedAt,
@@ -167,6 +184,8 @@ class InstallRun {
         listEquals(other.steps, steps) &&
         other.scriptContentHash == scriptContentHash &&
         other.target == target &&
+        other.packagesBefore == packagesBefore &&
+        other.packagesAfter == packagesAfter &&
         other.scriptWasModified == scriptWasModified &&
         other.startedAt == startedAt &&
         other.completedAt == completedAt &&
@@ -188,6 +207,8 @@ class InstallRun {
       Object.hashAll(steps),
       scriptContentHash,
       target,
+      packagesBefore,
+      packagesAfter,
       scriptWasModified,
       startedAt,
       completedAt,
