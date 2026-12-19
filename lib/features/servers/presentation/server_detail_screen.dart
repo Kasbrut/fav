@@ -22,12 +22,14 @@ import 'package:fav/features/monitoring/application/monitor_polling_controller.d
 import 'package:fav/features/monitoring/domain/client_live_status.dart';
 import 'package:fav/features/peers/application/peers_controller.dart';
 import 'package:fav/features/peers/presentation/peers_list_section.dart';
+import 'package:fav/features/servers/application/package_check.dart';
 import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/domain/host_key_fingerprint.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/domain/server_metadata.dart';
 import 'package:fav/features/servers/domain/wireguard_installation.dart';
 import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
+import 'package:fav/features/servers/presentation/widgets/package_update_card.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/server_state_indicator.dart';
 import 'package:fav/features/servers/presentation/widgets/server_teardown_modal.dart';
@@ -510,6 +512,10 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
               onAdd: () => _addKey(server),
               onRemove: (line) => _removeKey(server, line),
             ),
+            if (packageScope(server) case final scope?) ...[
+              const SizedBox(height: AppSpacing.lg),
+              PackageUpdateCard(scope: scope),
+            ],
             const SizedBox(height: AppSpacing.xl),
             PrimaryButton(
               label: l10n.actionReprobe,
