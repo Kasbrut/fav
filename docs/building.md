@@ -66,6 +66,15 @@ external Kotlin plugin with `android.builtInKotlin=false` and
 `android.newDsl=false` for compatibility with the current dependency set.
 Keep these settings together when migrating AGP or Kotlin.
 
+### Android development builds
+
+`fvm flutter run` and `fvm flutter build apk --debug` use **FAV Dev**
+(`com.kasbrut.fav.dev`). The orange code icon distinguishes it from FAV.
+Android keeps its private data separate from the release app. Older debug
+builds used the release ID, so their data will not migrate automatically.
+Use synthetic data and a dedicated test server. Connecting to a real server
+can still change it. Profile and release builds retain the production ID.
+
 ### Signing
 
 Follow the [Flutter Android signing guide](https://docs.flutter.dev/deployment/android#sign-the-app)
