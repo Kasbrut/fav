@@ -32,8 +32,9 @@ of silently accepting a potentially different server.
 - Logs, errors and diagnostic exports are scrubbed to avoid passwords, private
   keys, pre-shared keys and server-identifying values.
 - The diagnostic journal uses a separate encrypted Hive box with the local
-  database key. Only typed events, UTC timestamps, severity and optional
-  catalogue codes are eligible. Text logs and SSH output are never copied
+  database key. Only typed events, UTC timestamps, severity, canonical
+  installer steps and optional catalogue codes are eligible.
+  Text logs and SSH output are never copied
   into this box. It is excluded from configuration backups. Entries expire
   after seven days and are pruned on open, periodically and before reads.
   A conservative 10 MiB budget evicts the oldest entries first.

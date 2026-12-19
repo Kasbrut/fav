@@ -98,6 +98,17 @@ void main() {
     expect(await journal.read(), isEmpty);
   });
 
+  test('canonical remote steps survive a round trip', () {
+    final fields = {
+      ...DiagnosticRecord(
+        now,
+        const DiagnosticEvent(DiagnosticKind.remoteStepDone),
+      ).toMap(),
+      'step': 'install_pkgs',
+    };
+    expect(DiagnosticRecord.decode(jsonEncode(fields))!.toMap(), fields);
+  });
+
   test('untrusted rows are rejected rather than echoed to export', () async {
     final box = Hive.box<String>(diagnosticBoxName);
     final valid = DiagnosticRecord(
@@ -106,6 +117,7 @@ void main() {
     ).toMap();
     await box.addAll([
       'broken',
+      jsonEncode({...valid, 'step': 'user@host'}),
       jsonEncode({...valid, 'secret': 'private'}),
       jsonEncode({...valid, 'code': 'private'}),
       jsonEncode({...valid, 'event': 'host'}),
