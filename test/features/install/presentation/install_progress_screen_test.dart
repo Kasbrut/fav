@@ -4,6 +4,7 @@ import 'package:fav/features/install/application/install_controller.dart';
 import 'package:fav/features/install/application/run_polling_controller.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/install/domain/install_step.dart';
+import 'package:fav/features/install/domain/package_snapshot.dart';
 import 'package:fav/features/install/presentation/install_progress_screen.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -158,6 +159,62 @@ void main() {
     });
   }
 
+  for (final failed in [false, true]) {
+    testWidgets('package details after installation (failure: $failed)', (
+      tester,
+    ) async {
+      final l10n = await loadEn();
+      final run = hardeningRun(StepStatus.done).copyWith(
+        status: failed ? RunStatus.failed : RunStatus.success,
+        packagesBefore: PackageSnapshot.parse({
+          for (final name in installerPackages) name: null,
+        }, hardening: false),
+        packagesAfter: failed
+            ? null
+            : PackageSnapshot.parse({
+                for (final name in installerPackages)
+                  name: name == 'wireguard-tools' ? '1.0.20210914-1' : null,
+              }, hardening: false),
+      );
+      if (failed) {
+        await pumpFailure(
+          tester,
+          InstallFailure(
+            error: const AppException(ErrorCode.runStepFailed),
+            run: run,
+          ),
+        );
+      } else {
+        await pumpSuccess(
+          tester,
+          InstallSuccess(
+            run: run,
+            rootSshDisabled: false,
+            hardeningApplied: false,
+            monitoringInstalled: false,
+          ),
+        );
+      }
+      final heading = find.text(l10n.packageVersions);
+      await tester.scrollUntilVisible(heading, 100);
+      expect(find.text('wireguard-tools'), findsNothing);
+      await tester.tap(heading);
+      await tester.pumpAndSettle();
+      expect(find.text('wireguard-tools'), findsOneWidget);
+      expect(find.text('fail2ban'), findsNothing);
+      expect(find.text(l10n.packageObservationTimes), findsOneWidget);
+      expect(
+        find.text(
+          failed
+              ? '${l10n.packageAbsent} → ${l10n.packageUnknown}'
+              : '${l10n.packageAbsent} → 1.0.20210914-1',
+        ),
+        findsWidgets,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   Future<void> expandTechnicalDetails(
     WidgetTester tester,
     AppLocalizations l10n,
@@ -252,6 +309,7 @@ void main() {
       ),
     );
 
+    expect(find.text(l10n.packageVersions), findsNothing);
     await expandTechnicalDetails(tester, l10n);
 
     expect(find.text(l10n.runViewLog), findsOneWidget);
