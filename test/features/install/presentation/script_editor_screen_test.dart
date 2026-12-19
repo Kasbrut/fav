@@ -100,6 +100,37 @@ void main() {
     expect(find.text('Customized'), findsOneWidget);
   });
 
+  testWidgets('replacing the entire selection preserves a shorter script', (
+    tester,
+  ) async {
+    final repo = InMemoryUserScriptRepository();
+    await _pumpEditor(tester, userScripts: repo);
+    await tester.tap(find.text('Customize'));
+    await tester.pumpAndSettle();
+    final field = find.byType(EditableText).first;
+    await tester.showKeyboard(field);
+    final controller = tester.widget<EditableText>(field).controller;
+    const replacement = '# short\n';
+    expect(controller.text.length, greaterThan(replacement.length));
+    controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: controller.text.length,
+    );
+    await tester.pump();
+    await _typeScript(tester, replacement);
+    expect(controller.text, replacement);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect((await repo.getById(kOrchestratorScript))?.content, replacement);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpEditor(tester, userScripts: repo);
+    expect(tester.widget<EditableText>(field).controller.text, replacement);
+    expect(
+      await fakeResolver(repo).bytesFor(kOrchestratorScript),
+      utf8.encode(replacement),
+    );
+  });
+
   testWidgets('Save warns on suspicious patterns and Cancel aborts', (
     tester,
   ) async {
