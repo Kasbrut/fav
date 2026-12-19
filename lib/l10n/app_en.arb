@@ -674,6 +674,13 @@
   "scriptModifiedBanner": "This run uses a customized installation script.",
   "scriptEditorTitle": "Installation script",
   "advancedScriptTileSubtitle": "The exact commands that run on your server.",
+  "scriptInherited": "Inherited from {source}",
+  "@scriptInherited": {
+    "description": "Path of the script supplying this scope until customized.",
+    "placeholders": {
+      "source": { "type": "String" }
+    }
+  },
   "scriptEditorDefault": "Default",
   "scriptEditorModifiedBadge": "Customized",
   "scriptEditorRestore": "Restore default",

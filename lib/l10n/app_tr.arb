@@ -262,6 +262,7 @@
   "scriptModifiedBanner": "Bu çalıştırma özelleştirilmiş bir kurulum betiği kullanıyor.",
   "scriptEditorTitle": "Kurulum betiği",
   "advancedScriptTileSubtitle": "Sunucunuzda çalışan tam komutlar.",
+  "scriptInherited": "Kaynak: {source}",
   "scriptEditorDefault": "Varsayılan",
   "scriptEditorModifiedBadge": "Özelleştirildi",
   "scriptEditorRestore": "Varsayılanı geri yükle",

@@ -262,6 +262,7 @@
   "scriptModifiedBanner": "Этот запуск использует изменённый скрипт установки.",
   "scriptEditorTitle": "Скрипт установки",
   "advancedScriptTileSubtitle": "Точные команды, которые выполняются на вашем сервере.",
+  "scriptInherited": "Унаследовано от {source}",
   "scriptEditorDefault": "По умолчанию",
   "scriptEditorModifiedBadge": "Изменён",
   "scriptEditorRestore": "Восстановить по умолчанию",

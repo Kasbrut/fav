@@ -78,7 +78,12 @@ void main() {
   test('backup preserves existing and orphaned script keys', () async {
     final source = await database('source');
     final scripts = HiveUserScriptRepository(source.scriptsBox);
-    for (final id in ['install_wireguard.sh', 'old/path.sh']) {
+    for (final id in [
+      'install_wireguard.sh',
+      'modules/10_install_pkgs.sh',
+      'scope/debian/13/modules/10_install_pkgs.sh',
+      'old/path.sh',
+    ]) {
       await scripts.save(
         UserScript.fromContent(
           id: id,

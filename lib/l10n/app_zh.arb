@@ -262,6 +262,7 @@
   "scriptModifiedBanner": "本次运行使用了自定义的安装脚本。",
   "scriptEditorTitle": "安装脚本",
   "advancedScriptTileSubtitle": "在你服务器上运行的确切命令。",
+  "scriptInherited": "继承自 {source}",
   "scriptEditorDefault": "默认",
   "scriptEditorModifiedBadge": "已自定义",
   "scriptEditorRestore": "恢复默认",

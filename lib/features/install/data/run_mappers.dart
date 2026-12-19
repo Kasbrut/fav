@@ -13,6 +13,10 @@ Map<String, Object?> runToMap(InstallRun run) {
     'status': run.status.name,
     'steps': run.steps.map(_stepToMap).toList(),
     'scriptContentHash': run.scriptContentHash,
+    if (run.target != null) ...{
+      'targetId': run.target!.id,
+      'targetVersion': run.target!.version,
+    },
     'scriptWasModified': run.scriptWasModified,
     'startedAt': run.startedAt.toIso8601String(),
     'completedAt': run.completedAt?.toIso8601String(),
@@ -39,6 +43,12 @@ InstallRun runFromMap(Map<dynamic, dynamic> map) {
         .map((step) => _stepFromMap(step as Map<dynamic, dynamic>))
         .toList(),
     scriptContentHash: map['scriptContentHash'] as String?,
+    target: map.containsKey('targetId') || map.containsKey('targetVersion')
+        ? (
+            id: map['targetId'] as String,
+            version: map['targetVersion'] as String,
+          )
+        : null,
     scriptWasModified: map['scriptWasModified'] as bool,
     startedAt: DateTime.parse(map['startedAt'] as String),
     completedAt: _parseNullableDate(map['completedAt']),

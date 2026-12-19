@@ -262,6 +262,7 @@
   "scriptModifiedBanner": "Esta execução usa um script de instalação personalizado.",
   "scriptEditorTitle": "Script de instalação",
   "advancedScriptTileSubtitle": "Os comandos exatos que rodam no seu servidor.",
+  "scriptInherited": "Herdado de {source}",
   "scriptEditorDefault": "Padrão",
   "scriptEditorModifiedBadge": "Personalizado",
   "scriptEditorRestore": "Restaurar padrão",

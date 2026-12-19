@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fav/core/crypto/sha256_hasher.dart';
 import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/effective_script_resolver.dart';
@@ -169,6 +170,57 @@ void main() {
     );
     expect(find.text('peers/peer_add.sh'), findsOneWidget);
     expect(find.text('Peers'), findsOneWidget);
+  });
+
+  testWidgets('a release inherits, overrides and restores its parent', (
+    tester,
+  ) async {
+    const path = 'debian/13/$kPackageModule';
+    const parent = 'debian/$kPackageModule';
+    final repo = InMemoryUserScriptRepository([
+      UserScript.fromContent(
+        id: 'scope/$parent',
+        content: '# inherited\n',
+        originalHash: sha256Hex(utf8.encode('# $kPackageModule\n')),
+        createdAt: DateTime.utc(2026),
+      ),
+    ]);
+    await _pumpEditor(tester, userScripts: repo);
+    await tester.tap(find.byIcon(Icons.unfold_more));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(path),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text(path));
+    await tester.pumpAndSettle();
+    String displayed() => tester
+        .widget<EditableText>(find.byType(EditableText).first)
+        .controller
+        .text;
+    expect(find.text('Inherited from $parent'), findsOneWidget);
+    expect(displayed(), '# inherited\n');
+    await tester.tap(find.text('Customize'));
+    await tester.pumpAndSettle();
+    await _typeScript(tester, '# Debian 13 only\n');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final resolver = fakeResolver(repo);
+    expect(utf8.decode(await resolver.bytesFor(path)), displayed());
+    expect(displayed(), '# Debian 13 only\n');
+    expect(
+      utf8.decode(await resolver.bytesFor('debian/12/$kPackageModule')),
+      '# inherited\n',
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore default'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore default').last);
+    await tester.pumpAndSettle();
+    expect(displayed(), '# inherited\n');
+    expect(await repo.getById('scope/$path'), isNull);
   });
 
   testWidgets('Restore all originals clears every override', (tester) async {

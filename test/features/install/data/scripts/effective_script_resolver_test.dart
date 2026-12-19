@@ -14,7 +14,9 @@ void main() {
   UserScript override(String id, String content) => UserScript.fromContent(
     id: id,
     content: content,
-    originalHash: sha256Hex(utf8.encode('# $id\n')),
+    originalHash: sha256Hex(
+      utf8.encode('# ${id.startsWith('scope/') ? kPackageModule : id}\n'),
+    ),
     createdAt: DateTime(2026),
   );
 
@@ -202,7 +204,8 @@ void main() {
             ? '# ${entry.id}\n'
             : '# custom ${entry.id}',
       );
-      if (!isPeerScriptPath(entry.path)) {
+      if (!isPeerScriptPath(entry.path) &&
+          !scopeParents.containsKey(entry.path)) {
         expect(
           bundle.assets.singleWhere((a) => a.relativePath == entry.path).bytes,
           bytes,

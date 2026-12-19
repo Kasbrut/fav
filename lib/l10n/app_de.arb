@@ -262,6 +262,7 @@
   "scriptModifiedBanner": "Dieser Lauf verwendet ein angepasstes Installationsskript.",
   "scriptEditorTitle": "Installationsskript",
   "advancedScriptTileSubtitle": "Die genauen Befehle, die auf deinem Server ausgeführt werden.",
+  "scriptInherited": "Übernommen von {source}",
   "scriptEditorDefault": "Standard",
   "scriptEditorModifiedBadge": "Angepasst",
   "scriptEditorRestore": "Standard wiederherstellen",
