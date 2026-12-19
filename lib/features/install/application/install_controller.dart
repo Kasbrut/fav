@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fav/core/crypto/ed25519_keypair.dart';
+import 'package:fav/core/diagnostics/diagnostic_event.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/core/utils/ipv6.dart';
@@ -202,34 +203,50 @@ class InstallController extends Notifier<InstallFlowState> {
 
   @override
   InstallFlowState build() {
-    // Debug visibility over the whole flow: every transition is logged with
-    // the fields that matter for diagnosis (run id, failed step, error code).
-    // AppException.detail is already sanitized at the throw sites (§10.1) and
-    // the redacting printer is a second net.
-    listenSelf(
-      (previous, next) =>
-          ref.read(loggerProvider).i('Install state: ${_describe(next)}'),
-    );
+    listenSelf((previous, next) => _recordTransition(next));
     return const InstallIdle();
   }
 
-  static String _describe(InstallFlowState state) => switch (state) {
-    InstallRunning(:final run) => 'InstallRunning(run=${run.runId})',
-    InstallFailure(:final error) =>
-      'InstallFailure(${error.code.name}${_sanitizedDetail(error.detail)})',
-    _ => state.runtimeType.toString(),
-  };
-
-  /// Makes a failure detail safe to log: `detail` can carry remote-controlled
-  /// text (the state file's `error` field), so collapse whitespace to keep it
-  /// on one non-forgeable line, redact secret-looking values and cap the
-  /// length. Sanitizing here makes the log safe by construction instead of by
-  /// convention at the throw sites.
-  static String _sanitizedDetail(String? detail) {
-    if (detail == null) return '';
-    var line = redactSecrets(detail.replaceAll(RegExp(r'\s+'), ' '));
-    if (line.length > 120) line = '${line.substring(0, 120)}…';
-    return ': $line';
+  void _recordTransition(InstallFlowState next) {
+    final event = switch (next) {
+      InstallIdle() => const DiagnosticEvent(DiagnosticKind.installIdle),
+      InstallPreparing() => const DiagnosticEvent(
+        DiagnosticKind.installPreparing,
+      ),
+      InstallNeedsConfirmation() => const DiagnosticEvent(
+        DiagnosticKind.installConfirmation,
+      ),
+      InstallRunning() => const DiagnosticEvent(DiagnosticKind.installRunning),
+      InstallAntiLockout() => const DiagnosticEvent(
+        DiagnosticKind.installAntiLockout,
+      ),
+      InstallHardening() => const DiagnosticEvent(
+        DiagnosticKind.installHardening,
+      ),
+      InstallSuccess() => const DiagnosticEvent(
+        DiagnosticKind.installSucceeded,
+      ),
+      InstallFailure(:final error) when identical(error, _cancelledError) =>
+        const DiagnosticEvent(DiagnosticKind.installCancelled),
+      InstallFailure(:final error) => DiagnosticEvent(
+        DiagnosticKind.installFailed,
+        code: error.code,
+      ),
+    };
+    final logger = ref.read(loggerProvider);
+    event.record(logger);
+    if (next is InstallSuccess) {
+      for (final warning in [
+        next.lockoutWarning,
+        next.hardeningWarning,
+        next.monitoringWarning,
+      ].nonNulls) {
+        DiagnosticEvent(
+          DiagnosticKind.installWarning,
+          code: warning.code,
+        ).record(logger);
+      }
+    }
   }
 
   /// Whether a new flow may begin: only from idle or a terminal state.
@@ -402,6 +419,9 @@ class InstallController extends Notifier<InstallFlowState> {
       state = const InstallFailure(error: _cancelledError);
       return;
     }
+    const DiagnosticEvent(
+      DiagnosticKind.installScriptsSelected,
+    ).record(ref.read(loggerProvider));
     final run = _buildInitialRun(
       server,
       paths,
@@ -458,6 +478,9 @@ class InstallController extends Notifier<InstallFlowState> {
     if (expected != null && expected != live) {
       throw const AppException(ErrorCode.sysTargetUnverified);
     }
+    const DiagnosticEvent(
+      DiagnosticKind.installTargetVerified,
+    ).record(ref.read(loggerProvider));
     return live;
   }
 
@@ -483,6 +506,9 @@ class InstallController extends Notifier<InstallFlowState> {
       await client.close();
       return;
     }
+    const DiagnosticEvent(
+      DiagnosticKind.installResuming,
+    ).record(ref.read(loggerProvider));
     _server = server;
     // Restore the options the run was actually launched with (audit M3);
     // legacy records without them fall back to the defaults, with the
@@ -699,6 +725,11 @@ class InstallController extends Notifier<InstallFlowState> {
       await client.close();
       state = const InstallFailure(error: _cancelledError);
       return;
+    }
+    if (before == null) {
+      const DiagnosticEvent(
+        DiagnosticKind.packageBaselineMissing,
+      ).record(ref.read(loggerProvider));
     }
     final run = planned.copyWith(packagesBefore: before);
     // Persist the generated v2 identity and ULA before the first upload. A
