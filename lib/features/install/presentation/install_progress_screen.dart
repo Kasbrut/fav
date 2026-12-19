@@ -20,7 +20,6 @@ import 'package:fav/features/install/domain/install_step.dart';
 import 'package:fav/features/install/presentation/install_step_labels.dart';
 import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/domain/server.dart';
-import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,11 +45,8 @@ class InstallProgressScreen extends ConsumerWidget {
         // state, rather than on every rebuild of the failure view. Every path
         // to this screen (fresh install, recovered run) reaches failure while
         // the screen is mounted, so the transition is always observed here.
-        ref.read(recentErrorsProvider.notifier).record(next.error.code);
         unawaited(
-          ref
-              .read(preferencesControllerProvider.notifier)
-              .recordError(next.error.code.id, DateTime.now()),
+          ref.read(recentErrorsProvider.notifier).record(next.error.code),
         );
       }
     });

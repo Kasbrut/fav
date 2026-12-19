@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/utils/password_strength.dart';
@@ -12,7 +11,6 @@ import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/core/widgets/secondary_button.dart';
 import 'package:fav/core/widgets/section_header.dart';
-import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
 import 'package:fav/features/install/application/install_controller.dart';
 import 'package:fav/features/install/application/install_form_controller.dart';
@@ -22,7 +20,6 @@ import 'package:fav/features/servers/application/add_server_controller.dart';
 import 'package:fav/features/servers/domain/host_key_fingerprint.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
-import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -159,7 +156,6 @@ class _AddServerScreenState extends ConsumerState<AddServerScreen> {
   }
 
   void _onStateChanged(AddServerState? previous, AddServerState next) {
-    final l10n = AppLocalizations.of(context)!;
     switch (next) {
       case AddServerHostKeyPending(
         :final fingerprint,
@@ -171,18 +167,7 @@ class _AddServerScreenState extends ConsumerState<AddServerScreen> {
       case AddServerSuccess(:final server):
         _startInstall(server);
       case AddServerFailure(:final code):
-        ref.read(recentErrorsProvider.notifier).record(code);
-        unawaited(
-          ref
-              .read(preferencesControllerProvider.notifier)
-              .recordError(code.id, DateTime.now()),
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizedErrorMessage(l10n, code)),
-            action: errorHelpSnackBarAction(context, ref, code),
-          ),
-        );
+        showErrorSnackBar(context, ref, code);
       case AddServerEditing():
       case AddServerConnecting():
       case AddServerProbing():
