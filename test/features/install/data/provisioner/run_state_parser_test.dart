@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
+import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/install/domain/install_step.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,13 +27,25 @@ void main() {
   }
 
   test('Dart timeline, shell state and numbered modules stay in sync', () {
+    // The orchestrator sees the staged layout. Check that every source
+    // module maps to exactly one deployed name, even after asset moves.
+    final numbered = RegExp(r'^\d\d_.*\.sh$');
     final files =
-        Directory('lib/assets/scripts/modules')
-            .listSync()
-            .map((file) => file.uri.pathSegments.last)
-            .where((name) => RegExp(r'^\d\d_.*\.sh$').hasMatch(name))
+        kScriptManifest
+            .where((path) => path.startsWith('modules/'))
+            .map((path) => path.substring('modules/'.length))
+            .where(numbered.hasMatch)
             .toList()
           ..sort();
+    final sources = [
+      for (final folder in ['modules', 'common/modules'])
+        if (Directory('lib/assets/scripts/$folder').existsSync())
+          ...Directory('lib/assets/scripts/$folder')
+              .listSync()
+              .map((file) => file.uri.pathSegments.last)
+              .where(numbered.hasMatch),
+    ];
+    expect(sources, unorderedEquals(files));
     final expected = files.map((name) => name.substring(3, name.length - 3));
     final shell = File('lib/assets/scripts/lib/common.sh').readAsStringSync();
     final keys = shell
