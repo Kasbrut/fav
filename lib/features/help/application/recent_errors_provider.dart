@@ -1,3 +1,4 @@
+import 'package:fav/core/diagnostics/diagnostic_event.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
@@ -17,6 +18,14 @@ class RecentErrorsNotifier extends Notifier<List<String>> {
   /// Updates the session immediately and stores only the code and timestamp.
   /// Each history deduplicates independently so a failed write can be retried.
   Future<void> record(ErrorCode code) async {
+    try {
+      DiagnosticEvent(
+        DiagnosticKind.errorReported,
+        code: code,
+      ).record(ref.read(loggerProvider));
+    } on Object {
+      // Keep session reporting functional even if a logger fails.
+    }
     final id = code.id;
     if (state.isEmpty || state.first != id) {
       state = [id, ...state.take(maxEntries - 1)];

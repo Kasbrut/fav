@@ -1,9 +1,12 @@
 import 'package:fav/core/errors/app_exception.dart';
+import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/domain/user_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:logger/logger.dart';
 
 import '../../support/fake_preferences_repository.dart';
 
@@ -28,6 +31,36 @@ void main() {
     addTearDown(container.dispose);
     return container;
   }
+
+  test(
+    'reported errors emit a stable diagnostic code for each occurrence',
+    () async {
+      final buffer = AppLogBuffer(capacity: 3);
+      final logger = Logger(
+        output: buffer,
+        printer: SimplePrinter(colors: false),
+      );
+      addTearDown(logger.close);
+      final container = ProviderContainer(
+        overrides: [
+          preferencesRepositoryProvider.overrideWithValue(
+            FakePreferencesRepository(),
+          ),
+          loggerProvider.overrideWithValue(logger),
+        ],
+      );
+      addTearDown(container.dispose);
+      final reporter = container.read(recentErrorsProvider.notifier);
+      await reporter.record(ErrorCode.authNoSudo);
+      await reporter.record(ErrorCode.authNoSudo);
+      expect(buffer.lines, hasLength(2));
+      expect(
+        buffer.lines,
+        everyElement(endsWith('errorReported ${ErrorCode.authNoSudo.id}')),
+      );
+      expect(container.read(recentErrorsProvider), hasLength(1));
+    },
+  );
 
   test('each session starts empty even with previous history', () async {
     final repo = FakePreferencesRepository();
