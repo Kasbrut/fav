@@ -717,6 +717,7 @@
   "scriptModifiedOnly": "Customized only",
   "scriptGroupRecovery": "Recovery",
   "scriptRollbackScope": "Changes apply only to rollback after a failed installation. Manual removal uses the original.",
+  "scriptPeerScope": "Changes affect legacy servers only. V2 servers use the built-in peer manager.",
   "scriptReopenScope": "SSH recovery always uses the original. Changes saved here are inactive.",
   "scriptEditorChooseFile": "Choose a script",
   "@scriptEditorChooseFile": {
@@ -1011,7 +1012,7 @@
   "@settingsDiagnosticCopiedSnackbar": { "description": "SnackBar confirming the copy." },
   "settingsWipeButton": "Erase all local data",
   "@settingsWipeButton": { "description": "Danger zone primary button." },
-  "settingsScriptsBody": "View and edit the scripts that run on your servers. Editing them changes what every install and operation executes.",
+  "settingsScriptsBody": "View and edit scripts. Check which operations use each script before saving.",
   "@settingsScriptsBody": {
     "description": "Danger zone explanation above the script-editor button."
   },

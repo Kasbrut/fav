@@ -169,6 +169,11 @@ void main() {
     );
     expect(find.text('peers/peer_add.sh'), findsOneWidget);
     expect(find.text('Peers'), findsOneWidget);
+    await tester.ensureVisible(find.text('peers/peer_add.sh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('peers/peer_add.sh'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('legacy servers only'), findsOneWidget);
   });
 
   testWidgets('filter keeps modified recovery files and explains their scope', (
