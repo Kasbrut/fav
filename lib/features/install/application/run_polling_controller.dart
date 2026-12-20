@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fav/core/diagnostics/diagnostic_event.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/install/application/install_ssh.dart';
@@ -217,6 +218,11 @@ class RunPollingController extends Notifier<RunPollingState> {
           hardening: options.enableHardening,
         );
         if (_stopped) return;
+        if (after == null) {
+          const DiagnosticEvent(
+            DiagnosticKind.packageResultMissing,
+          ).record(_logger);
+        }
         _run = _run.copyWith(packagesAfter: after);
       }
       await _applyOutput(output);

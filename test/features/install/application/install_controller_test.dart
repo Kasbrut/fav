@@ -236,17 +236,17 @@ void main() {
 
     expect(
       output.lines,
-      contains(matches(RegExp('Install.*InstallPreparing'))),
+      contains(contains('installPreparing')),
       reason: 'intermediate transitions must be logged',
     );
     expect(
       output.lines,
-      contains(matches(RegExp('Install.*InstallFailure.*connHostUnreachable'))),
+      contains(contains('installFailed ERR-CONN-01')),
       reason: 'the failure transition must carry the error code',
     );
   });
 
-  test('sanitizes the failure detail before logging it', () async {
+  test('omits remote details from failure events', () async {
     final output = CapturingLogOutput();
     final container = makeContainer(
       client: RecordingSshClient(
@@ -259,15 +259,15 @@ void main() {
     );
     await startInstall(container);
 
-    final line = output.lines.firstWhere((l) => l.contains('InstallFailure'));
-    expect(line, contains('boom'), reason: 'the detail must still be logged');
+    final line = output.lines.firstWhere((l) => l.contains('installFailed'));
+    expect(line, isNot(contains('boom')));
     expect(line, isNot(contains('\n')), reason: 'newlines must be collapsed');
     expect(
       line,
       isNot(contains('hunter2')),
       reason: 'secret-looking values must be redacted',
     );
-    expect(line, contains('connHostUnreachable'));
+    expect(line, contains(ErrorCode.connHostUnreachable.id));
   });
 
   test('cleanupRun reports success only via the stdout marker', () async {
@@ -1370,6 +1370,7 @@ AllowedIPs = 0.0.0.0/0, ::/0
 
   test('cancel during inventory stops before staging', () async {
     late ProviderContainer container;
+    final output = CapturingLogOutput();
     final runs = InMemoryRunRepository();
     final client = RecordingSshClient(
       onRun: (cmd) {
@@ -1379,7 +1380,11 @@ AllowedIPs = 0.0.0.0/0, ::/0
         return failedInstallServer(cmd);
       },
     );
-    container = makeContainer(client: client, runRepository: runs);
+    container = makeContainer(
+      client: client,
+      runRepository: runs,
+      logger: capturingLogger(output),
+    );
     await startInstall(container);
     final state = container.read(installControllerProvider) as InstallFailure;
     expect(state.error.detail, contains('cancelled'));
@@ -1387,6 +1392,10 @@ AllowedIPs = 0.0.0.0/0, ::/0
     expect(client.uploads, isEmpty);
     expect(runs.runs, isEmpty);
     expect(client.closeCount, 1);
+    expect(output.lines, contains(contains('installTargetVerified')));
+    expect(output.lines, contains(contains('installScriptsSelected')));
+    expect(output.lines, contains(contains('installCancelled')));
+    expect(output.lines.join(), isNot(contains('installFailed')));
   });
 
   test('cancel during the probe aborts before the launch (M4)', () async {
