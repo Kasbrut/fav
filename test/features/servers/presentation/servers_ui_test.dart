@@ -11,6 +11,7 @@ import 'package:fav/features/install/data/ssh/host_key_store.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/features/servers/data/server_probe.dart';
+import 'package:fav/features/servers/presentation/widgets/server_card.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/fake_preferences_repository.dart';
 import '../../../support/in_memory_secure_store.dart';
 import '../../../support/server_fakes.dart';
+import '../../../support/widget_harness.dart';
 
 /// A minimal interrupted run targeting [serverId], for banner tests.
 InstallRun _runFor(String serverId) => InstallRun(
@@ -91,6 +93,61 @@ void main() {
     await repository.save(testServer(label: 'vps-amsterdam'));
     await pumpApp(tester, repository);
     expect(find.text('vps-amsterdam'), findsOneWidget);
+  });
+
+  testWidgets('long identities wrap and history is distinct from removal', (
+    tester,
+  ) async {
+    final t = await loadEn();
+    final server = hardenedServerWithAppKey().copyWith(
+      label: 'Frankfurt – branch office and remote access',
+      host: '2001:db8:1234:5678:1234:5678:abcd:abcd',
+      metadata: testMetadata(),
+      lastSeenAt: DateTime.now(),
+    );
+    var history = 0;
+    await pumpThemed(
+      tester,
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+        child: SingleChildScrollView(
+          child: ServerCard(
+            server: server,
+            onTap: () => fail('Unexpected detail navigation'),
+            onRemove: () => fail('Unexpected removal'),
+            onHistory: () => history++,
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('wgadmin@[${server.host}]:22'), findsOneWidget);
+    expect(find.textContaining(t.metaLastSeen), findsOneWidget);
+    expect(find.text('Debian 12'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text(t.actionRemoveServer), findsOneWidget);
+    await tester.tap(find.text(t.historyOpenTooltip));
+    await tester.pumpAndSettle();
+    expect(history, 1);
+  });
+
+  testWidgets('the probe timestamp remains visible with system data folded', (
+    tester,
+  ) async {
+    final t = await loadEn();
+    final repository = FakeServerRepository();
+    final data = testMetadata();
+    await repository.save(testServer().copyWith(metadata: data));
+    await pumpApp(tester, repository);
+    await tester.tap(find.text('vps-test'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2026'), findsOneWidget);
+    expect(find.text(data.kernelVersion), findsNothing);
+    await tester.tap(find.text(t.detailSectionSystem.toUpperCase()));
+    await tester.pumpAndSettle();
+    expect(find.text(data.kernelVersion), findsOneWidget);
+    expect(find.text(data.prettyName), findsOneWidget);
   });
 
   testWidgets('the card overflow menu opens the teardown modal', (

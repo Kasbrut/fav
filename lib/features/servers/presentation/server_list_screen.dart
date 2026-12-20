@@ -418,6 +418,9 @@ class _ServerList extends ConsumerWidget {
                 server: server,
                 onTap: () => context.push(serverDetailPath(server.id)),
                 onRemove: () => showTeardownModal(context, server),
+                onHistory: server.installation == null
+                    ? null
+                    : () => context.push(serverHistoryPath(server.id)),
                 onInstall: server.installation == null
                     ? () => context.push(installServerPath(server.id))
                     : null,

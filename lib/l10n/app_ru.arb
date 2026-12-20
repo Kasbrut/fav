@@ -107,6 +107,7 @@
   "metaPublicIp": "Публичный IP",
   "metaInterfaces": "Сетевые интерфейсы",
   "metaHostname": "Имя хоста",
+  "serverInfoChecked": "Проверено · {date}",
   "metaLastSeen": "Последняя активность",
   "metaAddedOn": "Добавлен",
   "detailNotProbed": "Сведения о системе пока недоступны.",

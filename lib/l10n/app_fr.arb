@@ -107,6 +107,7 @@
   "metaPublicIp": "IP publique",
   "metaInterfaces": "Interfaces réseau",
   "metaHostname": "Nom d'hôte",
+  "serverInfoChecked": "Vérifié · {date}",
   "metaLastSeen": "Vu pour la dernière fois",
   "metaAddedOn": "Ajouté le",
   "detailNotProbed": "Les informations système ne sont pas encore disponibles.",

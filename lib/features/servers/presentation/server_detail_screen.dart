@@ -29,7 +29,7 @@ import 'package:fav/features/servers/presentation/widgets/apt_maintenance_dialog
 import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/package_update_card.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
-import 'package:fav/features/servers/presentation/widgets/server_state_indicator.dart';
+import 'package:fav/features/servers/presentation/widgets/server_identity.dart';
 import 'package:fav/features/servers/presentation/widgets/server_teardown_modal.dart';
 import 'package:fav/features/servers/presentation/widgets/ssh_key_editor.dart';
 import 'package:fav/features/shell/application/pending_shell_password.dart';
@@ -414,7 +414,8 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
             AppSpacing.xxl,
           ),
           children: [
-            _DetailHeader(server: server),
+            ServerIdentity(server: server, detailed: true),
+            if (server.installation != null) _LivePeerCount(server: server),
             if (server.installation?.portReachability ==
                 WireguardPortReachability.blocked) ...[
               const SizedBox(height: AppSpacing.lg),
@@ -426,6 +427,13 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
+            PrimaryButton(
+              label: l10n.actionReprobe,
+              icon: Icons.refresh,
+              isLoading: _busy,
+              onPressed: () => _reprobe(server),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             _SystemSection(metadata: server.metadata),
             const SizedBox(height: AppSpacing.lg),
             _WireguardSection(
@@ -487,16 +495,14 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
               ),
             ],
             const SizedBox(height: AppSpacing.xl),
-            PrimaryButton(
-              label: l10n.actionReprobe,
-              icon: Icons.refresh,
-              isLoading: _busy,
-              onPressed: () => _reprobe(server),
-            ),
+            const Divider(),
             const SizedBox(height: AppSpacing.sm),
-            SecondaryButton(
-              label: l10n.actionRemoveServer,
-              icon: Icons.delete_outline,
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              icon: const Icon(Icons.delete_outline),
+              label: Text(l10n.actionRemoveServer),
               onPressed: _busy ? null : () => _remove(server),
             ),
           ],
@@ -551,96 +557,32 @@ class _WireguardPortBanner extends StatelessWidget {
   }
 }
 
-/// The server name, connection string and status badges shown at the top.
-///
-/// The installed badge is dynamic when a monitoring snapshot is available:
-/// it shows the number of currently-online clients instead of the static
-/// "WireGuard active" label, so the badge actually carries information.
-/// Falls back to "WireGuard installed" when the agent is not present.
-class _DetailHeader extends ConsumerWidget {
-  const _DetailHeader({required this.server});
+/// Only display a count when the agent has provided current evidence.
+class _LivePeerCount extends ConsumerWidget {
+  const _LivePeerCount({required this.server});
 
   final Server server;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final hardened = server.installation?.hardeningApplied ?? false;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(server.label, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            ServerStateIndicator(server: server),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              // Selectable so the user can copy the SSH connection string,
-              // like the fingerprint below.
-              child: MonospaceText(
-                '${server.username}@${server.host}:${server.sshPort}',
-                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            _InstallStatusBadge(server: server),
-            if (hardened)
-              StatusBadge(
-                label: l10n.statusHardened,
-                variant: StatusBadgeVariant.info,
-                icon: Icons.shield_outlined,
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// The first badge in the detail header.
-///
-/// When the server is not yet installed it is a static "Not installed"
-/// pill. Once installed it consumes the monitoring polling state and shows
-/// the live count of connected clients ("2 clients connected") instead of
-/// the previous, always-the-same "WireGuard active" label. If the
-/// monitoring agent is missing (or polling has not produced a snapshot
-/// yet) it falls back to the factual "WireGuard installed".
-class _InstallStatusBadge extends ConsumerWidget {
-  const _InstallStatusBadge({required this.server});
-
-  final Server server;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    if (server.installation == null) {
-      return StatusBadge(label: l10n.statusNotInstalled);
-    }
     final polling = ref.watch(monitorPollingControllerProvider(server.id));
     if (polling.unavailableReason(DateTime.now()) != null) {
-      return StatusBadge(
-        label: l10n.statusWireguardInstalled,
-        variant: StatusBadgeVariant.success,
-        icon: Icons.check,
-      );
+      return const SizedBox.shrink();
     }
-    final onlineCount = polling.snapshot!.peers
-        .where((peer) => peer.online)
-        .length;
-    return StatusBadge(
-      label: l10n.statusPeersConnected(onlineCount),
-      variant: onlineCount > 0
-          ? StatusBadgeVariant.success
-          : StatusBadgeVariant.neutral,
-      icon: onlineCount > 0 ? Icons.cloud_done : Icons.cloud_off,
+    final online = polling.snapshot!.peers.where((peer) => peer.online).length;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: StatusBadge(
+          label: l10n.statusPeersConnected(online),
+          variant: online > 0
+              ? StatusBadgeVariant.success
+              : StatusBadgeVariant.neutral,
+          icon: Icons.people_outline,
+        ),
+      ),
     );
   }
 }
@@ -654,26 +596,37 @@ class _SystemSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final data = metadata;
-    return _Section(
-      title: l10n.detailSectionSystem,
-      children: data == null
-          ? [Text(l10n.detailNotProbed)]
-          : [
-              DetailRow(label: l10n.metaOs, value: data.prettyName),
-              DetailRow(label: l10n.metaKernel, value: data.kernelVersion),
-              DetailRow(label: l10n.metaArchitecture, value: data.architecture),
-              DetailRow(label: l10n.metaHostname, value: data.hostname),
-              DetailRow(
-                label: l10n.metaMemory,
-                value: '${data.totalMemoryMb} MB',
-              ),
-              DetailRow(label: l10n.metaCpu, value: '${data.cpuCount}'),
-              DetailRow(label: l10n.metaPublicIp, value: data.publicIp),
-              DetailRow(
-                label: l10n.metaInterfaces,
-                value: data.networkInterfaces.join(', '),
-              ),
-            ],
+    if (data == null) {
+      return _Section(
+        title: l10n.detailSectionSystem,
+        children: [Text(l10n.detailNotProbed)],
+      );
+    }
+    final date = DateFormat.yMMMd(
+      l10n.localeName,
+    ).add_Hm().format(data.probedAt.toLocal());
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        childrenPadding: const EdgeInsets.all(AppSpacing.md),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        title: SectionHeader(label: l10n.detailSectionSystem),
+        subtitle: Text(l10n.serverInfoChecked(date)),
+        children: [
+          DetailRow(label: l10n.metaOs, value: data.prettyName),
+          DetailRow(label: l10n.metaKernel, value: data.kernelVersion),
+          DetailRow(label: l10n.metaArchitecture, value: data.architecture),
+          DetailRow(label: l10n.metaHostname, value: data.hostname),
+          DetailRow(label: l10n.metaMemory, value: '${data.totalMemoryMb} MB'),
+          DetailRow(label: l10n.metaCpu, value: '${data.cpuCount}'),
+          DetailRow(label: l10n.metaPublicIp, value: data.publicIp),
+          DetailRow(
+            label: l10n.metaInterfaces,
+            value: data.networkInterfaces.join(', '),
+          ),
+        ],
+      ),
     );
   }
 }
