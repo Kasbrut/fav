@@ -95,7 +95,7 @@
   "hostKeyReplaceSuccess": "Der neue Serverfingerabdruck wurde geprüft und gespeichert.",
   "passwordPromptTitle": "Server-Passwort",
   "passwordPromptBody": "Gib das Passwort ein, mit dem du dich bei {target} anmeldest.",
-  "passwordPromptHint": "Wird nur für diese Verbindung verwendet. Es wird nie auf deinem Gerät gespeichert.",
+  "passwordPromptHint": "Wird nur für diesen Vorgang verwendet. Es wird nie auf deinem Gerät gespeichert.",
   "detailSectionSystem": "System",
   "detailSectionConnection": "Verbindung",
   "detailSectionWireguard": "WireGuard",

@@ -95,7 +95,7 @@
   "hostKeyReplaceSuccess": "La nueva huella del servidor se verificó y guardó.",
   "passwordPromptTitle": "Contraseña del servidor",
   "passwordPromptBody": "Introduce la contraseña que usas para iniciar sesión en {target}.",
-  "passwordPromptHint": "Se usa solo para esta conexión. Nunca se guarda en tu dispositivo.",
+  "passwordPromptHint": "Se usa solo para esta operación. Nunca se guarda en tu dispositivo.",
   "detailSectionSystem": "Sistema",
   "detailSectionConnection": "Conexión",
   "detailSectionWireguard": "WireGuard",

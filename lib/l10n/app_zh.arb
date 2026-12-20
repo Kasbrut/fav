@@ -95,7 +95,7 @@
   "hostKeyReplaceSuccess": "新的服务器指纹已验证并保存。",
   "passwordPromptTitle": "服务器密码",
   "passwordPromptBody": "请输入你登录 {target} 所用的密码。",
-  "passwordPromptHint": "仅用于本次连接，绝不会保存在你的设备上。",
+  "passwordPromptHint": "仅用于本次操作，绝不会保存在你的设备上。",
   "detailSectionSystem": "系统",
   "detailSectionConnection": "连接",
   "detailSectionWireguard": "WireGuard",

@@ -95,7 +95,7 @@
   "hostKeyReplaceSuccess": "La nuova fingerprint del server è stata verificata e salvata.",
   "passwordPromptTitle": "Password del server",
   "passwordPromptBody": "Inserisci la password che usi per accedere a {target}.",
-  "passwordPromptHint": "Usata solo per questa connessione. Non viene mai salvata sul dispositivo.",
+  "passwordPromptHint": "Usata solo per questa operazione. Non viene mai salvata sul dispositivo.",
   "detailSectionSystem": "Sistema",
   "detailSectionConnection": "Connessione",
   "detailSectionWireguard": "WireGuard",

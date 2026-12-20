@@ -95,7 +95,7 @@
   "hostKeyReplaceSuccess": "A nova impressão digital do servidor foi verificada e guardada.",
   "passwordPromptTitle": "Senha do servidor",
   "passwordPromptBody": "Insira a senha que você usa para entrar em {target}.",
-  "passwordPromptHint": "Usada apenas para esta conexão. Nunca é salva no seu dispositivo.",
+  "passwordPromptHint": "Usada apenas para esta operação. Nunca é salva no seu dispositivo.",
   "detailSectionSystem": "Sistema",
   "detailSectionConnection": "Conexão",
   "detailSectionWireguard": "WireGuard",

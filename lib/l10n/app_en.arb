@@ -202,7 +202,7 @@
   "hostKeyReplaceSuccess": "The new server fingerprint was verified and saved.",
   "passwordPromptTitle": "Server password",
   "passwordPromptBody": "Enter the password you use to log in to {target}.",
-  "passwordPromptHint": "Used only for this connection. It's never saved on your device.",
+  "passwordPromptHint": "Used only for this operation. It's never saved on your device.",
   "@passwordPromptHint": {
     "description": "Reassurance shown below the password field that the password is not stored."
   },

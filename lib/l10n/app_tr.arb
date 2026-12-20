@@ -95,7 +95,7 @@
   "hostKeyReplaceSuccess": "Yeni sunucu parmak izi doğrulandı ve kaydedildi.",
   "passwordPromptTitle": "Sunucu parolası",
   "passwordPromptBody": "{target} sunucusunda oturum açmak için kullandığınız parolayı girin.",
-  "passwordPromptHint": "Yalnızca bu bağlantı için kullanılır. Cihazınıza asla kaydedilmez.",
+  "passwordPromptHint": "Yalnızca bu işlem için kullanılır. Cihazınıza asla kaydedilmez.",
   "detailSectionSystem": "Sistem",
   "detailSectionConnection": "Bağlantı",
   "detailSectionWireguard": "WireGuard",

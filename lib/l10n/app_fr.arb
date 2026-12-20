@@ -95,7 +95,7 @@
   "hostKeyReplaceSuccess": "La nouvelle empreinte du serveur a été vérifiée et enregistrée.",
   "passwordPromptTitle": "Mot de passe du serveur",
   "passwordPromptBody": "Saisissez le mot de passe que vous utilisez pour vous connecter à {target}.",
-  "passwordPromptHint": "Utilisé uniquement pour cette connexion. Il n'est jamais enregistré sur votre appareil.",
+  "passwordPromptHint": "Utilisé uniquement pour cette opération. Il n'est jamais enregistré sur votre appareil.",
   "detailSectionSystem": "Système",
   "detailSectionConnection": "Connexion",
   "detailSectionWireguard": "WireGuard",

@@ -1,9 +1,11 @@
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
+import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/servers/application/apt_transaction.dart';
 import 'package:fav/features/servers/application/package_check.dart';
 import 'package:fav/features/servers/domain/server.dart';
+import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/package_update_card.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -72,7 +74,7 @@ class _AptMaintenanceDialogState extends ConsumerState<AptMaintenanceDialog> {
       ),
     );
     final scope = packageScope(widget.server);
-    if (scope != null && (approved != null || _last)) {
+    if (scope != null) {
       ref.invalidate(packageCheckProvider(scope));
     }
     AptResult next;
@@ -82,6 +84,22 @@ class _AptMaintenanceDialogState extends ConsumerState<AptMaintenanceDialog> {
           : approved == null
           ? await tx.prepare(_password)
           : await tx.apply(approved, _password);
+    } on HostKeyUnknownException catch (pending) {
+      if (!mounted) return;
+      if (approved == null) {
+        final trusted = await confirmPendingHostKey(context, ref, pending);
+        if (!mounted) return;
+        if (!trusted) {
+          Navigator.pop(context);
+          return;
+        }
+        tx.detach();
+        _tx = ref.read(aptTransactionProvider)(widget.server, _system);
+        _result = null;
+        return await _run();
+      }
+      // Never replay an install, including after postflight reconnect.
+      next = const AptResult(AptState.unknown);
     } on AppException catch (error) {
       if (!mounted) return;
       showErrorSnackBar(context, ref, error.code);
@@ -98,13 +116,15 @@ class _AptMaintenanceDialogState extends ConsumerState<AptMaintenanceDialog> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final result = _result;
-    final scope = _system ? t.aptWhole : t.aptFav;
+    final scope = (result?.lastSystem ?? _system) ? t.aptWhole : t.aptFav;
     final review =
         !_last && result?.state == AptState.ready && result!.changes.isNotEmpty;
     final title = result == null
         ? t.aptManage
         : _last
-        ? t.aptLast
+        ? result.lastSystem == null
+              ? t.aptLast
+              : '${t.aptLast} · $scope'
         : scope;
     final message = switch (result?.state) {
       null => t.aptPrepareHint,

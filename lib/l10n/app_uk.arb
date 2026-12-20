@@ -95,7 +95,7 @@
   "hostKeyReplaceSuccess": "Новий відбиток сервера перевірено та збережено.",
   "passwordPromptTitle": "Пароль сервера",
   "passwordPromptBody": "Введіть пароль, який ви використовуєте для входу на {target}.",
-  "passwordPromptHint": "Використовується лише для цього підключення. Він ніколи не зберігається на вашому пристрої.",
+  "passwordPromptHint": "Використовується лише для цієї операції. Він ніколи не зберігається на вашому пристрої.",
   "detailSectionSystem": "Система",
   "detailSectionConnection": "Підключення",
   "detailSectionWireguard": "WireGuard",

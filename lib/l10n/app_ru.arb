@@ -95,7 +95,7 @@
   "hostKeyReplaceSuccess": "Новый отпечаток сервера проверен и сохранён.",
   "passwordPromptTitle": "Пароль сервера",
   "passwordPromptBody": "Введите пароль, который вы используете для входа на {target}.",
-  "passwordPromptHint": "Используется только для этого подключения. Он никогда не сохраняется на вашем устройстве.",
+  "passwordPromptHint": "Используется только для этой операции. Он никогда не сохраняется на вашем устройстве.",
   "detailSectionSystem": "Система",
   "detailSectionConnection": "Подключение",
   "detailSectionWireguard": "WireGuard",
