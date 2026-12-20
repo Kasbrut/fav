@@ -1,39 +1,37 @@
 # İlk sunucunuz
 
-Adım adım bir rehber — önceden deneyim gerekmez.
+## 1. Sunucuyu hazırlayın
 
-## 1. Bir sanal makine edinin
+Yalnızca FAV ve WireGuard için ayırdığınız bir sunucu kullanın. Örneğin bir sanal sunucu (VPS) kiralayabilirsiniz. FAV ağ ayarlarını değiştirir ve SSH erişimini kısıtlayabilir. Bu nedenle önemli hizmetlerinizin çalıştığı bir sunucuyu kullanmayın.
 
-Sanal makine (genellikle VPS olarak adlandırılır), bir veri merkezinde çalışan ve her zaman açık olan küçük bir bilgisayardır. Bunu Linode, DigitalOcean, Hetzner veya Vultr gibi bir bulut sağlayıcıdan aylık olarak kiralarsınız. En ucuz plan (tipik olarak 1 paylaşımlı CPU çekirdeği ve 1 GB RAM) kişisel bir [VPN](glossary://vpn) çalıştırmak için fazlasıyla yeterlidir.
+FAV, [VPN](glossary://vpn) kurulumu için Debian 12 ve 13 ile Ubuntu 24.04 ve 26.04 sürümlerini destekler. Sunucunun genel adresi, SSH bağlantı noktası, kullanıcı adı ve parola gerekir. root hesabını veya sudo yetkili bir hesabı kullanın. Önce sağlayıcınızın konsolundan sunucuya erişebildiğinizi doğrulayın.
 
-Sunucuyu sipariş ederken işletim sistemi olarak Debian veya Ubuntu'nun en son kararlı sürümünü seçin. Sağlayıcının kontrol panelini kapatmadan önce üç şeyi not edin: sunucunun genel IP adresi, oturum açma kullanıcı adı (genellikle `root`) ve sağlayıcının size verdiği parola.
+## 2. WireGuard bağlantı noktasını açın
 
-## 2. WireGuard portunu açın
+WireGuard, gelen bağlantılar için bir [UDP bağlantı noktası](glossary://udp-port) kullanır. FAV varsayılan olarak **51820** numarasını önerir. Sağlayıcınızın [güvenlik duvarında](glossary://firewall) ve varsa sunucunun güvenlik duvarında bu bağlantı noktasına gelen UDP trafiğine izin verin. Başka bir numara seçerseniz FAV'a da aynı numarayı girin.
 
-[Firewall](glossary://firewall), sunucunuza hangi ağ bağlantılarının girip çıkmasına izin verileceğine karar veren bir filtredir. Çoğu bulut sağlayıcı varsayılan olarak bir firewall uygular ve bu firewall açıkça açmadığınız tüm portları engeller. WireGuard bir [UDP port](glossary://udp-port) üzerinden iletişim kurar — varsayılan 51820'dir — bu yüzden o port üzerinde UDP trafiğine izin veren bir gelen kuralı eklemeniz gerekir.
+SSH ayrı bir TCP bağlantı noktası kullanır. Bu genellikle 22'dir. Kendi IP adresinizden SSH erişimini açık tutun. Ayrıntılar için **Yardım → Güvenlik duvarı ve bağlantı noktası açma** bölümüne bakın.
 
-Her büyük sağlayıcıya özgü adım adım talimatlar için bu Yardım bölümündeki "Firewall ve port açma" girişine bakın. Her sağlayıcının kontrol paneli biraz farklı görünür, ancak adımlar aynıdır: firewall kurallarını bulun, port 51820 için bir gelen UDP kuralı ekleyin ve kaydedin.
+## 3. Sunucuyu FAV'a ekleyin
 
-## 3. Sunucuyu bu uygulamaya ekleyin
+**Sunucular → Sunucu ekle** bölümünde bağlantı bilgilerinizi girin. root hesabıyla bağlanırsanız FAV yeni bir yönetici hesabı oluşturmanızı ister. **Gelişmiş seçenekler** bölümünde WireGuard bağlantı noktasını ve kullanmak istediğiniz özellikleri kontrol edin. **Bağlan ve kur** düğmesine dokunun.
 
-Sunucular'ı açıp Sunucu ekle'yi seçin. Genel IP adresini, SSH portunu (varsayılan 22), kullanıcı adını ve 1. adımdaki parolayı girin. Gelişmiş seçenekleri yalnızca WireGuard portu, alt ağ, DNS, sıkılaştırma, izleme veya yedeklemeyi değiştirmeniz gerekiyorsa açın; ardından Bağlan ve kur'u seçin.
+İlk [SSH](glossary://ssh) bağlantısında FAV, sunucu anahtarının [parmak izini](glossary://fingerprint) gösterir. Bu değeri sağlayıcınızın konsolundaki değerle karşılaştırın. Yalnızca ikisi eşleşiyorsa onaylayın. FAV onayladığınız parmak izini kaydeder ve değişirse sizi uyarır.
 
-Uygulama sunucunuza [SSH](glossary://ssh) — şifreli bir kanal — üzerinden bağlanır ve hemen sunucunun [parmak izini](glossary://fingerprint) gösterir. Parmak izi, sunucuyu benzersiz şekilde tanımlayan kısa bir koddur. Onu okuyun ve yalnızca sağlayıcınızın kontrol panelinde veya konsol çıktısında gördüğünüzle eşleşiyorsa onaylayın. Onaylandıktan sonra uygulama bunu hatırlar ve değişirse sizi uyarır — beklemediğiniz bir değişiklik bir güvenlik sorununun işareti olabilir.
+## 4. Kurulumu takip edin
 
-## 4. Kurulumu bekleyin
+FAV sunucuyu denetler ve kurulumu başlatır. Sunucuda başlayan kurulum, bağlantı kesilse bile devam edebilir. Durumu kontrol etmek için FAV'ı yeniden açın. sudo için parolanızı tekrar girmeniz gerekebilir.
 
-Parmak izini onayladıktan sonra FAV sunucuyu denetler ve kurulumu başlatır. Uygulamayı kapatsanız da kurulum sunucuda devam eder. İlerlemeyi kurtarmak için FAV'ı yeniden açın; sudo parolayı tekrar isteyebilir.
+Kurulum sonunda uyarıları okuyun. Özellikle WireGuard bağlantı noktasına erişilebildiğini ve SSH ile hâlâ oturum açabildiğinizi doğrulayın.
 
-## 5. İlk peer'inizi ekleyin
+## 5. İlk cihazınızı bağlayın
 
-Kurulum ilk istemci profilini oluşturur. Başka bir profil için sunucu ayrıntılarında Eş ekle'yi kullanın. Aynı cihazda .conf dosyasını kaydedin veya paylaşın ve WireGuard ile açın. Başka bir cihazda içe aktarmak için WireGuard'ı o cihazda açın, QR ile içe aktarmayı seçin ve FAV'ın gösterdiği kodu tarayın.
+FAV kurulum sırasında ilk profili oluşturur. Profili FAV'da açın. Bu cihazda kullanmak için `.conf` dosyasını kaydedip WireGuard uygulamasına aktarın. Başka bir cihazda kullanacaksanız o cihazdaki WireGuard uygulamasıyla profildeki QR kodunu tarayabilirsiniz.
 
-İçe aktarılan tüneli kontrol edin, kaydedin ve etkinleştirin. Tam etiketler WireGuard platformuna ve sürümüne göre değişir; eş ayrıntılarında platforma özel talimatlar bulunur.
+Dosya da QR kodu da özel anahtar içerir. Bunları başkalarıyla paylaşmayın. WireGuard'da tüneli açıp bağlantıyı kontrol edin. Her yeni cihaz için sunucu ayrıntılarında **Eş ekle** seçeneğini kullanın.
 
-Trafiğiniz artık profilin IPv4 ve IPv6 varsayılan rotalarını kullanarak kendi sunucunuzdan geçiyor.
+## IPv6 ve bağlantı kesildiğinde koruma
 
-## IPv6 ve profil güvenliği
+Yeni profiller hem IPv4 hem de IPv6 trafiğini tünele yönlendirir. IPv6'nın çalışması için FAV'ın, sağlayıcının sunucuya bir `/64` ağı tahsis ettiğini ve dönüş yolunun çalıştığını doğrulaması gerekir. Aksi durumda tünelde yerel IPv6 adresleri (ULA) kullanılır ve sunucu IPv6 trafiğini reddeder.
 
-FAV IPv6'yı otomatik seçer. Sağlayıcının devrettiği `/64` ve doğrulanmış dönüş yolu varsa yönlendirilmiş IPv6 kullanır. Aksi durumda kalıcı bir ULA kullanır: profil IPv6'yı yine yakalar, ancak sunucu doğrudan geri dönüşe izin vermek yerine reddeder. IPv6 atlama seçeneği yoktur.
-
-Bu, sunucu yapılandırmasını ve FAV'ın ürettiği profili doğrular; içe aktaran cihazı doğrulamaz. Dışa aktarma, bildirilen içe aktarma veya handshake; istemci rotalarını, kill switch'i ya da VPN durduğunda korumayı kanıtlamaz. Android'de WireGuard'ın Always-on VPN ve VPN olmadan bağlantıları engelle ayarlarını yalnızca varsa etkinleştirin ve o cihazda doğrulayın. Diğer platformlarda istemci/OS korumasını ayrı yapılandırıp test edin. QR kodları ve .conf dosyaları özel anahtarlar içerir: yalnızca hedef cihazla paylaşın.
+Profili içe aktarmak veya el sıkışmanın başarılı olması tüm trafiğin VPN üzerinden geçtiğini kanıtlamaz. Hedef cihazda hangi rotaların kullanıldığını ve tünel durduğunda ne olduğunu kontrol edin. Android cihazınız destekliyorsa VPN'i her zaman açık tutabilir ve VPN olmadan bağlantıları engelleyebilirsiniz. Bu ayarları cihazda sınayın.

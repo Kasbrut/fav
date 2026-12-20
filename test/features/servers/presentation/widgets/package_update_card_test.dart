@@ -112,7 +112,7 @@ void main() {
     await open(tester, '100000 99999\nwireguard 1 2 1\nFAV-APT-END');
     expect(find.textContaining('Newer candidates · wireguard'), findsOneWidget);
     expect(find.text('1 → 2'), findsNothing);
-    await tester.tap(find.text('Installed → APT candidate'));
+    await tester.tap(find.text('Installed version → APT candidate'));
     await tester.pumpAndSettle();
     expect(find.text('1 → 2'), findsOneWidget);
     expect(find.text('Not installed'), findsWidgets);

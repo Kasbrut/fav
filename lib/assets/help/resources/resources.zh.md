@@ -1,6 +1,6 @@
 # 资源
 
-供深入了解的外部链接。点击任意链接时，在打开浏览器之前都会请求确认。
+在浏览器中打开外部链接前，FAV 会请你确认。
 
 ## 关于 WireGuard
 
@@ -13,12 +13,12 @@
 - [Debian wiki 上的 SSH](https://wiki.debian.org/SSH)
 - [`ssh(1)` 手册](https://man.openbsd.org/ssh)
 
-## 关于防火墙
+## 防火墙
 
 - [Ubuntu Server 文档中的 UFW](https://documentation.ubuntu.com/server/how-to/security/firewalls/)
 - [iptables 教程](https://www.netfilter.org/documentation/HOWTO/packet-filtering-HOWTO.html)
 
 ## 隐私与自托管
 
-- [Privacy Guides——VPN 概览](https://www.privacyguides.org/en/vpn/)
+- [Privacy Guides 的 VPN 指南](https://www.privacyguides.org/en/vpn/)
 - [Reddit 上的 r/selfhosted](https://www.reddit.com/r/selfhosted/)

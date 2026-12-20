@@ -1,39 +1,42 @@
 # Your first server
 
-A step-by-step walkthrough — no prior experience required.
+## 1. Choose a server or virtual machine
 
-## 1. Get a virtual machine
+Dedicate a server to the [VPN](glossary://vpn). If you don’t have one, you can rent a virtual private server (VPS). Choose **Debian 12 or 13** or **Ubuntu 24.04 or 26.04** with systemd, Bash, APT and Linux kernel 5.6 or later. The server needs IPv4 Internet access and must be able to download packages.
 
-A virtual machine (often called a VPS) is a small computer that runs in a data centre and is always on. You rent it by the month from a cloud provider such as Linode, DigitalOcean, Hetzner, or Vultr. The cheapest plan (typically 1 shared CPU core and 1 GB of RAM) is more than enough to run a personal [VPN](glossary://vpn).
+Have the public address, [SSH](glossary://ssh) port and login password ready. Use `root` or an account with [sudo](glossary://sudo) privileges. Make sure you can open your provider’s recovery console before you make any changes.
 
-When you order the server, choose the latest stable version of Debian or Ubuntu as the operating system. Write down three things before you close the provider's dashboard: the server's public IP address, the login username (usually `root`), and the password the provider gives you.
+## 2. Check the ports
 
-## 2. Open the WireGuard port
+Check the [firewall](glossary://firewall) rules in both your provider’s dashboard and the server itself. Allow incoming traffic on your chosen WireGuard [UDP port](glossary://udp-port). FAV uses **51820** by default.
 
-A [firewall](glossary://firewall) is a filter that decides which network connections are allowed in and out of your server. Most cloud providers apply a firewall by default, and it blocks all ports that you have not explicitly opened. WireGuard communicates over a [UDP port](glossary://udp-port) — the default is 51820 — so you need to add an inbound rule that permits UDP traffic on that port.
+You also need to reach the SSH port (usually TCP 22) from your network to manage the server. See **Help → Firewall and port opening** for instructions and provider links.
 
-For step-by-step instructions specific to each major provider, see the "Firewall and port opening" entry in this Help section. Each provider's control panel looks a little different, but the steps are the same: find the firewall rules, add an inbound UDP rule for port 51820, and save.
+## 3. Connect FAV to the server
 
-## 3. Add the server to this app
+In **Servers**, choose **Add a server**. Give the server a name and enter its address, SSH port, username and password. If you connect as `root`, set up credentials for the new account FAV will use to manage the server.
 
-Open Servers and choose Add a server. Fill in the public IP address, the SSH port (22 by default), the username, and the password you noted in step 1. Review Advanced only if you need to change the WireGuard port, subnet, DNS, hardening, monitoring, or backup options; then choose Connect and install.
+Check **Advanced options** if you changed the WireGuard port or want to adjust networking, monitoring or SSH hardening. Choose **Connect and install**.
 
-The app connects to your server over [SSH](glossary://ssh) — an encrypted channel — and immediately shows you the server's [fingerprint](glossary://fingerprint). The fingerprint is a short code that uniquely identifies the server. Read it and confirm only if it matches what you see in your provider's dashboard or console output. Once confirmed, the app remembers it and will alert you if it ever changes — a change you did not expect can be a sign of a security problem.
+Before you confirm, compare the [SSH fingerprint](glossary://fingerprint) shown in FAV with the one from your provider’s console for the same key type. Stop if they differ or you can’t verify the fingerprint.
 
-## 4. Wait for the installation
+## 4. Check the installation result
 
-After you confirm the fingerprint, FAV checks the server and starts installation. It continues on the server if the app closes. Reopen FAV to recover progress; sudo may require the password again.
+FAV checks the system and shows the progress of each step. If you lose your connection after the scripts start, they can keep running on the server. Reopen FAV and check the status before trying again. You may need to enter your `sudo` password again.
 
-## 5. Add your first peer
+If you see a UDP port warning, check both firewalls. Installation can succeed even when devices can’t reach the VPN.
 
-Installation creates a first client profile. To create another, use Add peer in the server details. On the same device, save or share the .conf file and open it with WireGuard. To import on another device, open WireGuard there, choose its QR-code import action, and scan the code shown by FAV.
+## 5. Turn on the VPN in WireGuard
 
-Review the imported tunnel, save it, and turn it on. The exact labels vary by WireGuard platform and version; the peer detail screen includes platform-specific instructions.
+Open the first [peer](glossary://peer) created during installation. For each additional device, choose **Add peer**.
 
-Your traffic now uses the profile's IPv4 and IPv6 default routes through your own server.
+- On the same device, save the `.conf` profile and import it into the WireGuard app.
+- On another phone, open WireGuard there and scan the QR code shown in FAV.
 
-## IPv6 and profile safety
+Keep both the file and the code private. They contain the peer’s private key. Turn on the tunnel in WireGuard and check that you can browse.
 
-FAV chooses IPv6 automatically. With a provider-delegated `/64` and verified return path it uses routed IPv6. Otherwise it uses a persistent ULA: the profile still captures IPv6, but the server rejects it instead of allowing a direct fallback. There is no IPv6 bypass option.
+## IPv6 and VPN interruptions
 
-This verifies the server configuration and the profile FAV generated, not the device that imports it. Exporting, declaring an import or seeing a handshake does not prove client routes, a kill switch, or protection while the VPN is stopped. On Android, enable WireGuard's Always-on VPN and Block connections without VPN only if available, then validate them on that device. For other platforms, configure and test any client/OS protection separately. QR codes and .conf files contain private keys: share them only with the intended device.
+New profiles route both IPv4 and IPv6 through the tunnel. FAV enables IPv6 Internet access only after verifying a return route for a `/64` prefix delegated by your provider. Otherwise, it assigns a unique local IPv6 address (ULA) and the server blocks that traffic.
+
+A recent [handshake](glossary://handshake) means the peers communicated. It doesn’t tell you whether all traffic goes through the VPN. Check what happens if the tunnel drops. On Android, look for **Always-on VPN** and **Block connections without VPN**. On other systems, check the client and firewall settings.

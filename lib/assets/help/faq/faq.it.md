@@ -1,43 +1,84 @@
-# FAQ
+# Domande frequenti
 
-## Cos'è una VPN, in una frase?
+## A cosa serve una VPN?
 
-Una VPN è un tunnel tra il tuo dispositivo e un server: il traffico del tuo dispositivo sembra provenire dal server, e la connessione tra il tuo dispositivo e il server è cifrata.
+Quando attivi WireGuard, il traffico che passa nella VPN viaggia in un tunnel cifrato dal dispositivo al server. Per esempio, se navighi attraverso il tunnel da una rete Wi-Fi pubblica, i siti vedono l’indirizzo IP del server.
 
-## Perché ho bisogno di un mio server?
+## Perché mi serve un server? Chi può vedere il mio traffico?
 
-Controlli il server VPN e la sua configurazione. Devi comunque fidarti del provider di hosting e degli amministratori del server, che possono osservare i metadati di rete. Una VPN autogestita non ti rende anonimo.
+FAV configura la VPN su un server che amministri tu. Se ne hai già uno dedicato e compatibile, puoi usare quello. FAV non fornisce server né un abbonamento VPN.
 
-## Quanto costa mantenerlo?
+Chi gestisce il server o la rete del provider può vedere a quali indirizzi IP si collega il server. HTTPS protegge il contenuto delle pagine anche nel tratto tra server e sito. I siti possono comunque riconoscerti, per esempio quando accedi al tuo account.
 
-FAV è gratuito. I costi di hosting e traffico dipendono dal provider e dal piano: verifica prezzi e limiti aggiornati.
+## Quanto costa usare FAV?
 
-## La password che digito nell'app viene salvata sul dispositivo?
+FAV è gratuito. Se affitti un server, controlla il canone, il costo dell’indirizzo IP e quanto traffico è incluso. Alcuni provider addebitano un extra se superi la soglia.
 
-Le password di accesso e sudo vengono richieste quando servono e non vengono salvate nei dati dell’app. La chiave SSH viene generata durante l’installazione anche senza hardening e conservata nell’archivio sicuro.
+## FAV salva la password del server?
 
-## Posso trasferire il mio server su un altro dispositivo?
+FAV chiede le password di accesso e di `sudo` quando servono e non le salva. Durante l’installazione crea una chiave SSH anche se lasci disattivato l’hardening. Conserva la chiave privata nell’archivio sicuro del dispositivo per gli accessi successivi.
 
-Sì. Apri Impostazioni → Backup e ripristino per creare un file `.favbackup` cifrato con password. Ripristinalo soltanto in un'installazione FAV vuota ed evita di gestire gli stessi server da entrambi i dispositivi: i dati locali potrebbero divergere. Se il vecchio dispositivo è stato perso o compromesso, il ripristino può ruotare le chiavi SSH di FAV e, dopo due conferme, revocare tutti i peer presenti sui server raggiungibili.
+## Come trasferisco FAV su un altro telefono?
 
-## L'app può far passare il mio dispositivo attraverso la VPN automaticamente?
+Sul vecchio telefono apri **Impostazioni → Backup e ripristino**, crea un backup cifrato e trasferisci il file `.favbackup` in modo sicuro. Conserva la password separatamente. FAV non può recuperarla.
 
-Non ancora. Oggi l'app configura il server — il dispositivo si connette tramite l'app ufficiale WireGuard. Integrare il client in questa app è nella roadmap a lungo termine.
+Sul nuovo telefono ripristina il file in un’installazione vuota di FAV e completa le verifiche dei server. Da quel momento gestiscili da un solo dispositivo. Le modifiche locali non si sincronizzano. Se vuoi usare la VPN anche sul nuovo telefono, importa un profilo in WireGuard.
 
-## Cosa fa "Abilita hardening"?
+## Ho installato WireGuard sul server. Come attivo la VPN?
 
-L'hardening (nelle Opzioni avanzate, disattivato di default) mette in sicurezza l'intero server dopo l'installazione: disabilita l'accesso SSH con password (resta solo il login a chiave), disabilita il login SSH come root e aggiunge la protezione anti brute-force. Si applica all'utente con cui l'app gestisce il server: quello che crea per un login come root, o il tuo utente esistente per un login non-root con sudo. L'app verifica prima che il login a chiave funzioni e annulla tutto automaticamente se qualcosa non va, ma tieni comunque a portata di mano la console del tuo provider come via di rientro.
+Apri il server in FAV e scegli il tuo peer. Sullo stesso dispositivo salva il profilo `.conf` e importalo nell’app WireGuard. Su un altro telefono puoi invece aprire WireGuard e scansionare il codice QR mostrato da FAV.
 
-## Come rimuovo un server?
+Attiva il tunnel in WireGuard. Puoi chiudere FAV senza interrompere la VPN.
 
-In Server, scorri un server, usa il suo menu o scegli Rimuovi server nei dettagli. Seleziona **Rimuovi VPN e servizi** per eseguire il teardown remoto prima che FAV lo dimentichi; quando applicabile puoi anche annullare l'hardening SSH. Lascia l'opzione disattivata e scegli **Disconnetti FAV e rimuovi** per eliminare da remoto solo la chiave SSH di FAV, lasciando la VPN attiva. **Dimentica senza contattare il server** elimina solo i dati locali e lascia ogni modifica remota, inclusa la chiave SSH di FAV: usalo solo se il server non è raggiungibile o lo ripulirai tu. Puoi riprovare i passaggi remoti falliti prima della rimozione solo locale.
+## Cosa cambia se attivo l’hardening SSH?
 
-## Ho un problema — cosa faccio?
+Questa opzione riguarda l’intero server. FAV verifica l’accesso con chiave prima di disabilitare le password SSH e l’accesso diretto come `root`. Configura anche fail2ban per limitare i tentativi di accesso ripetuti.
 
-Controlla la sezione **Codici di errore** in questa scheda Aiuto se hai visto un errore rosso. Se non trovi una soluzione, usa **Segnala un problema** per aprire una issue precompilata su GitHub.
+Prima di attivarla, assicurati che chi deve accedere abbia una chiave funzionante. Tieni a portata di mano la console di recupero del provider nel caso in cui non riuscissi più a collegarti.
 
-## IPv6 e sicurezza dei profili
+## Come rimuovo un server senza spegnere la VPN?
 
-I nuovi profili v2 includono le route predefinite IPv4 e IPv6; FAV non ha un'impostazione di bypass IPv6. Usa IPv6 instradato solo dopo aver verificato il percorso di ritorno di un `/64` delegato dal provider. Altrimenti la modalità bloccata cattura IPv6 in un tunnel ULA e lo rifiuta sul server, invece di usare IPv6 diretto. Un endpoint IPv6 pubblico non è questa prova.
+Apri il menu del server e scegli **Rimuovi server**. Le opzioni hanno effetti diversi.
 
-FAV verifica solo il risultato del server e il profilo generato. Esportazione, importazione dichiarata e handshake WireGuard non verificano route o kill switch del client e non proteggono il traffico dopo l'arresto della VPN. Configura e verifica separatamente la protezione del client/OS. Su Android controlla sul dispositivo di destinazione VPN sempre attiva e Blocca connessioni senza VPN; FAV non ne ha verificato disponibilità e comportamento. Usa un server dedicato e mantieni l'accesso alla console. QR e file .conf contengono chiavi private: condividili solo con il dispositivo previsto.
+- **Disconnetti FAV e rimuovi** elimina la chiave SSH di FAV dal server e rimuove i dati locali. La VPN resta attiva.
+- **Rimuovi VPN e servizi dal server** interrompe la VPN anche per gli altri dispositivi. Se disponibile, puoi anche annullare l’hardening SSH.
+- **Dimentica senza contattare il server** cancella solo i dati locali. La VPN e la chiave SSH di FAV restano sul server.
+
+Prima di rimuovere la chiave di FAV, verifica di avere un altro modo per accedere al server.
+
+## Come posso risolvere un errore o segnalarlo?
+
+Cerca il codice in **Aiuto**, per esempio [ERR-AUTH-02](help-error://ERR-AUTH-02) se mancano i permessi di amministratore. In **Impostazioni → Registro eventi** puoi controllare cosa è successo.
+
+Se il problema continua, scegli **Segnala un problema** e rileggi l’anteprima. Le segnalazioni su GitHub sono pubbliche. Togli i dati personali e non allegare password, chiavi private, codici QR, profili o backup. Controlla anche gli eventuali log.
+
+## Cosa succede al traffico IPv6? E se il tunnel si interrompe?
+
+I nuovi profili includono le rotte predefinite IPv4 e IPv6. FAV usa IPv6 per l’accesso a Internet solo se verifica il percorso di ritorno per un prefisso `/64` delegato dal provider. Altrimenti il profilo invia comunque IPv6 nel tunnel e il server lo blocca. Il solo indirizzo IPv6 pubblico del server non basta.
+
+A tunnel spento il dispositivo potrebbe tornare a usare la rete normale. Su Android verifica se puoi attivare **VPN sempre attiva** e **Blocca connessioni senza VPN** per WireGuard. Prova il comportamento sul dispositivo. FAV non può verificarlo.
+
+## Posso usare lo stesso profilo su più dispositivi?
+
+Crea un peer per ogni dispositivo con **Aggiungi peer**. Se due dispositivi usano la stessa chiave, la connessione può passare dall’uno all’altro. Con profili separati puoi revocare l’accesso a un solo dispositivo.
+
+Il codice QR e il file `.conf` contengono la chiave privata del peer. Mostrali o trasferiscili solo al dispositivo a cui sono destinati.
+
+## WireGuard è attivo ma non riesco a navigare. Cosa controllo?
+
+Prova prima la connessione a Internet senza VPN, se puoi farlo in sicurezza. Poi riattiva il tunnel e cerca l’ultimo [handshake](glossary://handshake) in WireGuard mentre provi ad aprire una pagina.
+
+- Se non c’è uno scambio recente, controlla l’indirizzo del server e la porta UDP nel profilo e nei firewall. FAV usa 51820 se non l’hai cambiata.
+- Se lo scambio è recente, verifica che il server abbia accesso a Internet. Se gli indirizzi IP funzionano ma i nomi dei siti no, controlla il DNS del profilo.
+
+## Ho perso il telefono. Come blocco l’accesso?
+
+Se sul telefono usavi solo WireGuard, revoca il suo peer. Se c’era anche FAV, proteggi subito l’accesso al server. Da una console fidata puoi rimuovere la chiave SSH del dispositivo smarrito.
+
+Se hai un backup, durante il ripristino puoi sostituire le chiavi SSH di FAV sui server raggiungibili. L’opzione **Revoca tutti i peer esistenti** disconnette anche gli altri dispositivi, inclusi quelli aggiunti dopo il backup. Dovrai creare nuovi profili. Verifica separatamente i server che non erano raggiungibili.
+
+## Quali pacchetti aggiorna FAV?
+
+In **Gestisci aggiornamenti**, scegli **Solo pacchetti FAV** per limitare il piano ai pacchetti usati da FAV. Anche altri servizi potrebbero utilizzarli. **Intero sistema** estende il controllo agli altri pacchetti aggiornabili tramite APT.
+
+Controlla pacchetti e versioni prima di confermare. Alcuni servizi potrebbero interrompersi. Se serve riavviare il server, dovrai farlo tu.

@@ -1,43 +1,77 @@
-# SSS
+# Sık sorulan sorular
 
-## Tek cümleyle VPN nedir?
+## VPN ne işe yarar?
 
-VPN, cihazınızla bir sunucu arasındaki bir tüneldir: cihazınızın trafiği sunucudan geliyormuş gibi görünür ve cihazınızla sunucu arasındaki bağlantı şifrelenir.
+VPN, cihazınızla sunucu arasında şifreli bir tünel kurar. Bu tünel üzerinden ziyaret ettiğiniz siteler genellikle sunucunun IP adresini görür.
 
 ## Neden kendi sunucuma ihtiyacım var?
 
-VPN sunucusunu ve yapılandırmasını siz yönetirsiniz. Ağ meta verilerini görebilen barındırma sağlayıcısına ve sunucu yöneticilerine yine de güvenmeniz gerekir. Kendi VPN’inizi çalıştırmak sizi anonim yapmaz.
+FAV sunucu sağlamaz. WireGuard'ı sizin yönettiğiniz bir sunucuya kurar. Sunucunun nerede olacağını ve hangi cihazların bağlanabileceğini siz belirlersiniz.
 
-## İşletmesi ne kadara mal olur?
+Sunucu sağlayıcısı ve sunucuyu yöneten kişiler, bağlandığınız IP adreslerini ve aktarılan veri miktarını görebilir. VPN sizi anonim yapmaz. VPN kullanırken de HTTPS'yi tercih edin.
 
-FAV ücretsizdir. Barındırma ve trafik ücretleri sağlayıcıya ve plana bağlıdır; güncel fiyatları ve sınırları kontrol edin.
+## Ne kadar öderim?
 
-## Uygulamaya yazdığım parola cihazımda saklanıyor mu?
+FAV ücretsizdir. Sunucu kiralarsanız ücret sağlayıcınızın tarifesine bağlıdır. Genel IP adresinin ve ihtiyacınız olan veri trafiğinin fiyata dahil olup olmadığını kontrol edin.
 
-Oturum açma ve sudo parolaları gerektiğinde istenir ve uygulama verisi olarak kaydedilmez. SSH anahtarı, sıkılaştırma kapalı olsa bile kurulum sırasında oluşturulur ve güvenli depolamada tutulur.
+## FAV parolamı kaydediyor mu?
 
-## Sunucumu başka bir cihaza taşıyabilir miyim?
+FAV, SSH veya sudo parolasını gerektiğinde sorar ve kalıcı olarak kaydetmez. SSH sıkılaştırması kapalı olsa bile kurulum sırasında kendine ait bir SSH anahtarı oluşturur. Özel anahtar cihazınızın güvenli depolama alanında saklanır.
 
-Evet. Parolayla şifrelenmiş bir `.favbackup` dosyası oluşturmak için Ayarlar → Yedekleme ve geri yükleme bölümünü açın. Dosyayı yalnızca boş bir FAV kurulumuna geri yükleyin ve aynı sunucuları iki cihazdan eşzamanlı yönetmeyin. Eski cihaz kaybolduysa veya ele geçirildiyse FAV, SSH anahtarlarını değiştirebilir ve iki onaydan sonra erişilebilen sunuculardaki tüm mevcut eşleri iptal edebilir.
+## FAV'ı yeni bir cihaza nasıl taşırım?
 
-## Uygulama cihazımı otomatik olarak VPN üzerinden geçirebilir mi?
+**Ayarlar → Yedekleme ve geri yükleme** bölümünde şifreli bir yedek oluşturun. `.favbackup` dosyasını yeni cihaza aktarın ve henüz veri içermeyen bir FAV kurulumunda geri yükleyin. Bunun için yedek parolasına ihtiyacınız olacak.
 
-Henüz değil. Bugün uygulama sunucuyu kurar — cihazınız resmi WireGuard uygulaması aracılığıyla bağlanır. İstemciyi bu uygulamanın içine yerleştirmek uzun vadeli yol haritasındadır.
+Sunucu taşınmaz. Bundan sonra sunucuyu yalnızca yeni cihazdan yönetin. FAV iki cihazdaki değişiklikleri eşitlemez.
 
-## "Sıkılaştırmayı etkinleştir" ne yapar?
+## VPN'i nasıl açarım?
 
-Sıkılaştırma (Gelişmiş seçeneklerde, varsayılan olarak kapalı) kurulumdan sonra tüm sunucuyu kilitler: parola ile SSH girişini kapatır (yalnızca anahtarla giriş), root SSH girişini devre dışı bırakır ve kaba kuvvet koruması ekler. Uygulamanın sunucuyu yönettiği kullanıcıya uygulanır — root girişinde oluşturduğu kullanıcıya ya da root olmayan sudo girişinde mevcut kullanıcınıza. Uygulama önce anahtar tabanlı girişinizin çalıştığını doğrular ve bir sorun olursa her şeyi otomatik geri alır, ancak yine de geri dönüş yolu olarak sağlayıcınızın konsolunu hazır bulundurun.
+FAV'da cihazınızın profilini açın. `.conf` dosyasını WireGuard uygulamasına aktarın ve tüneli orada etkinleştirin. Başka bir cihaza aktarıyorsanız o cihazdaki WireGuard uygulamasıyla FAV'daki QR kodunu da tarayabilirsiniz. VPN bağlantısını WireGuard kurar.
 
-## Bir sunucuyu nasıl kaldırırım?
+## SSH sıkılaştırması neyi değiştirir?
 
-Sunucular'da bir sunucuyu kaydırın, menüsünü kullanın veya ayrıntılarında Sunucuyu kaldır'ı seçin. FAV unutmadan önce uzaktan temizlik yapmak için **VPN ve hizmetleri kaldır** seçeneğini işaretleyin; uygunsa SSH sıkılaştırmasını da geri alabilirsiniz. Seçeneği kapalı bırakıp **FAV bağlantısını kes ve kaldır**ı seçerseniz yalnızca FAV'ın SSH anahtarı uzaktan silinir ve VPN çalışmaya devam eder. **Sunucuya bağlanmadan unut** yalnızca yerel verileri siler; FAV SSH anahtarı dâhil tüm uzak değişiklikleri bırakır. Bunu yalnızca sunucuya ulaşılamıyorsa veya temizliği kendiniz yapacaksanız kullanın. Başarısız uzak adımları yalnızca yerel kaldırmadan önce yeniden deneyebilirsiniz.
+**Gelişmiş seçenekler** bölümündeki SSH sıkılaştırması varsayılan olarak kapalıdır. Açarsanız FAV anahtarla oturum açmayı sınar, SSH üzerinden root olarak veya parolayla girişi kapatır ve art arda başarısız giriş denemelerini engellemek için fail2ban kurar.
 
-## Sorun yaşıyorum — ne yapmalıyım?
+Bu değişiklik tüm sunucuyu etkiler. Önce kendi genel SSH anahtarınızı ekleyin ve sağlayıcınızın konsoluna erişebildiğinizden emin olun. Bir adım başarısız olursa hangi giriş yöntemlerinin çalıştığını kontrol edin.
 
-Kırmızı bir hata gördüyseniz bu Yardım sekmesindeki **Hata kodları** bölümüne bakın. Hâlâ bir çözüm bulamıyorsanız, önceden doldurulmuş bir GitHub issue açmak için **Sorun bildir**'i kullanın.
+## Sunucuyu nasıl kaldırırım?
 
-## IPv6 ve profil güvenliği
+Sunucu menüsünden **Sunucuyu kaldır** seçeneğini açın. Önce FAV olmadan da sunucuda oturum açabildiğinizi doğrulayın.
 
-Yeni v2 profilleri IPv4 ve IPv6 varsayılan rotalarını içerir; FAV'da IPv6 atlama ayarı yoktur. Yönlendirilmiş IPv6 yalnızca sağlayıcının devrettiği `/64` için dönüş yolu doğrulandıktan sonra kullanılır. Aksi halde engellenen mod, IPv6'yı ULA tünelinde yakalar ve doğrudan IPv6 kullanmak yerine sunucuda reddeder. Genel bir IPv6 endpoint'i bu kanıt değildir.
+- **FAV bağlantısını kes ve kaldır** sunucudan FAV'ın SSH anahtarını siler. VPN çalışmaya devam eder.
+- **Sunucudan VPN ve hizmetleri kaldır** ayrıca FAV'ın yapılandırdığı hizmetleri kaldırır. Paketler ve kullanıcı hesabı kalır. İlgili seçenek varsa SSH sıkılaştırmasını da geri alabilirsiniz.
+- **Sunucuya bağlanmadan unut** yalnızca cihazdaki kaydı siler. FAV'ın SSH anahtarı da dahil olmak üzere sunucudaki her şey yerinde kalır.
 
-FAV yalnızca sunucu sonucunu ve üretilen profili doğrular. Dışa aktarma, bildirilen içe aktarma ve WireGuard handshake'i hedef istemcinin rotalarını veya kill switch'ini doğrulamaz; VPN durduktan sonra trafiği de korumaz. İstemci/OS korumasını ayrı yapılandırıp doğrulayın. Android'de hedef cihazdaki Always-on VPN ve VPN olmadan bağlantıları engelle ayarlarını kontrol edin; FAV kullanılabilirliklerini veya davranışlarını doğrulamadı. Ayrı bir sunucu kullanın ve konsol erişimini koruyun. QR kodları ve .conf dosyaları özel anahtarlar içerir: yalnızca hedef cihazla paylaşın.
+Bu işlemler sunucu aboneliğinizi sonlandırmaz.
+
+## Bir sorunu nasıl bildirebilirim?
+
+**Yardım** bölümünde hata kodunu arayın. Çözüm bulamazsanız **Bir sorun bildir** seçeneğini açın. GitHub'da yayımlamadan önce taslağı ve eklemeyi seçtiğiniz tanılama verilerini inceleyin. Kişisel bilgileri çıkarın. Parolaları, anahtarları, QR kodlarını veya profil dosyalarını asla paylaşmayın.
+
+## IPv6 trafiğine ne olur?
+
+Yeni profiller hem IPv4 hem de IPv6 trafiğini tünele yönlendirir. FAV, sağlayıcının sunucuya bir IPv6 `/64` ağı tahsis ettiğini ve dönüş yolunun çalıştığını doğrulayamazsa sunucu tünelden gelen IPv6 trafiğini reddeder. Tek başına genel bir IPv6 adresi yeterli değildir.
+
+FAV sunucu yapılandırmasını ve oluşturduğu profili denetler. Trafiğin tünelden geçtiğini ve bağlantı kesildiğinde ne olduğunu hedef cihazda ayrıca kontrol edin.
+
+## Her cihaz için ayrı bir profil gerekir mi?
+
+Evet. Her yeni cihaz için **Eş ekle** seçeneğini kullanın. Böylece tek bir cihazın erişimini iptal edebilirsiniz. QR kodu ve `.conf` dosyası özel anahtar içerir. Bunları yalnızca kullanacağınız cihaza aktarın.
+
+## Tünel açıkken neden internete giremiyorum?
+
+WireGuard'da son el sıkışma zamanına bakın. Yakın zamanda el sıkışma olmadıysa sunucu adresini, UDP bağlantı noktasını ve hem sağlayıcının hem sunucunun güvenlik duvarı kurallarını kontrol edin.
+
+El sıkışma gerçekleştiyse sunucunun internet bağlantısını ve yönlendirme kurallarını inceleyin. Sorun yalnızca alan adlarıyla ilgiliyse profildeki DNS sunucularını kontrol edin.
+
+## Telefonumu kaybedersem ne yapmalıyım?
+
+Kaybolan cihazın eş kaydını iptal edin. O cihazda FAV da kuruluysa cihazın sunucuya SSH erişimini de kaldırın.
+
+Yedeği geri yüklerken FAV'ın SSH anahtarlarını değiştirebilirsiniz. Ayrı bir seçenek olan **Tüm eşleri iptal et**, iki kez onay verdikten sonra erişilebilen sunuculardaki diğer tüm cihazların da VPN erişimini keser. Buna yedekten sonra eklenen cihazlar da dahildir. Ardından işlemi tamamlanmayan sunucuları kontrol edin.
+
+## FAV hangi paketleri günceller?
+
+**Güncellemeleri yönet** bölümünde **Yalnızca FAV paketleri** seçeneği, planı FAV'ın kullandığı kurulu paketlerle sınırlar. Diğer hizmetler de bu paketlere bağlı olabilir. **Tüm sistem** seçeneği, APT'nin güncelleyebildiği diğer kurulu paketleri de kapsar.
+
+Onaylamadan önce listeyi gözden geçirin. Güncelleme sırasında hizmetler kesintiye uğrayabilir. Sunucunun yeniden başlatılması gerekirse bunu sizin yapmanız gerekir.

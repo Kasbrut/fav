@@ -41,6 +41,39 @@ void main() {
     }
   });
 
+  test('translations keep message arguments and localize long prose', () {
+    Map<String, String> messages(String locale) {
+      final raw = File('lib/l10n/app_$locale.arb').readAsStringSync();
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      return {
+        for (final entry in data.entries)
+          if (!entry.key.startsWith('@')) entry.key: entry.value as String,
+      };
+    }
+
+    // Some languages repeat an argument in multiple plural branches.
+    final argument = RegExp(r'\{(\w+)(?=,|\})');
+    Set<String> arguments(String value) =>
+        argument.allMatches(value).map((m) => m[1]!).toSet();
+
+    final english = messages('en');
+    for (final locale in locales.where((l) => l != 'en')) {
+      for (final entry in messages(locale).entries) {
+        final key = entry.key;
+        final message = entry.value;
+        final original = english[key]!;
+        final id = '$locale.$key';
+        expect(message.trim(), isNotEmpty, reason: id);
+        expect(arguments(message), arguments(original), reason: id);
+        // Catch whole paragraphs copied from the template while allowing
+        // short labels, technical examples and the application's full name.
+        if (key != 'settingsFullName' && original.split(' ').length >= 8) {
+          expect(message, isNot(original), reason: id);
+        }
+      }
+    }
+  });
+
   test('peer revocation confirmation word is localized and uppercase', () {
     const expected = {
       'en': 'REVOKE',

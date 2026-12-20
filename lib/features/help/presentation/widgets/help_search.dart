@@ -55,7 +55,10 @@ class HelpEntry {
 /// Searchable help content with a dedicated empty state and scroll reset.
 class HelpSearch extends StatefulWidget {
   /// Shows [landing] for an empty query, or the complete index by default.
-  const HelpSearch({required this.entries, this.landing, super.key});
+  const HelpSearch({required this.entries, this.landing, this.hint, super.key});
+
+  /// Restricts the search prompt to the active category.
+  final String? hint;
 
   /// Indexed destinations, in display order.
   final List<HelpEntry> entries;
@@ -88,7 +91,7 @@ class _HelpSearchState extends State<HelpSearch> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           AppSearchField(
-            hintText: t.helpSearchHint,
+            hintText: widget.hint ?? t.helpSearchHint,
             onChanged: (value) {
               if (_scroll.hasClients) _scroll.jumpTo(0);
               setState(() => _query = value.trim());

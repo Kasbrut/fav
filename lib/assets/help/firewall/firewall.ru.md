@@ -1,39 +1,24 @@
-# Firewall и открытие порта
+# Брандмауэр и открытие портов
 
-## Что такое firewall
+## Какие правила проверить
 
-Firewall — это привратник, который решает, какому сетевому трафику разрешено достигать вашего сервера. Почти каждый облачный провайдер запускает его перед вашей виртуальной машиной, и по умолчанию он блокирует весь входящий трафик.
+Брандмауэр провайдера и брандмауэр самого сервера могут работать одновременно. Даже если FAV успешно установил WireGuard через SSH, входящие пакеты WireGuard всё ещё могут блокироваться.
 
-WireGuard по умолчанию слушает **UDP-порт 51820**. Чтобы ваши устройства могли достучаться до сервера, этот порт должен быть явно разрешён в firewall.
+## Как разрешить подключения
 
-## Что нужно сделать
+В панели провайдера найдите правила для вашего сервера. Они могут называться *Firewall* или *Security groups*. Проверьте правило для входящего трафика по **UDP**. Укажите порт WireGuard из настроек сервера (по умолчанию **51820**). Разрешения для TCP недостаточно.
 
-В панели управления вашего провайдера найдите настройки firewall (их также называют *security group*, *cloud firewall* или *networking rules*) и добавьте правило, которое разрешает:
+По возможности ограничьте источники адресами ваших устройств. Если телефон меняет сети, учтите, что его публичный адрес может измениться. Проверьте, что правило применяется к нужному серверу и версии IP.
 
-- **Протокол**: UDP
-- **Порт**: 51820 (или тот, который вы выбрали)
-- **Источник**: откуда угодно (`0.0.0.0/0` — ваши телефоны могут подключаться из многих сетей)
-- **Направление**: входящее
-
-Сохраните и примените. Правило обычно вступает в силу за несколько секунд.
+FAV настраивает пересылку пакетов и NAT для VPN. Если на сервере работает UFW или другой брандмауэр, отдельно разрешите в нём входящий трафик на тот же UDP-порт. Сохраните правила доступа по SSH. Затем повторите проверку порта в FAV.
 
 ## Документация провайдеров
 
-У каждого провайдера своя панель управления. Ниже приведены ссылки на официальную документацию, которую сами провайдеры поддерживают в актуальном состоянии.
-
-| Провайдер | Документация |
-|----------|---------------|
-| IONOS | https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/editing-a-firewall-policy/ |
-| Hetzner Cloud | https://docs.hetzner.com/cloud/firewalls/overview |
-| OVHcloud | https://help.ovhcloud.com (поиск "VPS firewall") |
-| Aruba Cloud | https://kb.arubacloud.com (поиск "firewall") |
-| DigitalOcean | https://docs.digitalocean.com/products/networking/firewalls/ |
-| AWS Lightsail | https://docs.aws.amazon.com/lightsail/latest/userguide/lightsail-firewall.html |
-| Google Cloud | https://cloud.google.com/firewall/docs/firewalls |
-| Oracle Cloud | https://docs.oracle.com/iaas/Content/Network/Concepts/securityrules.htm |
-
-> **Обратите внимание**: некоторые провайдеры (особенно **IONOS**) по умолчанию блокируют весь входящий трафик. Если установка прошла успешно, но вы по-прежнему не можете подключиться к VPN, это первое, что стоит проверить.
-
-## Я использую другого провайдера
-
-FAV настраивает правила переадресации и NAT, необходимые для VPN, но не изменяет UFW или другой firewall сервера, чтобы открыть порт WireGuard. Если на сервере включён firewall, разрешите в нём выбранный UDP-порт, не заменяя посторонние правила. Отдельный firewall в панели провайдера всё равно нужно настроить.
+- [IONOS](https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/editing-a-firewall-policy/)
+- [Hetzner Cloud](https://docs.hetzner.com/cloud/firewalls/overview)
+- [OVHcloud](https://help.ovhcloud.com)
+- [Aruba Cloud](https://kb.arubacloud.com)
+- [DigitalOcean](https://docs.digitalocean.com/products/networking/firewalls/)
+- [AWS Lightsail](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-editing-firewall-rules.html)
+- [Google Cloud](https://cloud.google.com/firewall/docs/firewalls)
+- [Oracle Cloud](https://docs.oracle.com/iaas/Content/Network/Concepts/securityrules.htm)

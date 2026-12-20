@@ -1,39 +1,24 @@
 # Firewall und Portfreigabe
 
-## Was eine Firewall ist
+## Welche Regeln brauche ich?
 
-Eine Firewall ist ein Türsteher, der entscheidet, welcher Netzwerkverkehr deinen Server erreichen darf. Nahezu jeder Cloud-Anbieter betreibt eine vor deiner virtuellen Maschine, und sie blockiert standardmäßig den gesamten eingehenden Verkehr.
+WireGuard muss auf dem gewählten UDP-Port erreichbar sein. Prüfe die Firewall beim Anbieter und die auf dem Server. FAV richtet die Weiterleitung und NAT ein. Eine zusätzliche Firewall wie UFW kann eingehenden Verkehr trotzdem blockieren.
 
-WireGuard lauscht standardmäßig auf **UDP-Port 51820**. Damit deine Geräte den Server erreichen können, muss dieser Port in der Firewall ausdrücklich freigegeben werden.
+## WireGuard freigeben
 
-## Was du tun musst
+Öffne im Anbieterportal die Firewall oder die Sicherheitsgruppe, die deinem Server zugeordnet ist. Erlaube eingehenden **UDP**-Verkehr auf Port **51820** oder dem Port, den du in FAV gewählt hast.
 
-Suche im Dashboard deines Anbieters die Firewall-Einstellungen (auch *Security Group*, *Cloud Firewall* oder *Networking Rules* genannt) und füge eine Regel hinzu, die Folgendes erlaubt:
+Beschränke die Quelle nach Möglichkeit auf die Netze deiner Geräte. Wenn du oft das Netz wechselst, kannst du für diesen UDP-Port alle IPv4-Adressen (`0.0.0.0/0`) zulassen. Für einen per IPv6 erreichbaren Server gilt eine separate IPv6-Regel.
 
-- **Protokoll**: UDP
-- **Port**: 51820 (oder den von dir gewählten)
-- **Quelle**: überall (`0.0.0.0/0` — deine Telefone können sich aus vielen Netzwerken verbinden)
-- **Richtung**: eingehend
+Speichere die Regel. Ändere keine anderen Freigaben und lass deinen SSH-Zugang offen. Prüfe den UDP-Port anschließend in den Serverdetails.
 
-Speichern und anwenden. Die Regel wird üblicherweise innerhalb weniger Sekunden wirksam.
+## Anleitungen der Anbieter
 
-## Anbieter-Dokumentation
-
-Jeder Anbieter hat sein eigenes Dashboard. Nachfolgend Links zur offiziellen Dokumentation, die von den Anbietern selbst aktuell gehalten wird.
-
-| Anbieter | Dokumentation |
-|----------|---------------|
-| IONOS | https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/editing-a-firewall-policy/ |
-| Hetzner Cloud | https://docs.hetzner.com/cloud/firewalls/overview |
-| OVHcloud | https://help.ovhcloud.com (suche nach "VPS firewall") |
-| Aruba Cloud | https://kb.arubacloud.com (suche nach "firewall") |
-| DigitalOcean | https://docs.digitalocean.com/products/networking/firewalls/ |
-| AWS Lightsail | https://docs.aws.amazon.com/lightsail/latest/userguide/lightsail-firewall.html |
-| Google Cloud | https://cloud.google.com/firewall/docs/firewalls |
-| Oracle Cloud | https://docs.oracle.com/iaas/Content/Network/Concepts/securityrules.htm |
-
-> **Achtung**: Manche Anbieter (insbesondere **IONOS**) blockieren standardmäßig den gesamten eingehenden Verkehr. Wenn deine Installation erfolgreich war, du dich aber trotzdem nicht mit dem VPN verbinden kannst, solltest du dies als Erstes prüfen.
-
-## Ich nutze einen anderen Anbieter
-
-FAV richtet die für das VPN nötigen Weiterleitungs- und NAT-Regeln ein, ändert aber weder UFW noch eine andere Host-Firewall, um den WireGuard-Port freizugeben. Ist auf dem Server eine Firewall aktiv, erlaube dort den gewählten UDP-Port, ohne andere Regeln zu ersetzen. Eine separate Firewall im Anbieter-Dashboard musst du weiterhin konfigurieren.
+- [IONOS](https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/editing-a-firewall-policy/)
+- [Hetzner Cloud](https://docs.hetzner.com/cloud/firewalls/overview)
+- [OVHcloud](https://help.ovhcloud.com)
+- [Aruba Cloud](https://kb.arubacloud.com)
+- [DigitalOcean](https://docs.digitalocean.com/products/networking/firewalls/)
+- [AWS Lightsail](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-editing-firewall-rules.html)
+- [Google Cloud](https://cloud.google.com/firewall/docs/firewalls)
+- [Oracle Cloud](https://docs.oracle.com/iaas/Content/Network/Concepts/securityrules.htm)
