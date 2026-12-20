@@ -168,8 +168,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
                     path: 'diagnostics',
                     builder: (context, state) => const DiagnosticScreen(),
                   ),
+                  // Keep drafts and restore operations above the tab bar.
+                  // Switching tabs resets nested browsing routes.
                   GoRoute(
                     path: 'scripts',
+                    parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) => const ScriptEditorScreen(),
                   ),
                   GoRoute(
@@ -178,6 +181,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'backup',
+                    parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) => const BackupRestoreScreen(),
                   ),
                 ],
