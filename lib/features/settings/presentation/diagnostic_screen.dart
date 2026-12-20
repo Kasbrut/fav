@@ -1,9 +1,11 @@
+import 'package:fav/core/diagnostics/diagnostic_event.dart';
 import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
-import 'package:fav/features/install/presentation/install_step_labels.dart';
+import 'package:fav/core/widgets/secondary_button.dart';
 import 'package:fav/features/settings/application/diagnostic_export.dart';
+import 'package:fav/features/settings/presentation/widgets/diagnostic_entry.dart';
 import 'package:fav/features/settings/presentation/widgets/diagnostic_preview.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +16,26 @@ final FutureProvider<List<DiagnosticRecord>> _snapshot =
     FutureProvider.autoDispose(
       (ref) => ref.watch(diagnosticJournalProvider).read(),
     );
+
+enum _Operation {
+  app,
+  installation,
+  check,
+  maintenance;
+
+  static _Operation of(DiagnosticEvent event) => switch (event.phase) {
+    AptPhase.check || AptPhase.systemPreview => check,
+    AptPhase.prepare || AptPhase.apply || AptPhase.status => maintenance,
+    null => event.kind == DiagnosticKind.errorReported ? app : installation,
+  };
+
+  String label(AppLocalizations t) => switch (this) {
+    app => t.journalAppErrors,
+    installation => t.helpInstallTitle,
+    check => t.journalAptCheck,
+    maintenance => t.journalAptMaintenance,
+  };
+}
 
 /// A local snapshot of allowlisted events. Event names match the support file.
 class DiagnosticScreen extends ConsumerStatefulWidget {
@@ -26,7 +48,8 @@ class DiagnosticScreen extends ConsumerStatefulWidget {
 
 class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
   bool _problems = false;
-  bool _recent = false;
+  Duration? _period;
+  _Operation? _operation;
   bool _busy = false;
 
   Future<void> _export(List<DiagnosticRecord> rows) async {
@@ -61,6 +84,7 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(t.journalClear),
         content: Text(t.journalConfirm),
         actions: [
@@ -98,11 +122,14 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
     final t = AppLocalizations.of(context)!;
     final snapshot = ref.watch(_snapshot);
     final rows = snapshot.asData?.value ?? const <DiagnosticRecord>[];
-    final cutoff = DateTime.now().toUtc().subtract(const Duration(days: 1));
+    final cutoff = DateTime.now().toUtc().subtract(
+      _period ?? DiagnosticJournal.retention,
+    );
     final visible = rows
         .where(
           (row) =>
-              (!_recent || row.time.isAfter(cutoff)) &&
+              row.time.isAfter(cutoff) &&
+              (_operation == null || _Operation.of(row.event) == _operation) &&
               (!_problems || row.event.kind.level != Level.info),
         )
         .toList();
@@ -138,33 +165,67 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(t.journalHint),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.lock_outline,
+                          size: AppSizes.statusIcon,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            t.journalHint,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: AppSpacing.sm),
                     Wrap(
                       spacing: AppSpacing.sm,
                       children: [
-                        FilterChip(
-                          label: const Text('24 h'),
-                          selected: _recent,
-                          onSelected: (value) =>
-                              setState(() => _recent = value),
-                        ),
-                        FilterChip(
-                          label: Text(t.journalProblems),
+                        for (final (duration, label) in [
+                          (const Duration(hours: 1), t.journalOneHour),
+                          (const Duration(days: 1), t.journalDay),
+                        ])
+                          FilterChip(
+                            label: Text(label),
+                            selected: _period == duration,
+                            onSelected: (value) => setState(
+                              () => _period = value ? duration : null,
+                            ),
+                          ),
+                        _JournalFilter(
+                          label: t.journalProblems,
                           selected: _problems,
                           onSelected: (value) =>
                               setState(() => _problems = value),
                         ),
                       ],
                     ),
-                    OutlinedButton.icon(
-                      label: Text(t.journalPreview),
-                      icon: const Icon(Icons.archive_outlined),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        for (final operation in _Operation.values)
+                          _JournalFilter(
+                            label: operation.label(t),
+                            selected: _operation == operation,
+                            onSelected: (value) => setState(
+                              () => _operation = value ? operation : null,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    SecondaryButton(
+                      label: t.journalPreview,
+                      icon: Icons.archive_outlined,
                       onPressed: _busy || visible.isEmpty
                           ? null
                           : () => _export(visible),
                     ),
-                    const Divider(),
+                    const SizedBox(height: AppSpacing.lg),
                     if (snapshot.isLoading || _busy)
                       const LinearProgressIndicator()
                     else if (snapshot.hasError || unavailable) ...[
@@ -178,37 +239,41 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                   ],
                 );
               }
-              final row = visible[index - 1];
-              final event = row.event;
-              final level = event.kind.level;
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  switch (level) {
-                    Level.error => Icons.error_outline,
-                    Level.warning => Icons.warning_amber,
-                    _ => Icons.info_outline,
-                  },
-                  semanticLabel: level.name,
-                  color: level == Level.error
-                      ? Theme.of(context).colorScheme.error
-                      : null,
-                ),
-                title: Text(
-                  [
-                    event.kind.name,
-                    if (event.step case final step?)
-                      installStepLabel(t, step.value),
-                  ].join(' · '),
-                ),
-                subtitle: Text(
-                  [row.time.toIso8601String(), ?event.code?.id].join('\n'),
-                ),
-              );
+              return DiagnosticEntry(record: visible[index - 1]);
             },
           ),
         ),
       ),
     );
+  }
+}
+
+// Material chips force their labels onto one line. Keep long translations
+// readable on narrow displays with enlarged text.
+class _JournalFilter extends StatelessWidget {
+  const _JournalFilter({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(label);
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    if (MediaQuery.sizeOf(context).width < 300 * scale) {
+      return CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        title: text,
+        value: selected,
+        onChanged: (value) => onSelected(value ?? false),
+      );
+    }
+    return FilterChip(label: text, selected: selected, onSelected: onSelected);
   }
 }
