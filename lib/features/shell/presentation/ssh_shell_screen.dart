@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/legacy_material_host.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
 import 'package:fav/core/widgets/empty_state.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/features/help/application/recent_errors_provider.dart';
@@ -40,12 +41,6 @@ class SshShellScreen extends ConsumerStatefulWidget {
 }
 
 class _SshShellScreenState extends ConsumerState<SshShellScreen> {
-  /// Shared between the [TerminalView] and the Scaffold background so the
-  /// whole screen is one uniform colour — otherwise the terminal paints its
-  /// own (lighter) background and any area it does not cover shows the page
-  /// background through as a mismatched rectangle.
-  static const TerminalTheme _terminalTheme = TerminalThemes.defaultTheme;
-
   late final Terminal _terminal = Terminal(maxLines: 10000);
   late final TerminalController _terminalController = TerminalController();
   StreamSubscription<String>? _outputSub;
@@ -165,18 +160,13 @@ class _SshShellScreenState extends ConsumerState<SshShellScreen> {
       }
     });
     final state = ref.watch(sshShellControllerProvider(widget.serverId));
-    // Only the live terminal adopts the terminal background; the connecting and
-    // error states keep the app's normal surface so they match the rest of the
-    // app.
-    final terminalActive = state is SshShellConnected;
     return Scaffold(
-      backgroundColor: terminalActive ? _terminalTheme.background : null,
       appBar: AppBar(
         title: Text(l10n.shellTitle),
         actions: [
           IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.link_off),
+            icon: const Icon(Icons.logout),
             tooltip: l10n.shellDisconnect,
           ),
         ],
@@ -201,35 +191,60 @@ class _SshShellScreenState extends ConsumerState<SshShellScreen> {
           ],
         ),
       ),
-      SshShellConnected() => Column(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              // TerminalView defaults to TerminalThemes.defaultTheme; the
-              // Scaffold background above is kept in sync with it via
-              // [_terminalTheme].
-              child: LegacyMaterialHost(
-                child: TerminalView(
-                  _terminal,
-                  controller: _terminalController,
-                  autofocus: true,
-                  hardwareKeyboardOnly: _usesHardwareKeyboardOnly,
+      SshShellConnected() => LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxHeight < 320;
+          return Padding(
+            padding: EdgeInsets.all(compact ? AppSpacing.xs : AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: AppHeroSurface(
+                    child: ColoredBox(
+                      color: TerminalThemes.defaultTheme.background.withValues(
+                        alpha: .72,
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(
+                          compact ? AppSpacing.xs : AppSpacing.md,
+                        ),
+                        child: LegacyMaterialHost(
+                          child: TerminalView(
+                            _terminal,
+                            backgroundOpacity: 0,
+                            controller: _terminalController,
+                            autofocus: true,
+                            hardwareKeyboardOnly: _usesHardwareKeyboardOnly,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                if (constraints.maxHeight >= 110) ...[
+                  SizedBox(height: compact ? AppSpacing.xs : AppSpacing.md),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight * .46,
+                    ),
+                    child: ShellExtraKeysBar(
+                      ctrlActive: _ctrlArmed,
+                      altActive: _altArmed,
+                      onKey: _onBarKey,
+                      onChar: _onBarChar,
+                      onToggleCtrl: () =>
+                          setState(() => _ctrlArmed = !_ctrlArmed),
+                      onToggleAlt: () => setState(() => _altArmed = !_altArmed),
+                      onCopy: _onCopy,
+                      onPaste: () => unawaited(_onPaste()),
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ),
-          ShellExtraKeysBar(
-            ctrlActive: _ctrlArmed,
-            altActive: _altArmed,
-            onKey: _onBarKey,
-            onChar: _onBarChar,
-            onToggleCtrl: () => setState(() => _ctrlArmed = !_ctrlArmed),
-            onToggleAlt: () => setState(() => _altArmed = !_altArmed),
-            onCopy: _onCopy,
-            onPaste: () => unawaited(_onPaste()),
-          ),
-        ],
+          );
+        },
       ),
       SshShellError(:final code) => EmptyState(
         icon: Icons.error_outline,

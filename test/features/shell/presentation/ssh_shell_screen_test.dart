@@ -98,6 +98,25 @@ void main() {
     return passwords;
   }
 
+  testWidgets('compact terminal keeps keys reachable at large text sizes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 320);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpScreen(tester, FakeSshClient(const {}));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(TerminalView), findsOneWidget);
+    final paste = find.byIcon(Icons.content_paste);
+    await tester.ensureVisible(paste);
+    await tester.pump();
+    expect(paste.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows a spinner while connecting', (tester) async {
     await pumpScreen(tester, _HangingSshClient());
     await tester.pump(); // run post-frame start(); connect never completes
