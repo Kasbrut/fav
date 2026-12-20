@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fav/app.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/persistence/secure_store.dart';
@@ -29,6 +31,29 @@ class _StubTeardownController extends ServerTeardownController {
 
   void fail() =>
       state = const TeardownFailure(AppException(ErrorCode.teardownFailed));
+}
+
+class _PendingRemoval extends ServerTeardownController {
+  final result = Completer<TeardownFlowState>();
+
+  @override
+  TeardownFlowState build() => const TeardownIdle();
+
+  @override
+  Future<void> teardown({
+    required Server server,
+    required bool removeServices,
+    required bool reopenSsh,
+    required String password,
+  }) async {
+    state = const TeardownRunningServices();
+    state = await result.future;
+  }
+
+  @override
+  Future<void> removeLocally(Server server) async {
+    state = await result.future;
+  }
 }
 
 void main() {
@@ -63,6 +88,73 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Back waits for remote teardown and works again on failure', (
+    tester,
+  ) async {
+    final t = await en();
+    final controller = _PendingRemoval();
+    await pumpModalHost(
+      tester,
+      server: testServer(),
+      overrides: [
+        preferencesRepositoryProvider.overrideWithValue(
+          FakePreferencesRepository(),
+        ),
+        serverTeardownControllerProvider.overrideWith(() => controller),
+      ],
+    );
+    await tester.tap(find.text(t.teardownServicesOption));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.teardownUninstallAction));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'test');
+    await tester.tap(find.text(t.actionConfirm));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text(t.teardownProgressServices), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text(t.teardownProgressServices), findsOneWidget);
+    controller.result.complete(
+      const TeardownFailure(AppException(ErrorCode.teardownFailed)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(t.teardownRetryAction), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(t.teardownTitle), findsNothing);
+  });
+
+  testWidgets('local removal blocks Back until success closes only the modal', (
+    tester,
+  ) async {
+    final t = await en();
+    final controller = _PendingRemoval();
+    await pumpModalHost(
+      tester,
+      server: testServer(),
+      overrides: [
+        serverTeardownControllerProvider.overrideWith(() => controller),
+      ],
+    );
+    await tester.tap(find.text(t.teardownRemoveLocallyAction));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.teardownRemoveLocallyConfirmAction));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text(t.teardownTitle), findsOneWidget);
+    controller.result.complete(const TeardownDone());
+    await tester.pumpAndSettle();
+    expect(find.text(t.teardownTitle), findsNothing);
+    expect(find.text('open'), findsOneWidget);
+    expect(find.text(t.teardownDoneSnackbar('vps-test')), findsOneWidget);
+  });
 
   testWidgets('large text keeps lockout and local-only actions reachable', (
     tester,
