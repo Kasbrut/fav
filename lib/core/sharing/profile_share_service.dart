@@ -38,8 +38,9 @@ abstract interface class ProfileShareService {
     required String content,
   });
 
-  /// Opens the OS share sheet with [content] and an optional [subject].
-  Future<void> shareProfile({
+  /// Returns true only if the OS confirms sharing [content].
+  /// Dismissal and platforms without an outcome leave export unconfirmed.
+  Future<bool> shareProfile({
     required String content,
     required Rect sharePositionOrigin,
     String? subject,
@@ -75,18 +76,19 @@ class DefaultProfileShareService implements ProfileShareService {
   }
 
   @override
-  Future<void> shareProfile({
+  Future<bool> shareProfile({
     required String content,
     required Rect sharePositionOrigin,
     String? subject,
   }) async {
-    await SharePlus.instance.share(
+    final result = await SharePlus.instance.share(
       ShareParams(
         text: content,
         subject: subject,
         sharePositionOrigin: sharePositionOrigin,
       ),
     );
+    return result.status == ShareResultStatus.success;
   }
 
   @override
