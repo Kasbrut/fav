@@ -19,7 +19,7 @@ const Map<String, String> kBundledScriptHashes = {
   'install_wireguard.sh':
       '7632ba46911534c0e340cd51f4dc0897c15739700f8904f30a449c1d0b265274',
   'lib/common.sh':
-      '6beafe0fb367de136fb8d642b03b1b9f805b9fb6769046319411629c160eafbc',
+      'ea4bb9e24886d33fdc3e7d996bab01d988f5b464139b16a9385c37dd8ed752b9',
   'lib/firewall_manager.py':
       '9933d4af43bba41f37fa5cbb9c3d3cd623d5b77ea8a90ea7817e3f5ae9ba7b73',
   'lib/network_probe.py':
@@ -57,7 +57,7 @@ const Map<String, String> kBundledScriptHashes = {
   'modules/70_start_service.sh':
       '221e2f29319d1238924f6a5e0706837a4cdb4840342256ac91932ef29d497469',
   'modules/80_hardening.sh':
-      'f89b34f9c49dfbbe8f9f2aa4e8254af4e3c444100527cc72dce140966c8adcde',
+      '73afe7e183c558c923d1a14fdfa40f435eda92b1f83a99fffbcd2518ffd2548c',
   'modules/90_health_check.sh':
       '60946eba106f1dfc060d7b38e0da786715539cb0facbd3c7b1ae4dae44e786f6',
   'modules/99_finalize.sh':
@@ -75,7 +75,7 @@ const Map<String, String> kBundledScriptHashes = {
   'teardown/modules/50_remove_config.sh':
       'e5808f91b7ab1bf859e990eecc67bc4432b2a9ed3954a6e9d0513366f1eb43f4',
   'teardown/modules/60_remove_fail2ban_jail.sh':
-      '133989cd3f9f86cfade76bfc10e355176e5e1561ccee73ae1d87722013f0a596',
+      '072f5a9f394e2073ebdd6449ee7e8acb0bf3d409a30bbd0483671e125ce90134',
   'teardown_wireguard.sh':
       '442c03a72f5cc8b3b053fc882730c0d2c7e30149c7a3cb9c4ad23afb5350fb03',
   'wg-monitor.sh':
@@ -84,7 +84,7 @@ const Map<String, String> kBundledScriptHashes = {
 
 /// Expected canonical hash over the whole bundled script set (spec §8.6).
 const String kBundledScriptSetHash =
-    'd23d10199bc7c3ec675bcd897bd31616990092186bdaa145de678fb866dfad31';
+    'e757302c9242877d6a5ce524f56c906ced26ba3451a8436560fea248154ca3a9';
 
 /// Verifies the bundled scripts against the compiled-in hashes (spec §8.6).
 class ScriptIntegrityVerifier {

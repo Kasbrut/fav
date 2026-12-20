@@ -144,8 +144,8 @@ setup() {
 
 @test "remove_fail2ban_jail deletes only FAV's jail file" {
   mkdir -p "$WG_ROOT/etc/fail2ban/jail.d"
-  printf '[sshd]\nenabled = true\n' \
-    >"$WG_ROOT/etc/fail2ban/jail.d/sshd.local"
+  source "$SCRIPTS_DIR/lib/common.sh"
+  fav_sshd_jail 2222 >"$WG_ROOT/etc/fail2ban/jail.d/sshd.local"
 
   run_module teardown/modules/60_remove_fail2ban_jail.sh \
     run_remove_fail2ban_jail
@@ -157,4 +157,26 @@ setup() {
   run_module teardown/modules/60_remove_fail2ban_jail.sh \
     run_remove_fail2ban_jail
   [ "$status" -eq 0 ]
+}
+
+@test "custom jails, local edits and symlinks survive install and teardown" {
+  source "$SCRIPTS_DIR/lib/common.sh"
+  local jail=$WG_ROOT/etc/fail2ban/jail.d/sshd.local
+  mkdir -p "$(dirname "$jail")"
+  fav_sshd_jail 22 >"$WG_ROOT/policy"
+  for kind in custom edited symlink; do
+    rm -f "$jail"
+    case "$kind" in
+      custom) printf '[sshd]\nenabled = true\n' >"$jail" ;;
+      edited) { fav_sshd_jail 22; echo 'ignoreip = 127.0.0.1'; } >"$jail" ;;
+      symlink) ln -s "$WG_ROOT/policy" "$jail" ;;
+    esac
+    cp "$jail" "$WG_ROOT/before"
+    run_module modules/80_hardening.sh run_hardening
+    [ "$status" -ne 0 ]
+    run_module teardown/modules/60_remove_fail2ban_jail.sh run_remove_fail2ban_jail
+    [ "$status" -eq 0 ]
+    cmp "$WG_ROOT/before" "$jail"
+    if [[ $kind == symlink ]]; then [ -L "$jail" ]; fi
+  done
 }
