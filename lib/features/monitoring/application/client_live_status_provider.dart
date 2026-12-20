@@ -48,23 +48,9 @@ clientLiveStatusProvider = Provider.autoDispose
     .family<ClientLiveStatus, ClientLiveStatusKey>((ref, key) {
       final polling = ref.watch(monitorPollingControllerProvider(key.serverId));
 
-      // Surface transient transport errors as the matching Unknown case.
-      if (polling.lastErrorReason != null && polling.snapshot == null) {
-        return ClientLiveStatusUnknown(polling.lastErrorReason!);
-      }
-
-      final snapshot = polling.snapshot;
-      if (snapshot == null) {
-        return const ClientLiveStatusUnknown(
-          ClientLiveStatusUnknownReason.sshDown,
-        );
-      }
-      final age = DateTime.now().toUtc().difference(snapshot.generatedAt);
-      if (age > kMonitorAgentStaleThreshold) {
-        return const ClientLiveStatusUnknown(
-          ClientLiveStatusUnknownReason.agentStale,
-        );
-      }
+      final reason = polling.unavailableReason(DateTime.now());
+      if (reason != null) return ClientLiveStatusUnknown(reason);
+      final snapshot = polling.snapshot!;
 
       final matches = snapshot.peers.where(
         (p) => p.publicKey == key.peerPublicKey,

@@ -40,6 +40,20 @@ class MonitorPollingState {
   /// Latest snapshot pulled from the agent, or `null` until one arrives.
   final PeersStateSnapshot? snapshot;
 
+  /// A cached snapshot is useful for history, but must never imply that
+  /// peers are still connected after a failed poll or an agent outage.
+  ClientLiveStatusUnknownReason? unavailableReason(DateTime now) {
+    if (lastErrorReason != null) return lastErrorReason;
+    final data = snapshot;
+    if (data == null || lastError != null) {
+      return ClientLiveStatusUnknownReason.sshDown;
+    }
+    if (now.difference(data.generatedAt).abs() > kMonitorAgentStaleThreshold) {
+      return ClientLiveStatusUnknownReason.agentStale;
+    }
+    return null;
+  }
+
   /// Last error during polling, when any (transient transport / parse).
   final AppException? lastError;
 

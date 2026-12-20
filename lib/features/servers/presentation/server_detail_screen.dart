@@ -17,7 +17,6 @@ import 'package:fav/features/install/application/user_key_service.dart';
 import 'package:fav/features/install/data/ssh/host_key_change_registry.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/monitoring/application/monitor_polling_controller.dart';
-import 'package:fav/features/monitoring/domain/client_live_status.dart';
 import 'package:fav/features/peers/application/peers_controller.dart';
 import 'package:fav/features/peers/presentation/peers_list_section.dart';
 import 'package:fav/features/servers/application/package_check.dart';
@@ -626,9 +625,7 @@ class _InstallStatusBadge extends ConsumerWidget {
       return StatusBadge(label: l10n.statusNotInstalled);
     }
     final polling = ref.watch(monitorPollingControllerProvider(server.id));
-    final agentMissing =
-        polling.lastErrorReason == ClientLiveStatusUnknownReason.notInstalled;
-    if (polling.snapshot == null || agentMissing) {
+    if (polling.unavailableReason(DateTime.now()) != null) {
       return StatusBadge(
         label: l10n.statusWireguardInstalled,
         variant: StatusBadgeVariant.success,
