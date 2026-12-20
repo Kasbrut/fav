@@ -95,7 +95,18 @@ void main() {
     final client = RecordingSshClient(
       onRun: (command) {
         calls++;
-        return poll(runningState, calls >= 2 ? '0' : '');
+        final raw = runningState.replaceFirst(
+          '"warnings":[]',
+          '"warnings":["sensitive"]',
+        );
+        if (calls < 3) return poll(raw, '');
+        return poll(
+          raw.replaceFirst(
+            '"probe":',
+            '"install_pkgs":{"status":"error","error":"private"},"probe":',
+          ),
+          '1',
+        );
       },
     );
 
@@ -109,6 +120,11 @@ void main() {
           maxBackoff: fastInterval,
         );
 
+    final remote = output.lines.where((line) => line.contains('remote'));
+    expect(remote, hasLength(3));
+    expect(remote.first, endsWith('remoteStepDone probe'));
+    expect(remote.elementAt(1), endsWith('remoteWarning'));
+    expect(remote.last, endsWith('remoteStepError install_pkgs'));
     expect(
       output.lines,
       contains(matches(RegExp('run-1.*probe.*done'))),
@@ -116,7 +132,7 @@ void main() {
     );
     expect(
       output.lines,
-      contains(matches(RegExp('run-1.*exit 0'))),
+      contains(matches(RegExp('run-1.*exit 1'))),
       reason: 'the terminal outcome must be logged',
     );
   });

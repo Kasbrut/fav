@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fav/core/diagnostics/diagnostic_event.dart';
+import 'package:fav/core/diagnostics/installer_step_key.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/core/persistence/secure_store.dart';
@@ -42,7 +43,13 @@ final class DiagnosticRecord {
       final code = data['code'] == null
           ? null
           : ErrorCode.values.firstWhere((e) => e.id == data['code']);
-      final record = DiagnosticRecord(time, DiagnosticEvent(kind, code: code));
+      final step = data['step'] == null
+          ? null
+          : InstallerStepKey.parse(data['step'] as String);
+      final record = DiagnosticRecord(
+        time,
+        DiagnosticEvent(kind, code: code, step: step),
+      );
       return jsonEncode(record.toMap()) == raw ? record : null;
     } on Object {
       return null;

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:fav/core/diagnostics/diagnostic_event.dart';
+import 'package:fav/core/diagnostics/installer_step_key.dart'
+    show InstallerStepKey;
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/install/application/install_ssh.dart';
@@ -251,6 +253,11 @@ class RunPollingController extends Notifier<RunPollingState> {
 
   Future<void> _applyOutput(RunFileOutput output) async {
     final parsed = _parser.tryParse(output.stateRaw);
+    if (parsed != null &&
+        parsed.runId == _run.runId &&
+        _run.runType == RunType.install) {
+      _recordChanges(parsed);
+    }
     if (output.exitRaw.isNotEmpty) {
       await _finishWithExit(output.exitRaw, parsed);
       return;
@@ -272,6 +279,27 @@ class RunPollingController extends Notifier<RunPollingState> {
     _logStepsIfChanged(parsed);
     state = RunPollingState(run: updated, warnings: parsed.warnings);
     await _save(updated);
+  }
+
+  // Compare before replacing _run, including the final poll with an exit file.
+  void _recordChanges(ParsedRunState parsed) {
+    final previous = {for (final step in _run.steps) step.key: step.status};
+    for (final step in parsed.steps) {
+      if (previous[step.key] == step.status) continue;
+      final key = InstallerStepKey.parse(step.key);
+      if (key == null) continue;
+      final event = switch (step.status) {
+        StepStatus.pending => null,
+        StepStatus.running => DiagnosticKind.remoteStepRunning,
+        StepStatus.done => DiagnosticKind.remoteStepDone,
+        StepStatus.skipped => DiagnosticKind.remoteStepSkipped,
+        StepStatus.error => DiagnosticKind.remoteStepError,
+      };
+      if (event != null) DiagnosticEvent(event, step: key).record(_logger);
+    }
+    if (parsed.warnings.length > state.warnings.length) {
+      const DiagnosticEvent(DiagnosticKind.remoteWarning).record(_logger);
+    }
   }
 
   void _logStepsIfChanged(ParsedRunState parsed) {

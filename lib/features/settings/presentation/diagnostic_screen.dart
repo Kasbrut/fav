@@ -2,6 +2,7 @@ import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
+import 'package:fav/features/install/presentation/install_step_labels.dart';
 import 'package:fav/features/settings/application/diagnostic_export.dart';
 import 'package:fav/features/settings/presentation/widgets/diagnostic_preview.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -193,7 +194,13 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                       ? Theme.of(context).colorScheme.error
                       : null,
                 ),
-                title: Text(event.kind.name),
+                title: Text(
+                  [
+                    event.kind.name,
+                    if (event.step case final step?)
+                      installStepLabel(t, step.value),
+                  ].join(' · '),
+                ),
                 subtitle: Text(
                   [row.time.toIso8601String(), ?event.code?.id].join('\n'),
                 ),

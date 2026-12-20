@@ -1,27 +1,11 @@
 import 'dart:convert';
 
+import 'package:fav/core/diagnostics/installer_step_key.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/install/domain/install_step.dart';
 import 'package:meta/meta.dart';
 
-/// Canonical ordered list of installation step keys (mirrors `common.sh`).
-const List<String> kRunStepKeys = [
-  'probe',
-  'install_pkgs',
-  'network_probe',
-  'create_user',
-  'deploy_app_key',
-  'deploy_user_keys',
-  'generate_keys',
-  'write_server_conf',
-  'firewall_guard',
-  'enable_forwarding',
-  'firewall',
-  'start_service',
-  'hardening',
-  'health_check',
-  'finalize',
-];
+export 'package:fav/core/diagnostics/installer_step_key.dart' show kRunStepKeys;
 
 /// Immutable snapshot parsed from a run state file (spec §7.4).
 @immutable
