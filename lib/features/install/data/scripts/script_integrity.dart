@@ -33,7 +33,7 @@ const Map<String, String> kBundledScriptHashes = {
   'lib/wg-monitor.timer':
       '3dea2558b20fdfb2e1c5783dbc005b4215fe3b9a362504d73a26563b8d14c9c7',
   'modules/00_probe.sh':
-      'adf3b83e23750a1e322b48d5775f78ef39c2937d69bbe3ac1c743341ae509708',
+      '71652877471e2b0eba683f3259fd1f787105ed70ac5a883aed77337c1257a552',
   'modules/10_install_pkgs.sh':
       '85419bb0510c1a2145b6aa3868defb2a9561e74c0b651f05d516f1140e20484b',
   'modules/15_network_probe.sh':
@@ -84,7 +84,7 @@ const Map<String, String> kBundledScriptHashes = {
 
 /// Expected canonical hash over the whole bundled script set (spec §8.6).
 const String kBundledScriptSetHash =
-    '9efe9b9c57b2ba4019d61a813163458961b49be0ba90ef6f0277429ba8dd8264';
+    '024575309e6515788e8a83d4686425e51b5687837c800632d9f0d4d604a4c4f3';
 
 /// Verifies the bundled scripts against the compiled-in hashes (spec §8.6).
 class ScriptIntegrityVerifier {
