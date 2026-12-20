@@ -421,7 +421,7 @@
   "restoreDefaultsDone": "Varsayılan seçenekler geri yüklendi.",
   "valueNotSet": "Ayarlanmadı",
   "validationSubnet": ".0 ile biten bir IPv4 ağ adresi girin (örneğin, 10.13.13.0).",
-  "validationMtu": "576 ile 1500 arasında bir MTU girin.",
+  "validationMtu": "1280 ile 1500 arasında bir MTU girin.",
   "validationDns": "Virgülle ayrılmış geçerli IP adresleri listesi girin.",
   "validationInterfaceName": "Geçerli bir arayüz adı girin.",
   "validationPublicEndpoint": "Geçerli bir sunucu veya IP adresi girin.",

@@ -32,6 +32,23 @@ Future<void> _toggleHardening(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('MTU matches the full-tunnel profile limits', (tester) async {
+    await _pumpScreen(tester);
+    await tester.tap(find.text('MTU'));
+    await tester.pumpAndSettle();
+    final field = find.byType(TextFormField);
+    final confirm = find.widgetWithText(FilledButton, 'Confirm');
+    await tester.enterText(field, '1279');
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1280'), findsOneWidget);
+    await tester.enterText(field, '1280');
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(find.text('1280'), findsOneWidget);
+  });
+
   testWidgets('advanced settings remain readable at double text size', (
     tester,
   ) async {
