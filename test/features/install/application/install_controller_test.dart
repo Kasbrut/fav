@@ -223,6 +223,16 @@ void main() {
     expect((state as InstallFailure).error.code, ErrorCode.scriptInvalid);
   });
 
+  test('opening the app does not create an installer event', () {
+    final output = CapturingLogOutput();
+    final container = makeContainer(
+      client: RecordingSshClient(),
+      logger: capturingLogger(output),
+    );
+    expect(container.read(installControllerProvider), isA<InstallIdle>());
+    expect(output.lines, isEmpty);
+  });
+
   test('logs every state transition with the failure code', () async {
     final output = CapturingLogOutput();
     final container = makeContainer(

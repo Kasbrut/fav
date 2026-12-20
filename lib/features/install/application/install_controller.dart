@@ -203,7 +203,10 @@ class InstallController extends Notifier<InstallFlowState> {
 
   @override
   InstallFlowState build() {
-    listenSelf((previous, next) => _recordTransition(next));
+    listenSelf((previous, next) {
+      // Initial provider creation is not an installation transition.
+      if (previous != null) _recordTransition(next);
+    });
     return const InstallIdle();
   }
 
