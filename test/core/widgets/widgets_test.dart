@@ -25,6 +25,26 @@ import '../../support/widget_harness.dart';
 /// Widget tests for the shared design-system component library.
 void main() {
   group('StatusBadge', () {
+    testWidgets('long labels wrap beside icons at double text size', (
+      tester,
+    ) async {
+      const label = 'WireGuard-Verbindung eingerichtet';
+      await pumpThemed(
+        tester,
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const Align(
+            child: SizedBox(
+              width: 188,
+              child: StatusBadge(label: label, icon: Icons.check),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.text(label)).height, greaterThan(40));
+    });
+
     for (final brightness in Brightness.values) {
       testWidgets('renders every variant in $brightness', (tester) async {
         for (final variant in StatusBadgeVariant.values) {
