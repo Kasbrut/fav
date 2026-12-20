@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fav/core/crypto/sha256_hasher.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/editable_script_catalog.dart';
@@ -13,6 +14,7 @@ void main() {
   UserScript override(String id, String content) => UserScript.fromContent(
     id: id,
     content: content,
+    originalHash: sha256Hex(utf8.encode('# $id\n')),
     createdAt: DateTime(2026),
   );
 
@@ -142,6 +144,49 @@ void main() {
     );
   });
 
+  for (final hash in [null, 'old']) {
+    test(
+      'missing or changed baseline blocks only its operation ($hash)',
+      () async {
+        final script = UserScript.fromContent(
+          id: kOrchestratorScript,
+          content: '# keep me',
+          originalHash: hash,
+          createdAt: DateTime.utc(2026),
+        );
+        final repo = InMemoryUserScriptRepository([script]);
+        final resolver = fakeResolver(repo);
+        final blocked = throwsA(
+          isA<AppException>().having(
+            (error) => error.code,
+            'code',
+            ErrorCode.scriptReview,
+          ),
+        );
+        await expectLater(resolver.bytesFor(script.id), blocked);
+        await expectLater(resolver.effectiveBundle(), blocked);
+        expect(await resolver.bytesFor(kPeerAddScript), isNotEmpty);
+        expect(await repo.getById(script.id), script);
+      },
+    );
+  }
+
+  test('a stale peer customization does not block installation', () async {
+    final repo = InMemoryUserScriptRepository([
+      UserScript.fromContent(
+        id: kPeerAddScript,
+        content: 'old',
+        createdAt: DateTime.utc(2026),
+      ),
+    ]);
+    final resolver = fakeResolver(repo);
+    expect(await resolver.effectiveBundle(), same(resolver.pristineBundle));
+    await expectLater(
+      resolver.bytesFor(kPeerAddScript),
+      throwsA(isA<AppException>()),
+    );
+  });
+
   test('every editor selection matches the effective upload', () async {
     final repo = InMemoryUserScriptRepository([
       for (final entry in editableScripts)
@@ -151,7 +196,12 @@ void main() {
     final bundle = await resolver.effectiveBundle();
     for (final entry in editableScripts) {
       final bytes = await resolver.bytesFor(entry.path);
-      expect(utf8.decode(bytes), '# custom ${entry.id}');
+      expect(
+        utf8.decode(bytes),
+        entry.path == kReopenSshScript
+            ? '# ${entry.id}\n'
+            : '# custom ${entry.id}',
+      );
       if (!isPeerScriptPath(entry.path)) {
         expect(
           bundle.assets.singleWhere((a) => a.relativePath == entry.path).bytes,

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:fav/core/crypto/sha256_hasher.dart';
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/install/application/install_controller.dart';
@@ -1286,12 +1287,34 @@ AllowedIPs = 0.0.0.0/0, ::/0
     expect(client.closeCount, 1);
   });
 
+  test(
+    'legacy overrides stop installation before SSH and request review',
+    () async {
+      final client = RecordingSshClient();
+      final container = makeContainer(
+        client: client,
+        userScripts: InMemoryUserScriptRepository([
+          UserScript.fromContent(
+            id: 'disable_root_ssh.sh',
+            content: 'old',
+            createdAt: DateTime.utc(2026),
+          ),
+        ]),
+      );
+      await startInstall(container);
+      final state = container.read(installControllerProvider) as InstallFailure;
+      expect(state.error.code, ErrorCode.scriptReview);
+      expect(client.runCommands, isEmpty);
+    },
+  );
+
   test('proceeds to confirmation even when a script override exists', () async {
     // Global overrides are resolved by EffectiveScriptResolver, not the
     // controller; a present override must not break the start flow. The
     // override-effect coverage lives in effective_script_resolver_test.
     final override = UserScript.fromContent(
-      id: 'install_wireguard.sh',
+      id: 'disable_root_ssh.sh',
+      originalHash: sha256Hex('# script'.codeUnits),
       content: '#!/bin/bash\n# customized\n',
       createdAt: DateTime(2026, 5, 19),
     );

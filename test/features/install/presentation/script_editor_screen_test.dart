@@ -99,6 +99,30 @@ void main() {
     expect(find.text('Customized'), findsOneWidget);
   });
 
+  testWidgets('legacy changes need an explicit review before use', (
+    tester,
+  ) async {
+    final legacy = UserScript.fromContent(
+      id: kOrchestratorScript,
+      content: '# legacy\n',
+      createdAt: DateTime.utc(2026),
+    );
+    final repo = InMemoryUserScriptRepository([legacy]);
+    await _pumpEditor(tester, userScripts: repo);
+    expect(find.textContaining('Review this customization'), findsOneWidget);
+    expect(find.text('Approve changes'), findsNothing);
+    await tester.tap(find.text('View changes'));
+    await tester.pumpAndSettle();
+    expect(await repo.getById(legacy.id), legacy);
+    await tester.tap(find.text('Approve changes'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Review this customization'), findsNothing);
+    expect(
+      utf8.decode(await fakeResolver(repo).bytesFor(legacy.id)),
+      legacy.content,
+    );
+  });
+
   testWidgets('Save warns on suspicious patterns and Cancel aborts', (
     tester,
   ) async {

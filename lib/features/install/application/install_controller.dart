@@ -317,6 +317,9 @@ class InstallController extends Notifier<InstallFlowState> {
       // with scriptContentHash (peer-only overrides don't affect an install).
       scriptWasModified =
           bundle.bundleHash != resolver.pristineBundle.bundleHash;
+    } on AppException catch (error) {
+      state = InstallFailure(error: error);
+      return;
     } on Object {
       state = const InstallFailure(
         error: AppException(ErrorCode.scriptInvalid),

@@ -15,6 +15,7 @@ void main() {
 
   UserScript buildScript(String id, {DateTime? createdAt, String? content}) {
     return UserScript.fromContent(
+      originalHash: 'baseline',
       id: id,
       content: content ?? '#!/bin/bash\n# version $id\n',
       createdAt: createdAt ?? DateTime(2026, 5, 18),
