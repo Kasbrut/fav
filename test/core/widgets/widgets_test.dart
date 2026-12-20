@@ -94,80 +94,101 @@ void main() {
     });
   });
 
-  group('PrimaryButton', () {
-    testWidgets('invokes onPressed when enabled', (tester) async {
-      var pressed = false;
-      await pumpThemed(
-        tester,
-        PrimaryButton(label: 'Go', onPressed: () => pressed = true),
-      );
-      await tester.tap(find.byType(PrimaryButton));
-      expect(pressed, isTrue);
-    });
+  for (final primary in [true, false]) {
+    group(primary ? 'PrimaryButton' : 'SecondaryButton', () {
+      Widget button({
+        String label = 'Continue',
+        IconData? icon,
+        VoidCallback? onPressed,
+        bool loading = false,
+      }) => primary
+          ? PrimaryButton(
+              label: label,
+              icon: icon,
+              onPressed: onPressed,
+              isLoading: loading,
+            )
+          : SecondaryButton(
+              label: label,
+              icon: icon,
+              onPressed: onPressed,
+              isLoading: loading,
+            );
 
-    testWidgets('shows a spinner and is disabled while loading', (
-      tester,
-    ) async {
-      var pressed = false;
-      await pumpThemed(
-        tester,
-        PrimaryButton(
-          label: 'Go',
-          isLoading: true,
-          onPressed: () => pressed = true,
-        ),
-        settle: false,
-      );
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Go'), findsNothing);
-      expect(
-        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-        isNull,
-      );
-      await tester.tap(find.byType(PrimaryButton));
-      expect(pressed, isFalse);
-    });
-  });
+      final control = find.byType(primary ? FilledButton : OutlinedButton);
 
-  group('SecondaryButton', () {
-    testWidgets('invokes onPressed and renders its icon', (tester) async {
-      var pressed = false;
-      await pumpThemed(
+      testWidgets('fills the available width and forwards one tap', (
         tester,
-        SecondaryButton(
-          label: 'Advanced',
-          icon: Icons.tune,
-          onPressed: () => pressed = true,
-        ),
-      );
-      expect(find.byIcon(Icons.tune), findsOneWidget);
-      await tester.tap(find.byType(SecondaryButton));
-      expect(pressed, isTrue);
-    });
+      ) async {
+        var taps = 0;
+        await pumpThemed(tester, button(onPressed: () => taps++));
+        expect(tester.getSize(control).width, 360);
+        expect(find.text('Continue'), findsOneWidget);
+        expect(find.byType(Icon), findsNothing);
+        await tester.tap(control);
+        expect(taps, 1);
+      });
 
-    testWidgets('shows a spinner and blocks taps while loading', (
-      tester,
-    ) async {
-      var presses = 0;
-      await pumpThemed(
+      testWidgets('a missing callback disables the action without a spinner', (
         tester,
-        SecondaryButton(
-          label: 'Cancel',
-          isLoading: true,
-          onPressed: () => presses++,
-        ),
-        settle: false,
-      );
+      ) async {
+        await pumpThemed(tester, button(icon: Icons.tune));
+        expect(find.byIcon(Icons.tune), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(tester.widget<ButtonStyleButton>(control).onPressed, isNull);
+      });
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(
-        tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
-        isNull,
-      );
-      await tester.tap(find.byType(SecondaryButton));
-      expect(presses, 0);
+      testWidgets('long labels wrap beside the icon with enlarged text', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(280, 480);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        const label = 'Show detailed installation instructions';
+        var taps = 0;
+        await pumpThemed(
+          tester,
+          button(label: label, icon: Icons.tune, onPressed: () => taps++),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text(label), findsOneWidget);
+        expect(find.byIcon(Icons.tune), findsOneWidget);
+        await tester.tap(control);
+        expect(taps, 1);
+      });
+
+      for (final brightness in Brightness.values) {
+        testWidgets(
+          'loading blocks taps and keeps its accessible name in $brightness',
+          (tester) async {
+            var taps = 0;
+            await pumpThemed(
+              tester,
+              button(icon: Icons.tune, loading: true, onPressed: () => taps++),
+              brightness: brightness,
+              settle: false,
+            );
+            final spinner = tester.widget<CircularProgressIndicator>(
+              find.byType(CircularProgressIndicator),
+            );
+            final colors = Theme.of(tester.element(control)).colorScheme;
+            expect(
+              spinner.valueColor?.value,
+              primary ? colors.onPrimary : colors.primary,
+            );
+            expect(find.bySemanticsLabel('Continue'), findsOneWidget);
+            expect(find.text('Continue'), findsNothing);
+            expect(find.byIcon(Icons.tune), findsNothing);
+            expect(tester.widget<ButtonStyleButton>(control).onPressed, isNull);
+            await tester.tap(control);
+            expect(taps, 0);
+          },
+        );
+      }
     });
-  });
+  }
 
   group('SectionHeader', () {
     testWidgets('uppercases the label and shows the hint', (tester) async {
