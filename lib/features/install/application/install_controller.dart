@@ -35,6 +35,7 @@ import 'package:fav/features/install/domain/new_user_spec.dart';
 import 'package:fav/features/install/domain/run_paths.dart';
 import 'package:fav/features/install/domain/script_source.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
+import 'package:fav/features/peers/application/first_peer_label.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
 import 'package:fav/features/peers/data/secure_peer_secret_repository.dart';
 import 'package:fav/features/peers/domain/peer.dart';
@@ -44,6 +45,7 @@ import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/domain/wireguard_installation.dart';
+import 'package:fav/features/settings/application/locale_override_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 import 'package:uuid/uuid.dart';
@@ -1369,10 +1371,7 @@ class InstallController extends Notifier<InstallFlowState> {
     final peer = Peer(
       id: peerId,
       serverId: _server.id,
-      // The "First client" label is editable post-install via the rename
-      // dialog; it is stored as a plain English string so the persistent
-      // value is stable across device-language changes.
-      label: 'First client',
+      label: firstPeerLabel(ref.read(localeOverrideProvider)),
       address: profile.address,
       ipv6Address: profile.ipv6Address,
       publicKey: profile.clientPublicKey,
