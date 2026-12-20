@@ -3,9 +3,13 @@ import 'dart:convert';
 import 'package:archive/archive.dart';
 import 'package:fav/core/diagnostics/diagnostic_event.dart';
 import 'package:fav/core/diagnostics/diagnostic_journal.dart';
+import 'package:fav/core/diagnostics/installer_step_key.dart';
 import 'package:fav/core/errors/app_exception.dart';
+import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/settings/application/diagnostic_export.dart';
 import 'package:fav/features/settings/presentation/diagnostic_screen.dart';
+import 'package:fav/features/settings/presentation/widgets/diagnostic_entry.dart';
+import 'package:fav/features/settings/presentation/widgets/diagnostic_preview.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +45,9 @@ void main() {
     WidgetTester tester,
     _History history, {
     Future<bool> Function(DiagnosticExport)? save,
+    Locale? locale,
+    ThemeData? theme,
+    double scale = 1,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -48,15 +55,131 @@ void main() {
           diagnosticJournalProvider.overrideWithValue(history),
           if (save != null) diagnosticSaveProvider.overrideWithValue(save),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          theme: theme ?? lightTheme,
+          locale: locale,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: DiagnosticScreen(),
+          home: const DiagnosticScreen(),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'remote steps have a localized description and separate stable codes',
+    (tester) async {
+      final history = _History();
+      history.rows
+        ..clear()
+        ..add(
+          DiagnosticRecord(
+            DateTime.now(),
+            DiagnosticEvent(
+              DiagnosticKind.remoteStepError,
+              step: InstallerStepKey.parse('install_pkgs'),
+            ),
+          ),
+        );
+      await open(tester, history, locale: const Locale('it'));
+      final t = AppLocalizations.of(
+        tester.element(find.byType(DiagnosticScreen)),
+      )!;
+      expect(find.text(t.journalError), findsOneWidget);
+      expect(
+        find.text('${t.stepInstallPkgs} · ${t.stepStatusError}'),
+        findsOneWidget,
+      );
+      expect(find.text('remoteStepError'), findsOneWidget);
+      expect(find.text('install_pkgs'), findsOneWidget);
+    },
+  );
+
+  for (final (locale, theme, size) in [
+    ('de', darkTheme, const Size(320, 640)),
+    ('uk', lightTheme, const Size(640, 320)),
+  ]) {
+    testWidgets('journal and exact preview wrap at 200% in $locale', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final history = _History();
+      history.rows.insert(
+        0,
+        DiagnosticRecord(
+          DateTime.now(),
+          const DiagnosticEvent(
+            DiagnosticKind.aptUnknown,
+            phase: AptPhase.status,
+          ),
+        ),
+      );
+      await open(
+        tester,
+        history,
+        theme: theme,
+        locale: Locale(locale),
+        scale: 2,
+      );
+      final t = AppLocalizations.of(
+        tester.element(find.byType(DiagnosticScreen)),
+      )!;
+      final preview = find.text(t.journalPreview);
+      await tester.ensureVisible(preview);
+      await tester.pumpAndSettle();
+      await tester.tap(preview);
+      await tester.pumpAndSettle();
+      expect(find.text(t.journalWarning), findsOneWidget);
+      final exact = find.text(jsonEncode(history.rows.first.toMap()));
+      await tester.scrollUntilVisible(
+        exact,
+        180,
+        scrollable: find.descendant(
+          of: find.byType(DiagnosticPreview),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final finder in [
+        find.textContaining(t.aptUncertain),
+        find.text(t.journalCaution),
+      ]) {
+        expect(
+          find.descendant(of: find.byType(DiagnosticPreview), matching: finder),
+          findsOneWidget,
+        );
+      }
+      expect(exact, findsOneWidget);
+      expect(find.text(t.actionSave).hitTestable(), findsOneWidget);
+      await tester.tap(find.text(t.actionCancel));
+      await tester.pumpAndSettle();
+      expect(find.byType(DiagnosticPreview), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('large snapshots build only visible rows and nearby entries', (
+    tester,
+  ) async {
+    final history = _History();
+    history.rows.addAll(List.filled(40000, history.rows.first));
+    await open(tester, history);
+    expect(find.byType(DiagnosticEntry).evaluate().length, lessThan(30));
+    await tester.tap(find.text('Preview ZIP'));
+    await tester.pumpAndSettle();
+    expect(find.text('Preview ZIP (40002)'), findsOneWidget);
+    expect(find.byType(DiagnosticEntry).evaluate().length, lessThan(30));
+  });
 
   testWidgets('only confirmed, previewed lines enter the ZIP', (tester) async {
     DiagnosticExport? saved;

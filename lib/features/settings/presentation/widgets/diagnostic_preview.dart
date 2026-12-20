@@ -1,6 +1,8 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_banner.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/features/settings/application/diagnostic_export.dart';
+import 'package:fav/features/settings/presentation/widgets/diagnostic_entry.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,24 +31,26 @@ class DiagnosticPreview extends StatelessWidget {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '${t.journalPreview} (${snapshot.count})',
-                            style: Theme.of(context).textTheme.titleLarge,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              '${t.journalPreview} (${snapshot.count})',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
-                          Text(t.journalWarning),
-                          const Divider(),
+                          AppBanner(
+                            icon: Icons.lock_open_outlined,
+                            variant: AppBannerVariant.warning,
+                            message: t.journalWarning,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
                         ],
                       );
                     }
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sm,
-                      ),
-                      child: Text(
-                        snapshot.line(index - 1),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                    return DiagnosticEntry(
+                      record: snapshot.recordAt(index - 1),
+                      exportLine: snapshot.line(index - 1),
                     );
                   },
                 ),
