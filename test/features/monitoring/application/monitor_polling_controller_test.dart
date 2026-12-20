@@ -77,6 +77,31 @@ void main() {
   PeersStateSnapshot sampleSnapshot() =>
       const PeersStateParser().tryParse(snapshotJson)!;
 
+  test('live count and peer status reject stale or untrusted data', () {
+    final snapshot = sampleSnapshot();
+    final state = MonitorPollingState(snapshot: snapshot);
+    final now = snapshot.generatedAt;
+    expect(
+      state.unavailableReason(now.add(kMonitorAgentStaleThreshold)),
+      isNull,
+    );
+    for (final seconds in [-91, 91]) {
+      expect(
+        state.unavailableReason(now.add(Duration(seconds: seconds))),
+        ClientLiveStatusUnknownReason.agentStale,
+      );
+    }
+    for (final reason in ClientLiveStatusUnknownReason.values) {
+      final failed = state.copyWith(lastErrorReason: reason);
+      expect(failed.snapshot, isNotNull);
+      expect(failed.unavailableReason(now), reason);
+    }
+    expect(
+      const MonitorPollingState().unavailableReason(now),
+      ClientLiveStatusUnknownReason.sshDown,
+    );
+  });
+
   ProviderContainer makeContainer({
     required MonitorRepository repo,
     required FakeServerRepository servers,

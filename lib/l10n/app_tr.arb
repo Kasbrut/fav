@@ -107,6 +107,7 @@
   "metaPublicIp": "Genel IP",
   "metaInterfaces": "Ağ arayüzleri",
   "metaHostname": "Ana bilgisayar adı",
+  "serverInfoChecked": "Kontrol edildi · {date}",
   "metaLastSeen": "Son görülme",
   "metaAddedOn": "Eklenme tarihi",
   "detailNotProbed": "Sistem bilgisi henüz mevcut değil.",

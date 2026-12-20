@@ -107,6 +107,7 @@
   "metaPublicIp": "公网 IP",
   "metaInterfaces": "网络接口",
   "metaHostname": "主机名",
+  "serverInfoChecked": "检查时间 · {date}",
   "metaLastSeen": "最后在线",
   "metaAddedOn": "添加于",
   "detailNotProbed": "系统信息尚不可用。",

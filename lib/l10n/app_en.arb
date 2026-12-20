@@ -225,6 +225,15 @@
   "metaPublicIp": "Public IP",
   "metaInterfaces": "Network interfaces",
   "metaHostname": "Hostname",
+  "serverInfoChecked": "Checked · {date}",
+  "@serverInfoChecked": {
+    "description": "Time of the last successful system information probe, in the device time zone.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "metaLastSeen": "Last seen",
   "metaAddedOn": "Added on",
   "detailNotProbed": "System information is not available yet.",
