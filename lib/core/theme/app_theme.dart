@@ -11,23 +11,12 @@ ThemeData _buildTheme({
   required Color canvas,
   required AppSemanticColors semantic,
 }) {
-  return ThemeData(
+  final theme = ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: canvas,
     textTheme: buildTextTheme().apply(
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
-    ),
-    appBarTheme: buildAppBarTheme(scheme),
-    cardTheme: buildCardTheme(scheme),
-    listTileTheme: ListTileThemeData(
-      iconColor: scheme.primary,
-      titleTextStyle: buildTextTheme().titleMedium?.copyWith(
-        color: scheme.onSurface,
-      ),
-      subtitleTextStyle: buildTextTheme().bodyMedium?.copyWith(
-        color: scheme.onSurfaceVariant,
-      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: scheme.surface,
@@ -49,6 +38,19 @@ ThemeData _buildTheme({
     dividerTheme: buildDividerTheme(scheme),
     snackBarTheme: buildSnackBarTheme(scheme),
     extensions: <ThemeExtension<dynamic>>[semantic],
+  );
+  return theme.copyWith(
+    appBarTheme: buildAppBarTheme(scheme, theme.textTheme),
+    cardTheme: buildCardTheme(scheme),
+    listTileTheme: ListTileThemeData(
+      iconColor: scheme.primary,
+      titleTextStyle: theme.textTheme.titleMedium?.copyWith(
+        color: scheme.onSurface,
+      ),
+      subtitleTextStyle: theme.textTheme.bodyMedium?.copyWith(
+        color: scheme.onSurfaceVariant,
+      ),
+    ),
   );
 }
 

@@ -12,13 +12,13 @@ final RoundedRectangleBorder _cardShape = RoundedRectangleBorder(
 );
 
 /// Builds the [AppBarTheme] — flat, surface-coloured, left-aligned title.
-AppBarTheme buildAppBarTheme(ColorScheme scheme) {
+AppBarTheme buildAppBarTheme(ColorScheme scheme, TextTheme text) {
   return AppBarTheme(
     centerTitle: false,
     elevation: 0,
     scrolledUnderElevation: 0,
     backgroundColor: scheme.surfaceContainerLow,
-    titleTextStyle: TextStyle(
+    titleTextStyle: text.titleLarge?.copyWith(
       color: scheme.onSurface,
       fontSize: 19,
       fontWeight: FontWeight.w500,
