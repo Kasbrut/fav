@@ -316,8 +316,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         outcomes.add(l10n.backupServerPending(server.label));
       }
     }
-    if (mounted)
+    if (mounted) {
       await ref.read(serverListControllerProvider.notifier).refresh();
+    }
     return outcomes;
   }
 
