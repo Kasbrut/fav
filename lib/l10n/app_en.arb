@@ -1,5 +1,11 @@
 {
   "@@locale": "en",
+  "backupRemotePeersUnknown": "Server peer count unknown. Servers may have peers even if this backup has no profiles.",
+  "backupSingleDevice": "Use the backup on one device only",
+  "backupSecurityOptions": "Security options",
+  "backupRestoreAndRevoke": "Restore and revoke peers",
+  "backupRecoveryFailed": "Local recovery failed. Reopen FAV before trying again.",
+  "backupMissingServer": "Some pending servers are missing from local data. FAV cannot verify them.",
   "appTitle": "FAV",
   "@appTitle": {
     "description": "Application title shown in the OS task switcher."
@@ -1784,9 +1790,9 @@
   "backupPasswordTooShort": "Use at least 12 characters.",
   "backupPasswordMismatch": "The passwords do not match.",
   "backupRestoreConfirmTitle": "Review restore options",
-  "backupRestoreSummary": "This backup contains {servers} servers and {peers} peer profiles.",
+  "backupRestoreSummary": "Servers in backup {servers}  ·  Peer profiles {peers}",
   "@backupRestoreSummary": {"placeholders": {"servers": {"type": "int"}, "peers": {"type": "int"}}},
-  "backupRotateKeysTitle": "Previous device lost, stolen or compromised?",
+  "backupRotateKeysTitle": "Replace SSH keys",
   "backupRotateKeysBody": "Generate a new FAV SSH key on every reachable hardened server, verify it, then remove the restored key. Create a new backup afterwards.",
   "backupRevokePeersTitle": "Revoke all existing peers",
   "backupRevokePeersBody": "Permanently disconnect and delete every existing WireGuard peer from each reachable server. This cannot be undone.",
@@ -1803,6 +1809,6 @@
   "backupRestoreResultTitle": "Restore results",
   "backupServerVerified": "✓ {label}: verified",
   "@backupServerVerified": {"placeholders": {"label": {"type": "String"}}},
-  "backupServerPending": "• {label}: could not be verified; no changes were made. Retry when the server is reachable",
+  "backupServerPending": "• {label} — Incomplete. Check the server before retrying.",
   "@backupServerPending": {"placeholders": {"label": {"type": "String"}}}
 }

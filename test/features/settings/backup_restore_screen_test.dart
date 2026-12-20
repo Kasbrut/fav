@@ -76,6 +76,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a populated installation explains why restore is disabled', (
+    tester,
+  ) async {
+    await tester.runAsync(() => database.runsBox.put('existing', {}));
+    await pump(tester, const Size(390, 844));
+    final t = AppLocalizations.of(
+      tester.element(find.byType(BackupRestoreScreen)),
+    )!;
+    expect(find.text(t.backupEmptyAppRequired), findsOneWidget);
+    expect(find.text(t.backupRecoveryFailed), findsNothing);
+    expect(
+      tester.widget<OutlinedButton>(find.bySubtype<OutlinedButton>()).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('recovery failure is distinct from an existing installation', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => database.preferencesBox.put('backup_restore_journal', {
+        'phase': 'writing',
+      }),
+    );
+    await pump(tester, const Size(390, 844));
+    final t = AppLocalizations.of(
+      tester.element(find.byType(BackupRestoreScreen)),
+    )!;
+    expect(find.text(t.backupRecoveryFailed), findsOneWidget);
+    expect(find.text(t.backupEmptyAppRequired), findsNothing);
+    expect(
+      tester.widget<OutlinedButton>(find.bySubtype<OutlinedButton>()).onPressed,
+      isNull,
+    );
+  });
+
   testWidgets(
     'missing server does not silently complete pending security work',
     (tester) async {
@@ -87,6 +123,23 @@ void main() {
         }),
       );
       await pump(tester, const Size(390, 844));
+      final t = AppLocalizations.of(
+        tester.element(find.byType(BackupRestoreScreen)),
+      )!;
+      expect(find.text(t.backupMissingServer), findsOneWidget);
+      expect(find.text(t.backupRotateKeysTitle), findsOneWidget);
+      expect(find.text(t.backupRevokePeersBody), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.ancestor(
+                of: find.text(t.backupResumeAction),
+                matching: find.bySubtype<FilledButton>(),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
       expect(database.preferencesBox.get('pending_backup_restore'), isNotNull);
       expect(tester.takeException(), isNull);
     },

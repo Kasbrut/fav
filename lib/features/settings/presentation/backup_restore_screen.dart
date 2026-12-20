@@ -13,6 +13,8 @@ import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog
 import 'package:fav/features/settings/application/backup_service.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/application/restore_server_service.dart';
+import 'package:fav/features/settings/presentation/widgets/backup_dialog.dart';
+import 'package:fav/features/settings/presentation/widgets/restore_review_dialog.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,18 +55,17 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         setState(() {
           _localRecoveryFailed = true;
           _pendingLoaded = true;
-          _status = AppLocalizations.of(context)!.backupRestoreFailed;
+          _pendingRestore = null;
+          _pendingServers = const [];
         });
       }
       return;
     }
     final pending = service.pendingRestore;
     var servers = const <Server>[];
-    var incomplete = service.interruptedRestore != null;
+    final interrupted = service.interruptedRestore != null;
     if (pending != null) {
       final allServers = await ref.read(serverRepositoryProvider).getAll();
-      final existingIds = allServers.map((server) => server.id).toSet();
-      incomplete = pending.serverIds.any((id) => !existingIds.contains(id));
       final pendingIds = pending.serverIds.toSet();
       servers = allServers
           .where((server) => pendingIds.contains(server.id))
@@ -76,7 +77,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       _pendingServers = servers;
       _pendingLoaded = true;
       _localRecoveryFailed = false;
-      if (incomplete) {
+      if (interrupted) {
         _status = AppLocalizations.of(context)!.backupRestoreFailed;
       }
     });
@@ -149,6 +150,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     );
     if (picked == null || !mounted) return;
     final bytes = await picked.readAsBytes();
+    if (!mounted) return;
     final password = await _showBackupPasswordDialog(confirm: false);
     if (password == null || !mounted) return;
 
@@ -160,10 +162,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       final service = ref.read(backupServiceProvider);
       final summary = await service.inspect(bytes, password);
       if (!mounted) return;
-      final options = await showDialog<_RestoreOptions>(
+      final options = await showDialog<RestoreOptions>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => _RestoreOptionsDialog(
+        builder: (context) => RestoreReviewDialog(
           summary: summary,
           interrupted: service.interruptedRestore,
         ),
@@ -185,22 +187,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       final servers = await ref.read(serverRepositoryProvider).getAll();
       final outcomes = await _verifyServers(servers, options);
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.backupRestoreResultTitle),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: SingleChildScrollView(child: Text(outcomes.join('\n'))),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.actionDone),
-            ),
-          ],
-        ),
-      );
+      await _showRestoreResults(outcomes, summary: summary);
       if (mounted) context.go(serverListRoute);
     } on Object {
       if (mounted) setState(() => _status = l10n.backupRestoreFailed);
@@ -210,8 +197,35 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     }
   }
 
+  Future<void> _showRestoreResults(
+    List<String> outcomes, {
+    BackupSummary? summary,
+  }) {
+    final t = AppLocalizations.of(context)!;
+    return showDialog<void>(
+      context: context,
+      builder: (context) => BackupDialog(
+        title: t.backupRestoreResultTitle,
+        content: Text(
+          [
+            if (summary != null)
+              t.backupRestoreSummary(summary.serverCount, summary.peerCount),
+            ...outcomes,
+          ].join('\n'),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(t.actionDone),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _resumeRestore() async {
     await _refreshPendingState();
+    if (!mounted || _localRecoveryFailed) return;
     final service = ref.read(backupServiceProvider);
     final pending = service.pendingRestore;
     final servers = _pendingServers;
@@ -228,28 +242,14 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       _status = AppLocalizations.of(context)!.backupReading;
     });
     try {
-      final outcomes = await _verifyServers(
-        servers,
-        _RestoreOptions(
-          rotateSshKeys: pending.rotateSshKeys,
-          revokePeers: pending.revokePeers,
-        ),
-      );
+      final outcomes = await _verifyServers(servers, (
+        rotateSshKeys: pending.rotateSshKeys,
+        revokePeers: pending.revokePeers,
+      ));
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(AppLocalizations.of(context)!.backupRestoreResultTitle),
-          content: Text(outcomes.join('\n')),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(AppLocalizations.of(context)!.actionDone),
-            ),
-          ],
-        ),
-      );
-      if (mounted) setState(() => _status = null);
+      await _showRestoreResults(outcomes);
+      if (!mounted) return;
+      setState(() => _status = null);
       await _refreshPendingState();
     } on Object {
       if (mounted) {
@@ -264,7 +264,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
 
   Future<List<String>> _verifyServers(
     List<Server> servers,
-    _RestoreOptions options,
+    RestoreOptions options,
   ) async {
     final l10n = AppLocalizations.of(context)!;
     final operations = ref.read(restoreServerServiceProvider);
@@ -374,7 +374,11 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.backupRestoreBody),
+                    Text(
+                      pendingRestore == null
+                          ? l10n.backupRestoreBody
+                          : l10n.backupResumeBody,
+                    ),
                     const SizedBox(height: AppSpacing.md),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,7 +396,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                         pendingRestore == null) ...[
                       const SizedBox(height: AppSpacing.md),
                       Text(
-                        l10n.backupEmptyAppRequired,
+                        _localRecoveryFailed
+                            ? l10n.backupRecoveryFailed
+                            : l10n.backupEmptyAppRequired,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                         ),
@@ -433,14 +439,41 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                           ),
                         ),
                       ),
+                      if (_pendingServers.length <
+                          pendingRestore.serverIds.length)
+                        Text(
+                          l10n.backupMissingServer,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      if (pendingRestore.rotateSshKeys) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          l10n.backupRotateKeysTitle,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(l10n.backupRotateKeysBody),
+                      ],
+                      if (pendingRestore.revokePeers) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          l10n.backupRevokePeersTitle,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                        ),
+                        Text(l10n.backupRevokePeersBody),
+                      ],
                       const SizedBox(height: AppSpacing.md),
                       FilledButton.icon(
-                        onPressed: _busy ? null : _resumeRestore,
+                        onPressed: _busy || _pendingServers.isEmpty
+                            ? null
+                            : _resumeRestore,
                         icon: const Icon(Icons.sync_outlined),
                         label: Text(l10n.backupResumeAction),
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(l10n.backupResumeBody),
                     ],
                   ],
                 ),
@@ -525,12 +558,10 @@ class _BackupPasswordDialogState extends State<_BackupPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(
-        widget.confirm
-            ? l10n.backupPasswordCreateTitle
-            : l10n.backupPasswordTitle,
-      ),
+    return BackupDialog(
+      title: widget.confirm
+          ? l10n.backupPasswordCreateTitle
+          : l10n.backupPasswordTitle,
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: Column(
@@ -549,6 +580,7 @@ class _BackupPasswordDialogState extends State<_BackupPasswordDialog> {
               obscureText: true,
               autofocus: true,
               onChanged: (_) => _validateLive(),
+              onFieldSubmitted: widget.confirm ? null : (_) => _submit(),
             ),
             if (widget.confirm) ...[
               const SizedBox(height: AppSpacing.md),
@@ -576,220 +608,6 @@ class _BackupPasswordDialogState extends State<_BackupPasswordDialog> {
           child: Text(l10n.actionCancel),
         ),
         FilledButton(onPressed: _submit, child: Text(l10n.actionContinue)),
-      ],
-    );
-  }
-}
-
-class _RestoreOptions {
-  const _RestoreOptions({
-    required this.rotateSshKeys,
-    required this.revokePeers,
-  });
-
-  final bool rotateSshKeys;
-  final bool revokePeers;
-}
-
-class _RestoreOptionsDialog extends StatefulWidget {
-  const _RestoreOptionsDialog({required this.summary, this.interrupted});
-
-  final BackupSummary summary;
-  final PendingRestore? interrupted;
-
-  @override
-  State<_RestoreOptionsDialog> createState() => _RestoreOptionsDialogState();
-}
-
-class _RestoreOptionsDialogState extends State<_RestoreOptionsDialog> {
-  bool _rotate = false;
-  bool _revoke = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _rotate = widget.interrupted?.rotateSshKeys ?? false;
-    _revoke = widget.interrupted?.revokePeers ?? false;
-  }
-
-  Future<void> _selectRevoke(bool selected) async {
-    if (!selected) {
-      setState(() => _revoke = false);
-      return;
-    }
-    final l10n = AppLocalizations.of(context)!;
-    final first = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.backupRevokeConfirmTitle),
-        content: Text(l10n.backupRevokeConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.actionCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.actionContinue),
-          ),
-        ],
-      ),
-    );
-    if (first != true || !mounted) return;
-    final controller = TextEditingController();
-    final second = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(l10n.backupRevokeFinalTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.backupRevokeFinalBody(l10n.backupRevokeWord)),
-              const SizedBox(height: AppSpacing.md),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                onChanged: (_) => setDialogState(() {}),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.actionCancel),
-            ),
-            FilledButton(
-              onPressed: controller.text.trim() == l10n.backupRevokeWord
-                  ? () => Navigator.of(context).pop(true)
-                  : null,
-              child: Text(l10n.backupRevokeAction),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
-    if (second == true && mounted) setState(() => _revoke = true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.backupRestoreConfirmTitle),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(AppRadii.card),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        l10n.backupRestoreSummary(
-                          widget.summary.serverCount,
-                          widget.summary.peerCount,
-                        ),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(l10n.backupMultiDeviceWarning),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.wifi_outlined,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      l10n.backupInternetWarning,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              const Divider(),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _rotate,
-                onChanged: (value) => setState(() => _rotate = value),
-                title: Text(l10n.backupRotateKeysTitle),
-                subtitle: Text(l10n.backupRotateKeysBody),
-              ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                decoration: BoxDecoration(
-                  color: _revoke
-                      ? Theme.of(
-                          context,
-                        ).colorScheme.errorContainer.withValues(alpha: 0.45)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadii.card),
-                ),
-                child: CheckboxListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                  ),
-                  value: _revoke,
-                  onChanged: (value) => _selectRevoke(value ?? false),
-                  secondary: Icon(
-                    Icons.warning_amber_rounded,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  title: Text(
-                    l10n.backupRevokePeersTitle,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(l10n.backupRevokePeersBody),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.actionCancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).pop(_RestoreOptions(rotateSshKeys: _rotate, revokePeers: _revoke)),
-          child: Text(l10n.backupRestoreAction),
-        ),
       ],
     );
   }
