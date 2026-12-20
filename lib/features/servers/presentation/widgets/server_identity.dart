@@ -42,6 +42,7 @@ class ServerIdentity extends StatelessWidget {
     };
     final identity = AppIllustratedContent(
       illustration: const ServerIllustration(),
+      preferredTextWidth: 225,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

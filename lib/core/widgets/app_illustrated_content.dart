@@ -6,6 +6,7 @@ class AppIllustratedContent extends StatelessWidget {
   const AppIllustratedContent({
     required this.child,
     required this.illustration,
+    this.preferredTextWidth = 171,
     super.key,
   });
 
@@ -15,13 +16,17 @@ class AppIllustratedContent extends StatelessWidget {
   /// A decorative illustration drawn in an approximately square box.
   final CustomPainter illustration;
 
+  /// Reserve extra space for addresses before shrinking the artwork.
+  final double preferredTextWidth;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final width = constraints.maxWidth;
       final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-      final artWidth = (width * .42).clamp(0.0, 170.0);
-      final show = width - artWidth >= 190 * scale;
+      final available = width - 19 - preferredTextWidth * scale;
+      final artWidth = available.clamp(0.0, (width * .42).clamp(0.0, 170.0));
+      final show = artWidth >= 112;
       return Stack(
         alignment: AlignmentDirectional.centerEnd,
         children: [

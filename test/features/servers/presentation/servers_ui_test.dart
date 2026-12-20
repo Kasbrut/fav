@@ -352,11 +352,16 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.search));
     await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
     await tester.enterText(find.byType(AppSearchField), 'amsterdam');
     await tester.pumpAndSettle();
 
     expect(find.text('vps-amsterdam'), findsOneWidget);
     expect(find.text('home-lab'), findsNothing);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('home-lab'), findsOneWidget);
   });
 
   testWidgets('the search field shows an empty-result message', (tester) async {
