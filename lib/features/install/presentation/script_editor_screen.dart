@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show FlutterView;
 
 import 'package:fav/core/crypto/sha256_hasher.dart';
 import 'package:fav/core/theme/app_dimens.dart';
@@ -56,7 +57,29 @@ class ScriptEditorScreen extends ConsumerStatefulWidget {
   ConsumerState<ScriptEditorScreen> createState() => _ScriptEditorScreenState();
 }
 
-class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
+class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
+    with WidgetsBindingObserver {
+  late FlutterView _view;
+  bool _keyboardOpen = false;
+
+  bool get _hasKeyboard => _view.viewInsets.bottom > _view.viewPadding.bottom;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _view = View.of(context);
+    _keyboardOpen = _hasKeyboard;
+  }
+
+  @override
+  void didChangeMetrics() {
+    // The final keyboard frame may leave the shell size unchanged. Listen
+    // to the view itself even when LayoutBuilder receives no new constraints.
+    if (_keyboardOpen != _hasKeyboard) {
+      setState(() => _keyboardOpen = _hasKeyboard);
+    }
+  }
+
   final CodeController _code = CodeController(
     language: bash,
     // Loading a script must not turn literal tabs into spaces.
@@ -106,11 +129,13 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _code
       ..removeListener(_onCodeChanged)
       ..dispose();
@@ -386,6 +411,12 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
         title: l10n.scriptEditorTitle,
         maxContentWidth: AppSizes.contentMaxWidth,
         actions: [
+          if (_editing && _keyboardOpen)
+            IconButton(
+              icon: const Icon(Icons.keyboard_hide_outlined),
+              tooltip: l10n.scriptHideKeyboard,
+              onPressed: () => FocusScope.of(context).unfocus(),
+            ),
           // The only overflow action is "Restore all originals"; show the menu
           // only when there is at least one override to restore.
           if (!_saving &&
@@ -433,70 +464,87 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen> {
   Widget _buildBody(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
     final lineCount = _code.fullText.split('\n').length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.sm,
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _FileSelector(
+            path: _selectedPath,
+            enabled: _paths.length > 1 && !_editing,
+            onTap: _openPicker,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          if (_needsReview)
+            Text(l10n.errScriptReview, style: theme.textTheme.bodySmall),
+          if (isPeerScriptPath(_selectedPath))
+            Text(l10n.scriptPeerScope, style: theme.textTheme.bodySmall),
+          if (kTeardownBundleAssets.contains(_selectedPath))
+            Text(
+              _selectedPath == kReopenSshScript
+                  ? l10n.scriptReopenScope
+                  : l10n.scriptRollbackScope,
+              style: theme.textTheme.bodySmall,
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _FileSelector(
-                path: _selectedPath,
-                enabled: _paths.length > 1 && !_editing,
-                onTap: _openPicker,
-              ),
-              if (isPeerScriptPath(_selectedPath))
-                Text(l10n.scriptPeerScope, style: theme.textTheme.bodySmall),
-              if (kTeardownBundleAssets.contains(_selectedPath))
-                Text(
-                  _selectedPath == kReopenSshScript
-                      ? l10n.scriptReopenScope
-                      : l10n.scriptRollbackScope,
-                  style: theme.textTheme.bodySmall,
+              _statusBadge(l10n),
+              if (_editing)
+                StatusBadge(
+                  label: l10n.scriptEditorEditingBadge,
+                  variant: StatusBadgeVariant.info,
+                  icon: Icons.edit_outlined,
                 ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  _statusBadge(l10n),
-                  if (_editing)
-                    StatusBadge(
-                      label: l10n.scriptEditorEditingBadge,
-                      variant: StatusBadgeVariant.info,
-                      icon: Icons.edit_outlined,
-                    ),
-                  Text(
-                    l10n.scriptEditorMeta(
-                      _languageFor(_selectedPath).label,
-                      lineCount,
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+              Text(
+                l10n.scriptEditorMeta(
+                  _languageFor(_selectedPath).label,
+                  lineCount,
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        if (_needsReview)
-          Text(l10n.errScriptReview, style: theme.textTheme.bodySmall),
-        Expanded(
-          child: _showDiff
-              ? _DiffView(original: _selectedDefault, modified: _code.fullText)
-              : _buildCodeField(theme),
-        ),
-        _buildFooter(context, l10n),
-      ],
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The outer navigation shell may already have consumed the IME
+        // insets. Keep the editor mounted while the keyboard opens.
+        final typing = _editing && _keyboardOpen;
+        final height = constraints.maxHeight;
+        Widget panel(Widget child, double fraction) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: height * fraction),
+          child: SingleChildScrollView(primary: false, child: child),
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!typing) panel(header, .34),
+            Expanded(
+              key: const ValueKey('script-content'),
+              child: _showDiff
+                  ? _DiffView(
+                      original: _selectedDefault,
+                      modified: _code.fullText,
+                    )
+                  : _buildCodeField(theme),
+            ),
+            if (!typing) panel(_buildFooter(context, l10n), .42),
+          ],
+        );
+      },
     );
   }
 

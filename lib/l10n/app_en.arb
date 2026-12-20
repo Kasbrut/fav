@@ -689,6 +689,7 @@
   "@scriptEditorModuleLocked": {
     "description": "Note shown for read-only bundled scripts that can be viewed but not edited."
   },
+  "scriptHideKeyboard": "Hide keyboard",
   "scriptEditorVerify": "Verify (SHA-256)",
   "@scriptEditorVerify": {
     "description": "Label for the collapsible section that reveals the script's SHA-256 hash."

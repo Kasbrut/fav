@@ -273,6 +273,7 @@
   "scriptEditorReadOnly": "Schreibgeschützt",
   "scriptEditorEditingBadge": "Bearbeitung",
   "scriptEditorModuleLocked": "Das Bearbeiten dieses Skripts ist noch nicht verfügbar.",
+  "scriptHideKeyboard": "Tastatur ausblenden",
   "scriptEditorVerify": "Prüfen (SHA-256)",
   "scriptHashCopied": "SHA-256 in die Zwischenablage kopiert.",
   "scriptEditorDiscard": "Änderungen verwerfen",

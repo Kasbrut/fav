@@ -82,6 +82,50 @@ void main() {
     expect(save.onPressed, isNull);
   });
 
+  testWidgets('landscape IME preserves the draft and room for code', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(840, 380);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await _pumpEditor(tester);
+    await tester.ensureVisible(find.text('Customize'));
+    await tester.tap(find.text('Customize'));
+    await tester.pumpAndSettle();
+    const draft = '# install_wireguard.sh\n# draft';
+    await _typeScript(tester, draft);
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .controller
+          .text,
+      draft,
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('script-content'))).height,
+      greaterThan(80),
+    );
+    expect(find.text('Save'), findsNothing);
+    await tester.tap(find.byIcon(Icons.keyboard_hide_outlined));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.keyboard_hide_outlined), findsNothing);
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .controller
+          .text,
+      draft,
+    );
+    expect(find.text('Save'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Save persists an override keyed by the script path', (
     tester,
   ) async {

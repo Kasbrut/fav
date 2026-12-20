@@ -273,6 +273,7 @@
   "scriptEditorReadOnly": "只读",
   "scriptEditorEditingBadge": "编辑中",
   "scriptEditorModuleLocked": "暂不支持编辑此脚本。",
+  "scriptHideKeyboard": "隐藏键盘",
   "scriptEditorVerify": "验证（SHA-256）",
   "scriptHashCopied": "SHA-256 已复制到剪贴板。",
   "scriptEditorDiscard": "放弃更改",

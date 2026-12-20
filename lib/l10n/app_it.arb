@@ -273,6 +273,7 @@
   "scriptEditorReadOnly": "Sola lettura",
   "scriptEditorEditingBadge": "In modifica",
   "scriptEditorModuleLocked": "La modifica di questo script non è ancora disponibile.",
+  "scriptHideKeyboard": "Nascondi tastiera",
   "scriptEditorVerify": "Verifica (SHA-256)",
   "scriptHashCopied": "SHA-256 copiato negli appunti.",
   "scriptEditorDiscard": "Annulla modifiche",

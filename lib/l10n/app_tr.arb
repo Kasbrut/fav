@@ -273,6 +273,7 @@
   "scriptEditorReadOnly": "Salt okunur",
   "scriptEditorEditingBadge": "Düzenleniyor",
   "scriptEditorModuleLocked": "Bu betiği düzenleme henüz kullanılamıyor.",
+  "scriptHideKeyboard": "Klavyeyi gizle",
   "scriptEditorVerify": "Doğrula (SHA-256)",
   "scriptHashCopied": "SHA-256 panoya kopyalandı.",
   "scriptEditorDiscard": "Değişiklikleri at",
