@@ -26,6 +26,7 @@ import 'package:fav/features/servers/domain/host_key_fingerprint.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/domain/server_metadata.dart';
 import 'package:fav/features/servers/domain/wireguard_installation.dart';
+import 'package:fav/features/servers/presentation/widgets/apt_maintenance_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/package_update_card.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
@@ -465,6 +466,18 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
             if (packageScope(server) case final scope?) ...[
               const SizedBox(height: AppSpacing.lg),
               PackageUpdateCard(scope: scope),
+              const SizedBox(height: AppSpacing.sm),
+              SecondaryButton(
+                label: l10n.aptManage,
+                icon: Icons.system_update_alt,
+                onPressed: _busy
+                    ? null
+                    : () => showDialog<void>(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => AptMaintenanceDialog(server: server),
+                      ),
+              ),
               const SizedBox(height: AppSpacing.sm),
               SecondaryButton(
                 label: l10n.aptSystemPreview,

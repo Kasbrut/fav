@@ -142,27 +142,14 @@ Future<void> showSystemPreview(BuildContext context, SystemPreview? result) {
             ? t.aptSystemPreview
             : '${t.aptSystemPreview} · ${entries.length}',
       ),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView.builder(
-          shrinkWrap: true,
-          itemCount: entries.length + 1,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Text(switch (result?.outcome) {
-                PackageSimulation.busy => t.aptPlanBusy,
-                PackageSimulation.none => t.aptSystemEmpty,
-                PackageSimulation.matched => t.aptSystemHint,
-                _ => t.aptPlanUnavailable,
-              });
-            }
-            final entry = entries[index - 1];
-            return DetailRow(
-              label: entry.key,
-              value: '${entry.value.current} → ${entry.value.candidate}',
-            );
-          },
-        ),
+      content: PackagePlanList(
+        changes: result?.changes ?? const {},
+        hint: switch (result?.outcome) {
+          PackageSimulation.busy => t.aptPlanBusy,
+          PackageSimulation.none => t.aptSystemEmpty,
+          PackageSimulation.matched => t.aptSystemHint,
+          _ => t.aptPlanUnavailable,
+        },
       ),
       actions: [
         TextButton(
@@ -172,4 +159,36 @@ Future<void> showSystemPreview(BuildContext context, SystemPreview? result) {
       ],
     ),
   );
+}
+
+/// Lazy list shared by the read-only simulation and approval screen.
+class PackagePlanList extends StatelessWidget {
+  /// Includes the safety notice at the top of the scrollable area.
+  const PackagePlanList({required this.changes, required this.hint, super.key});
+
+  /// Each transition is from the installed to the candidate version.
+  final Map<String, ({String current, String candidate})> changes;
+
+  /// Scoped interpretation of this plan.
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = changes.entries.toList();
+    return SizedBox(
+      width: double.maxFinite,
+      child: ListView.builder(
+        shrinkWrap: true,
+        itemCount: entries.length + 1,
+        itemBuilder: (context, index) {
+          if (index == 0) return Text(hint);
+          final entry = entries[index - 1];
+          return DetailRow(
+            label: entry.key,
+            value: '${entry.value.current} → ${entry.value.candidate}',
+          );
+        },
+      ),
+    );
+  }
 }
