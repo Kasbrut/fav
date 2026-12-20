@@ -3,6 +3,9 @@ import 'package:fav/core/sharing/profile_share_service.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/utils/wireguard_tunnel_name.dart';
 import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/app_group.dart';
+import 'package:fav/core/widgets/app_page_body.dart';
 import 'package:fav/core/widgets/code_block.dart';
 import 'package:fav/core/widgets/detail_row.dart';
 import 'package:fav/core/widgets/empty_state.dart';
@@ -61,14 +64,15 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
     if (!mounted) {
       return;
     }
-    messenger.showSnackBar(SnackBar(content: Text(l10n.profileCopied)));
+    messenger.showSnackBar(AppPageBody.feedback(context, l10n.profileCopied));
     setState(() => _profileExported = true);
   }
 
   void _showExportError() {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context)!.profileExportFailed),
+      AppPageBody.feedback(
+        context,
+        AppLocalizations.of(context)!.profileExportFailed,
       ),
     );
   }
@@ -120,7 +124,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
       if (!mounted || saved == null) {
         return;
       }
-      messenger.showSnackBar(SnackBar(content: Text(l10n.profileSaved)));
+      messenger.showSnackBar(AppPageBody.feedback(context, l10n.profileSaved));
       setState(() => _profileExported = true);
     } on Object {
       if (mounted) _showExportError();
@@ -161,31 +165,40 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
               title: l10n.profileNoneSavedTitle,
               message: l10n.profileNoneSavedBody,
             )
-          : _buildProfile(bundle, server?.installation?.network),
+          : _buildProfile(
+              bundle,
+              server?.installation?.network,
+              widget.peerLabel ?? server?.label ?? l10n.profileTitle,
+            ),
     );
   }
 
   Widget _buildProfile(
     ClientProfileBundle bundle,
     NetworkConfiguration? network,
+    String label,
   ) {
     final (:rawConf, :profile) = bundle;
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.xxl,
+    return AppPageBody(
+      action: PrimaryButton(
+        label: l10n.actionSave,
+        icon: Icons.save_alt,
+        onPressed: () => _save(rawConf),
+      ),
+      secondaryAction: SecondaryButton(
+        label: l10n.actionShare,
+        icon: Icons.ios_share,
+        onPressed: () => _share(rawConf),
       ),
       children: [
-        Ipv6ProfileStatus(
-          network: network,
-          profileExported: _profileExported,
-          clientImportDeclared: _clientImportDeclared,
+        AppFeatureHeader(
+          icon: Icons.shield_outlined,
+          title: label,
+          subtitle: profile.address,
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         // M15-T6: live banner driven by the monitoring agent — replaces
         // the static "VPN active" hint. Polls only while this screen is in
         // foreground (Riverpod autoDispose).
@@ -194,8 +207,8 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           clientPublicKey: profile.clientPublicKey,
         ),
         const SizedBox(height: AppSpacing.lg),
-        Center(child: QrContainer(data: rawConf, size: 260)),
-        const SizedBox(height: AppSpacing.md),
+        Center(child: QrContainer(data: rawConf, size: 232)),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           l10n.profileScanToImport,
           textAlign: TextAlign.center,
@@ -203,7 +216,29 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: AppSpacing.md),
+        AppGroup(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: Text(l10n.actionShowImportInstructions),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _showInstructions,
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy_outlined),
+              title: Text(l10n.actionCopy),
+              onTap: () => _copy(rawConf),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Ipv6ProfileStatus(
+          network: network,
+          profileExported: _profileExported,
+          clientImportDeclared: _clientImportDeclared,
+        ),
+        const SizedBox(height: AppSpacing.lg),
         SectionHeader(label: l10n.profileSectionDetails),
         const SizedBox(height: AppSpacing.sm),
         AppCard(
@@ -258,34 +293,6 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           // buttons. The legitimate flows go through `ProfileShareService`.
           CodeBlock(content: rawConf, selectable: false),
         ],
-        const SizedBox(height: AppSpacing.xl),
-        PrimaryButton(
-          label: l10n.actionShowImportInstructions,
-          icon: Icons.help_outline,
-          onPressed: _showInstructions,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            SecondaryButton(
-              label: l10n.actionShare,
-              icon: Icons.ios_share,
-              onPressed: () => _share(rawConf),
-            ),
-            SecondaryButton(
-              label: l10n.actionCopy,
-              icon: Icons.copy,
-              onPressed: () => _copy(rawConf),
-            ),
-            SecondaryButton(
-              label: l10n.actionSave,
-              icon: Icons.save_alt,
-              onPressed: () => _save(rawConf),
-            ),
-          ],
-        ),
       ],
     );
   }
