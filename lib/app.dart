@@ -33,8 +33,14 @@ class WireguardProvisionerApp extends ConsumerWidget {
       themeMode: themeMode.toMaterial(),
       locale: localeOverride,
       routerConfig: router,
+      // SDK selection menus open in the navigator overlay, outside the
+      // editor's LegacyMaterialHost. Bridge both locale and theme there.
       builder: (context, child) =>
-          AppLockGate(child: child ?? const SizedBox.shrink()),
+          // Required while flutter_code_editor uses SDK Material.
+          // ignore: deprecated_member_use
+          MaterialUiCompatibilityBridge(
+            child: AppLockGate(child: child ?? const SizedBox.shrink()),
+          ),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
     );
