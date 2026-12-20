@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/utils/app_logger.dart';
-import 'package:fav/core/utils/shell_quote.dart';
+import 'package:fav/features/install/application/install_ssh.dart';
 import 'package:fav/features/install/data/hive_run_repository.dart';
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
 import 'package:fav/features/install/domain/install_run.dart';
@@ -12,9 +12,6 @@ import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import 'package:meta/meta.dart';
-
-/// Sentinel separating the state file from the exit file in a poll's output.
-const String _exitSentinel = '---WG-EXIT---';
 
 /// Default interval between successful state polls (spec §7.5).
 const Duration _defaultPollInterval = Duration(milliseconds: 2500);
@@ -163,7 +160,7 @@ class RunPollingController extends Notifier<RunPollingState> {
     var failures = 0;
     var activeClient = client;
     while (!_stopped) {
-      _PollOutput output;
+      RunFileOutput output;
       try {
         // Bound each read: a black-holed connection would otherwise leave the
         // await pending forever (no error to trigger the backoff budget). A
@@ -218,35 +215,22 @@ class RunPollingController extends Notifier<RunPollingState> {
     }
   }
 
-  Future<_PollOutput> _pollOnce(SshClient client, RunPaths paths) async {
-    final read =
-        "cat '${paths.statePath}' 2>/dev/null; "
-        "echo '$_exitSentinel'; "
-        "cat '${paths.exitPath}' 2>/dev/null";
-    final sudoPassword = _sudoPassword;
-    // For a non-root login the installer (and thus its state/exit files) is
-    // root-owned, so read them under sudo (password via stdin). For root, a
-    // plain read.
-    final result = sudoPassword == null
-        ? await client.run(read)
-        : await client.run(
-            "sudo -S -p '' -- sh -c ${shellSingleQuote(read)}",
-            stdin: '$sudoPassword\n',
-          );
-    final parts = result.stdout.split(_exitSentinel);
-    if (parts.length != 2 ||
-        (parts.last.trim().isEmpty && _parser.tryParse(parts.first) == null)) {
+  Future<RunFileOutput> _pollOnce(SshClient client, RunPaths paths) async {
+    final output = await readRunFiles(
+      client,
+      paths,
+      sudoPassword: _sudoPassword,
+    );
+    if (!output.isFramed ||
+        (output.exitRaw.isEmpty && _parser.tryParse(output.stateRaw) == null)) {
       // Missing files, invalid state or failed sudo must consume the retry
       // budget. Treating empty output as progress would poll forever.
       throw const FormatException('installer state is unavailable');
     }
-    return _PollOutput(
-      stateRaw: parts.isEmpty ? '' : parts.first,
-      exitRaw: parts.length > 1 ? parts.last.trim() : '',
-    );
+    return output;
   }
 
-  Future<void> _applyOutput(_PollOutput output) async {
+  Future<void> _applyOutput(RunFileOutput output) async {
     final parsed = _parser.tryParse(output.stateRaw);
     if (output.exitRaw.isNotEmpty) {
       await _finishWithExit(output.exitRaw, parsed);
@@ -336,15 +320,6 @@ class RunPollingController extends Notifier<RunPollingState> {
     unawaited(_client?.close());
     _client = null;
   }
-}
-
-/// Holds one poll's split output: the state file and the exit file contents.
-@immutable
-class _PollOutput {
-  const _PollOutput({required this.stateRaw, required this.exitRaw});
-
-  final String stateRaw;
-  final String exitRaw;
 }
 
 /// Controls polling of a single installation run.
