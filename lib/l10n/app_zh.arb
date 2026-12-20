@@ -269,7 +269,7 @@
   "scriptEditorShowCode": "编辑器",
   "scriptEditorNoDiff": "与默认脚本相比没有改动。",
   "actionCustomize": "自定义",
-  "scriptEditorMeta": "bash · {count} 行",
+  "scriptEditorMeta": "{language} · {count} 行",
   "scriptEditorReadOnly": "只读",
   "scriptEditorEditingBadge": "编辑中",
   "scriptEditorModuleLocked": "暂不支持编辑此脚本。",

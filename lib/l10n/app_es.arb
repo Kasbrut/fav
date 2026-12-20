@@ -269,7 +269,7 @@
   "scriptEditorShowCode": "Editor",
   "scriptEditorNoDiff": "Sin cambios respecto al script predeterminado.",
   "actionCustomize": "Personalizar",
-  "scriptEditorMeta": "bash · {count} líneas",
+  "scriptEditorMeta": "{language} · {count} líneas",
   "scriptEditorReadOnly": "Solo lectura",
   "scriptEditorEditingBadge": "Editando",
   "scriptEditorModuleLocked": "La edición de este script aún no está disponible.",

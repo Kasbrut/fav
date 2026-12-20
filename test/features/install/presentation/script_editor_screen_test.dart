@@ -59,6 +59,7 @@ void main() {
     expect(find.text('Customize'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     expect(find.text('Default'), findsOneWidget);
+    expect(find.textContaining('Bash ·'), findsOneWidget);
     expect(find.text('Customized'), findsNothing);
     // No overflow menu when there is nothing to restore.
     expect(find.byIcon(Icons.more_vert), findsNothing);
@@ -261,6 +262,7 @@ void main() {
     final contents = {
       'install_wireguard.sh': orchestrator,
       'lib/profile_renderer.py': module,
+      'lib/common.sh': '# literal\ttab\n',
     };
     final assets = [
       for (final path in kScriptManifest)
@@ -306,5 +308,12 @@ void main() {
         .widget<EditableText>(find.byType(EditableText).first)
         .controller;
     expect(controller.text, module);
+    expect(find.textContaining('Python ·'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.unfold_more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('lib/common.sh'));
+    await tester.pumpAndSettle();
+    expect(controller.text, '# literal\ttab\n');
+    expect(find.textContaining('Bash ·'), findsOneWidget);
   });
 }

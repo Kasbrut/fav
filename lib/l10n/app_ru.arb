@@ -269,7 +269,7 @@
   "scriptEditorShowCode": "Редактор",
   "scriptEditorNoDiff": "Нет изменений относительно скрипта по умолчанию.",
   "actionCustomize": "Настроить",
-  "scriptEditorMeta": "bash · строк: {count}",
+  "scriptEditorMeta": "{language} · строк: {count}",
   "scriptEditorReadOnly": "Только для чтения",
   "scriptEditorEditingBadge": "Редактирование",
   "scriptEditorModuleLocked": "Редактирование этого скрипта пока недоступно.",
