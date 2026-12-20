@@ -65,6 +65,30 @@ void main() {
     expect(find.text(l10n.serverListTitle), findsOneWidget);
   });
 
+  testWidgets('wide short windows keep all destinations reachable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(840, 380);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await pumpApp(tester);
+    final context = tester.element(find.byType(NavigationRail));
+    GoRouter.of(context).go(settingsLanguageRoute);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+    await tester.pumpAndSettle();
+    final help = find.descendant(
+      of: find.byType(NavigationRail),
+      matching: find.byIcon(Icons.help_outline),
+    );
+    await tester.ensureVisible(help);
+    await tester.pumpAndSettle();
+    expect(help.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('compact layouts use bottom navigation', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
