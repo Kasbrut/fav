@@ -9,6 +9,9 @@ import 'package:fav/core/theme/app_text_theme.dart';
 import 'package:fav/core/theme/legacy_material_host.dart';
 import 'package:fav/core/utils/line_diff.dart';
 import 'package:fav/core/utils/suspicious_script_patterns.dart';
+import 'package:fav/core/widgets/app_banner.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/expandable_details.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
 import 'package:fav/core/widgets/primary_button.dart';
@@ -351,6 +354,77 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
     }
   }
 
+  Future<void> _openScopes(String module) async {
+    final l10n = AppLocalizations.of(context)!;
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) {
+        Widget scope(String path, String name) {
+          final source = _sourceFor(path);
+          final inherited = source != path;
+          final pending = _pendingReview.contains(source);
+          return ListTile(
+            title: Text(name),
+            subtitle: Text(
+              [
+                if (inherited)
+                  l10n.scriptInherited(source)
+                else if (_overrides.containsKey(path))
+                  l10n.scriptEditorModifiedBadge
+                else
+                  l10n.scriptEditorDefault,
+                if (pending) l10n.errScriptReview,
+              ].join('\n'),
+            ),
+            leading: Icon(
+              pending ? Icons.warning_amber : Icons.description_outlined,
+            ),
+            selected: _selectedPath == path,
+            trailing: Icon(
+              _selectedPath == path ? Icons.check : Icons.chevron_right,
+            ),
+            onTap: () => Navigator.of(context).pop(path),
+          );
+        }
+
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              AppFeatureHeader(
+                icon: Icons.device_hub,
+                title: module,
+                subtitle: l10n.detailSectionSystem,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppGroup(children: [scope(module, module)]),
+              for (final entry in installerReleases.entries) ...[
+                const SizedBox(height: AppSpacing.md),
+                AppGroup(
+                  children: [
+                    scope('${entry.key}/$module', _scopeLabel(entry.key)),
+                    for (final version in entry.value)
+                      scope(
+                        '${entry.key}/$version/$module',
+                        _scopeLabel('${entry.key}/$version'),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+    if (mounted && selected != null && selected != _selectedPath) {
+      _selectFile(selected);
+    }
+  }
+
   Future<bool?> _confirmSuspicious(List<SuspiciousPattern> patterns) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
@@ -499,6 +573,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
 
   Widget _buildBody(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
+    final module = scriptCandidates(_selectedPath).last;
     final lineCount = _code.fullText.split('\n').length;
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -510,11 +585,43 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _FileSelector(
-            path: _selectedPath,
-            enabled: _paths.length > 1 && !_editing,
-            onTap: _openPicker,
-          ),
+          if (_showDiff)
+            AppFeatureHeader(
+              icon: Icons.code,
+              title: _selectedPath,
+              subtitle: l10n.scriptEditorDiff,
+            )
+          else
+            AppGroup(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(_selectedPath),
+                  subtitle: Text(
+                    l10n.scriptEditorMeta(
+                      _languageFor(_selectedPath).label,
+                      lineCount,
+                    ),
+                  ),
+                  trailing: _editing ? null : const Icon(Icons.unfold_more),
+                  onTap: _paths.length > 1 && !_editing ? _openPicker : null,
+                ),
+                if (scopedModules.contains(module) && !_editing)
+                  ListTile(
+                    leading: const Icon(Icons.device_hub),
+                    title: Text(l10n.detailSectionSystem),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _openScopes(module),
+                  ),
+              ],
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          if (_needsReview)
+            AppBanner(
+              variant: AppBannerVariant.warning,
+              icon: Icons.warning_amber_outlined,
+              message: l10n.errScriptReview,
+            ),
           if (_scopeSummary(l10n) case final summary?)
             Text(summary, style: theme.textTheme.bodySmall),
           if (scopeParents.containsKey(_selectedPath) && !_isCustomized)
@@ -522,8 +629,6 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
               l10n.scriptInherited(_source),
               style: theme.textTheme.bodySmall,
             ),
-          if (_needsReview)
-            Text(l10n.errScriptReview, style: theme.textTheme.bodySmall),
           if (isPeerScriptPath(_selectedPath))
             Text(l10n.scriptPeerScope, style: theme.textTheme.bodySmall),
           if (kTeardownBundleAssets.contains(_selectedPath))
@@ -546,15 +651,6 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
                   variant: StatusBadgeVariant.info,
                   icon: Icons.edit_outlined,
                 ),
-              Text(
-                l10n.scriptEditorMeta(
-                  _languageFor(_selectedPath).label,
-                  lineCount,
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
             ],
           ),
         ],
@@ -574,15 +670,25 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!typing) panel(header, .34),
+            if (!typing) panel(header, .42),
             Expanded(
               key: const ValueKey('script-content'),
-              child: _showDiff
-                  ? _DiffView(
-                      original: _selectedDefault,
-                      modified: _code.fullText,
-                    )
-                  : _buildCodeField(theme),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: typing ? 0 : AppSpacing.lg,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(
+                    typing ? 0 : AppRadii.control,
+                  ),
+                  child: _showDiff
+                      ? _DiffView(
+                          original: _selectedDefault,
+                          modified: _code.fullText,
+                        )
+                      : _buildCodeField(theme),
+                ),
+              ),
             ),
             if (!typing) panel(_buildFooter(context, l10n), .42),
           ],
@@ -702,10 +808,12 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                Text(
-                  l10n.scriptEditorVerify,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                Expanded(
+                  child: Text(
+                    l10n.scriptEditorVerify,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
                 ),
               ],
@@ -745,11 +853,13 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
     }
     if (_showDiff) {
       return [
-        if (_needsReview)
+        if (_needsReview) ...[
           PrimaryButton(
             label: l10n.scriptReviewAccept,
             onPressed: () => unawaited(_save()),
           ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         SecondaryButton(
           label: l10n.scriptEditorHideChanges,
           icon: Icons.code,
@@ -786,7 +896,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
       ];
     }
     return [
-      SecondaryButton(
+      PrimaryButton(
         label: l10n.actionCustomize,
         icon: Icons.edit_outlined,
         onPressed: _customize,
@@ -890,69 +1000,6 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
       'number': TextStyle(color: scheme.tertiary),
       'title': TextStyle(color: scheme.onSurface),
     };
-  }
-}
-
-/// The tappable row that shows the current script path and opens the picker.
-class _FileSelector extends StatelessWidget {
-  const _FileSelector({
-    required this.path,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final String path;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(AppRadii.control),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          border: Border.all(color: theme.colorScheme.outline),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.description_outlined,
-              size: 18,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                path,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: kMonospacePrimaryFont,
-                  fontFamilyFallback: kMonospaceFontFallback,
-                  fontSize: 13,
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-            ),
-            if (enabled)
-              Icon(
-                Icons.unfold_more,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
