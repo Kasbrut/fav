@@ -36,9 +36,13 @@ Future<RunFileOutput> readRunFiles(
     sudoPassword: sudoPassword,
   );
   final parts = result.stdout.split(_exitSentinel);
-  return (
-    stateRaw: parts.first,
-    exitRaw: parts.length > 1 ? parts.last.trim() : '',
-    isFramed: parts.length == 2,
-  );
+  final exit = parts.length > 1 ? parts.last.trim() : '';
+  if (exit.isNotEmpty &&
+      (parts.length != 2 ||
+          !RegExp(r'^[0-9]{1,3}$').hasMatch(exit) ||
+          int.parse(exit) > 255)) {
+    // Invalid evidence of termination cannot authorize teardown or cleanup.
+    throw const FormatException('invalid installer exit status');
+  }
+  return (stateRaw: parts.first, exitRaw: exit, isFramed: parts.length == 2);
 }

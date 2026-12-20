@@ -464,9 +464,13 @@ class InstallController extends Notifier<InstallFlowState> {
     // monitoring is skipped rather than failing the recovery (audit M3 —
     // `_bundle` used to stay uninitialized and threw on every recovered
     // success).
+    var canRollback = false;
     try {
       _resolver = await ref.read(effectiveScriptResolverProvider.future);
       _bundle = await _resolver.effectiveBundle();
+      // Never use a later customization or guessed interface for recovery.
+      canRollback =
+          run.options != null && run.scriptContentHash == _bundle.bundleHash;
     } on Object catch (error) {
       appLogger.w(
         'recovered-run bundle init failed: ${error.runtimeType}; '
@@ -489,7 +493,7 @@ class InstallController extends Notifier<InstallFlowState> {
       paths: paths,
       sudoPassword: sudoPassword,
     );
-    await _handlePollResult(run, pollState);
+    await _handlePollResult(run, pollState, canRollback: canRollback);
   }
 
   /// Cancels a running or pending installation.
@@ -709,7 +713,7 @@ class InstallController extends Notifier<InstallFlowState> {
       paths: _paths,
       sudoPassword: sudoPassword,
     );
-    await _handlePollResult(run, pollState);
+    await _handlePollResult(run, pollState, canRollback: true);
   }
 
   InstallRun _buildInitialRun(
@@ -800,8 +804,9 @@ class InstallController extends Notifier<InstallFlowState> {
 
   Future<void> _handlePollResult(
     InstallRun run,
-    RunPollingState pollState,
-  ) async {
+    RunPollingState pollState, {
+    required bool canRollback,
+  }) async {
     // The poller has persisted the run's terminal status by now: refresh the
     // cached incomplete-runs list so the resume banner stops offering a run
     // that already finished (device test 2026-08-19). On a timeout the run
@@ -813,7 +818,17 @@ class InstallController extends Notifier<InstallFlowState> {
       return;
     }
     if (pollState.error != null) {
-      await _rollbackFailedInstall();
+      // Polling can end while the detached installer is still running.
+      // A refused OS probe also leaves nothing for teardown to undo.
+      if (canRollback &&
+          pollState.error!.code == ErrorCode.runStepFailed &&
+          finalRun.status == RunStatus.failed &&
+          finalRun.runType == RunType.install &&
+          finalRun.steps.any(
+            (step) => step.key == 'probe' && step.status == StepStatus.done,
+          )) {
+        await _rollbackFailedInstall();
+      }
       state = InstallFailure(
         error: pollState.error!,
         run: finalRun,
