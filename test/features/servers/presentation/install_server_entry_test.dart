@@ -85,7 +85,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.actionInstallWireguard), findsOneWidget);
+    expect(find.text(l10n.actionInstallWireguard), findsNWidgets(2));
   });
 
   testWidgets('the card menu hides the install for an installed server', (

@@ -1,5 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/presentation/widgets/server_identity.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -63,41 +63,95 @@ class ServerCard extends StatelessWidget {
       );
     }
 
-    return AppCard(
-      onTap: onTap,
-      child: ServerIdentity(
-        server: server,
-        trailing: !hasActions && onRemove == null
-            ? null
-            : PopupMenuButton<_ServerCardAction>(
-                icon: const Icon(Icons.more_vert),
-                onSelected: (action) => switch (action) {
-                  _ServerCardAction.install => onInstall!(),
-                  _ServerCardAction.history => onHistory!(),
-                  _ServerCardAction.remove => onRemove!(),
-                },
-                itemBuilder: (context) => [
-                  if (onInstall != null)
-                    entry(
-                      _ServerCardAction.install,
-                      Icons.download,
-                      t.actionInstallWireguard,
+    final buttonStyle = TextButton.styleFrom(
+      foregroundColor: AppHeroSurface.foreground,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+    );
+    return AppHeroSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: onTap,
+            child: ServerIdentity(server: server),
+          ),
+          const Divider(
+            indent: AppSpacing.lg,
+            endIndent: AppSpacing.lg,
+            color: Colors.white24,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            child: Row(
+              children: [
+                if (hasActions)
+                  Expanded(
+                    child: TextButton.icon(
+                      onPressed: onHistory ?? onInstall,
+                      icon: Icon(
+                        onHistory == null
+                            ? Icons.download_outlined
+                            : Icons.history,
+                        size: 20,
+                      ),
+                      label: Text(
+                        onHistory == null
+                            ? t.actionInstallWireguard
+                            : t.serverShortHistory,
+                      ),
+                      style: buttonStyle,
                     ),
-                  if (onHistory != null)
-                    entry(
-                      _ServerCardAction.history,
-                      Icons.timeline,
-                      t.historyOpenTooltip,
+                  ),
+                Expanded(
+                  child: TextButton.icon(
+                    style: buttonStyle,
+                    iconAlignment: IconAlignment.end,
+                    onPressed: onTap,
+                    label: Text(t.serverOpenDetails),
+                    icon: const Icon(Icons.arrow_forward, size: 20),
+                  ),
+                ),
+                if (hasActions || onRemove != null)
+                  PopupMenuButton<_ServerCardAction>(
+                    icon: const Icon(
+                      Icons.more_vert,
+                      color: AppHeroSurface.foreground,
                     ),
-                  if (hasActions && onRemove != null) const PopupMenuDivider(),
-                  if (onRemove != null)
-                    entry(
-                      _ServerCardAction.remove,
-                      Icons.delete_outline,
-                      t.actionRemoveServer,
-                    ),
-                ],
-              ),
+                    onSelected: (action) => switch (action) {
+                      _ServerCardAction.install => onInstall!(),
+                      _ServerCardAction.history => onHistory!(),
+                      _ServerCardAction.remove => onRemove!(),
+                    },
+                    itemBuilder: (context) => [
+                      if (onInstall != null)
+                        entry(
+                          _ServerCardAction.install,
+                          Icons.download,
+                          t.actionInstallWireguard,
+                        ),
+                      if (onHistory != null)
+                        entry(
+                          _ServerCardAction.history,
+                          Icons.timeline,
+                          t.historyOpenTooltip,
+                        ),
+                      if (hasActions && onRemove != null)
+                        const PopupMenuDivider(),
+                      if (onRemove != null)
+                        entry(
+                          _ServerCardAction.remove,
+                          Icons.delete_outline,
+                          t.actionRemoveServer,
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

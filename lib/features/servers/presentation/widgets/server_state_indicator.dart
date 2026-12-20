@@ -7,10 +7,17 @@ import 'package:material_ui/material_ui.dart';
 /// Persistent configuration, distinct from reachability and live peer counts.
 class ServerStateIndicator extends StatelessWidget {
   /// Creates an indicator for [server].
-  const ServerStateIndicator({required this.server, super.key});
+  const ServerStateIndicator({
+    required this.server,
+    this.foreground,
+    super.key,
+  });
 
   /// Server whose configuration state is represented.
   final Server server;
+
+  /// Override for a fixed-contrast illustrated background.
+  final Color? foreground;
 
   @override
   Widget build(BuildContext context) {
@@ -40,12 +47,14 @@ class ServerStateIndicator extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 18, color: color),
+        Icon(icon, size: 18, color: foreground ?? color),
         const SizedBox(width: AppSpacing.xs),
         Flexible(
           child: Text(
             label,
-            style: theme.textTheme.titleSmall?.copyWith(color: color),
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: foreground ?? color,
+            ),
           ),
         ),
       ],

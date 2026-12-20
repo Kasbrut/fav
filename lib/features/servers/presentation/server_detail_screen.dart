@@ -5,6 +5,7 @@ import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_banner.dart';
 import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
 import 'package:fav/core/widgets/detail_row.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
 import 'package:fav/core/widgets/primary_button.dart';
@@ -393,16 +394,6 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
             icon: const Icon(Icons.terminal),
             tooltip: l10n.shellOpenTooltip,
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.sm),
-            child: IconButton(
-              onPressed: canViewHistory
-                  ? () => context.push(serverHistoryPath(server.id))
-                  : null,
-              icon: const Icon(Icons.timeline),
-              tooltip: l10n.historyOpenTooltip,
-            ),
-          ),
         ],
       ),
       body: ResponsiveContent(
@@ -414,7 +405,9 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
             AppSpacing.xxl,
           ),
           children: [
-            ServerIdentity(server: server, detailed: true),
+            AppHeroSurface(
+              child: ServerIdentity(server: server, detailed: true),
+            ),
             if (server.installation != null) _LivePeerCount(server: server),
             if (server.installation?.portReachability ==
                 WireguardPortReachability.blocked) ...[
@@ -426,8 +419,48 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
                     _checkWireguardPort(server, allowPasswordPrompt: true),
               ),
             ],
+            if (canViewHistory) ...[
+              const SizedBox(height: AppSpacing.lg),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final add = PrimaryButton(
+                    label: l10n.actionAddPeer,
+                    icon: Icons.person_add_alt_1_outlined,
+                    onPressed: () => context.push(addPeerPath(server.id)),
+                  );
+                  final history = Tooltip(
+                    message: l10n.historyOpenTooltip,
+                    child: SecondaryButton(
+                      label: l10n.serverShortHistory,
+                      icon: Icons.history,
+                      onPressed: () =>
+                          context.push(serverHistoryPath(server.id)),
+                    ),
+                  );
+                  if (constraints.maxWidth <
+                      MediaQuery.textScalerOf(context).scale(320)) {
+                    return Column(
+                      children: [
+                        add,
+                        const SizedBox(height: AppSpacing.sm),
+                        history,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(flex: 5, child: add),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(flex: 4, child: history),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              PeersListSection(serverId: server.id, showAddButton: false),
+            ],
             const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
+            SecondaryButton(
               label: l10n.actionReprobe,
               icon: Icons.refresh,
               isLoading: _busy,
@@ -443,10 +476,6 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
               onCheckPort: () =>
                   _checkWireguardPort(server, allowPasswordPrompt: true),
             ),
-            if (server.installation != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              PeersListSection(serverId: server.id),
-            ],
             if (fingerprint != null) ...[
               const SizedBox(height: AppSpacing.lg),
               _FingerprintSection(
