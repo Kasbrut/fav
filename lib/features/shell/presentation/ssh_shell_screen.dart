@@ -6,6 +6,7 @@ import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/legacy_material_host.dart';
 import 'package:fav/core/widgets/empty_state.dart';
 import 'package:fav/core/widgets/primary_button.dart';
+import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
 import 'package:fav/features/install/domain/ssh_shell_session.dart';
 import 'package:fav/features/shell/application/pending_shell_password.dart';
@@ -154,6 +155,9 @@ class _SshShellScreenState extends ConsumerState<SshShellScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     ref.listen(sshShellControllerProvider(widget.serverId), (_, next) {
+      if (next is SshShellError) {
+        unawaited(ref.read(recentErrorsProvider.notifier).record(next.code));
+      }
       if (next is SshShellConnected) {
         _wire(next.session);
       } else {

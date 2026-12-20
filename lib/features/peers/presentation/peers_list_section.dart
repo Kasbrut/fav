@@ -1,13 +1,9 @@
-import 'dart:async';
-
 import 'package:fav/core/errors/app_exception.dart';
-import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/section_header.dart';
-import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/monitoring/application/monitor_polling_controller.dart';
@@ -19,7 +15,6 @@ import 'package:fav/features/peers/presentation/widgets/peer_rename_dialog.dart'
 import 'package:fav/features/peers/presentation/widgets/peer_revoke_confirm_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
-import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -154,19 +149,7 @@ class _PeerList extends ConsumerWidget {
           .renamePeer(peer: peer, newLabel: newLabel);
     } on AppException catch (error) {
       if (context.mounted) {
-        ref.read(recentErrorsProvider.notifier).record(error.code);
-        unawaited(
-          ref
-              .read(preferencesControllerProvider.notifier)
-              .recordError(error.code.id, DateTime.now()),
-        );
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizedErrorMessage(l10n, error.code)),
-            action: errorHelpSnackBarAction(context, ref, error.code),
-          ),
-        );
+        showErrorSnackBar(context, ref, error.code);
       }
     }
   }
@@ -203,41 +186,11 @@ class _PeerList extends ConsumerWidget {
       return;
     } on AppException catch (error) {
       if (context.mounted) {
-        ref.read(recentErrorsProvider.notifier).record(error.code);
-        unawaited(
-          ref
-              .read(preferencesControllerProvider.notifier)
-              .recordError(error.code.id, DateTime.now()),
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizedErrorMessage(l10n, error.code)),
-            action: errorHelpSnackBarAction(context, ref, error.code),
-          ),
-        );
+        showErrorSnackBar(context, ref, error.code);
       }
     } on Object {
       if (context.mounted) {
-        ref
-            .read(recentErrorsProvider.notifier)
-            .record(ErrorCode.connHostUnreachable);
-        unawaited(
-          ref
-              .read(preferencesControllerProvider.notifier)
-              .recordError(ErrorCode.connHostUnreachable.id, DateTime.now()),
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              localizedErrorMessage(l10n, ErrorCode.connHostUnreachable),
-            ),
-            action: errorHelpSnackBarAction(
-              context,
-              ref,
-              ErrorCode.connHostUnreachable,
-            ),
-          ),
-        );
+        showErrorSnackBar(context, ref, ErrorCode.connHostUnreachable);
       }
     }
   }

@@ -8,6 +8,7 @@ import 'package:fav/features/install/data/ssh/dart_ssh_client.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/install/domain/ssh_shell_session.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
+import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/shell/application/pending_shell_password.dart';
 import 'package:fav/features/shell/presentation/shell_extra_keys_bar.dart';
 import 'package:fav/features/shell/presentation/ssh_shell_screen.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xterm/xterm.dart';
 
+import '../../../support/fake_preferences_repository.dart';
 import '../../../support/fake_ssh_client.dart';
 import '../../../support/server_fakes.dart';
 
@@ -76,6 +78,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          preferencesRepositoryProvider.overrideWithValue(
+            FakePreferencesRepository(),
+          ),
           serverRepositoryProvider.overrideWithValue(servers),
           sshAuthResolverProvider.overrideWithValue(
             SshAuthResolver(_UnusedKeyRepository()),
@@ -142,6 +147,14 @@ void main() {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
     expect(find.text(l10n.shellError), findsOneWidget);
     expect(find.text(l10n.shellRetry), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.text(l10n.shellRetry)),
+      listen: false,
+    );
+    expect(
+      container.read(preferencesControllerProvider).recentErrors.single.codeId,
+      ErrorCode.connHostUnreachable.id,
+    );
   });
 
   testWidgets('hides the extra keys bar while connecting', (tester) async {

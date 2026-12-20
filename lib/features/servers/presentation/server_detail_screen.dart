@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fav/core/errors/app_exception.dart';
-import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_banner.dart';
@@ -13,7 +12,6 @@ import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/core/widgets/secondary_button.dart';
 import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/core/widgets/status_badge.dart';
-import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
 import 'package:fav/features/install/application/user_key_service.dart';
 import 'package:fav/features/install/data/ssh/host_key_change_registry.dart';
@@ -32,7 +30,6 @@ import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog
 import 'package:fav/features/servers/presentation/widgets/server_state_indicator.dart';
 import 'package:fav/features/servers/presentation/widgets/server_teardown_modal.dart';
 import 'package:fav/features/servers/presentation/widgets/ssh_key_editor.dart';
-import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/shell/application/pending_shell_password.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -134,41 +131,11 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
       return;
     } on AppException catch (error) {
       if (mounted) {
-        ref.read(recentErrorsProvider.notifier).record(error.code);
-        unawaited(
-          ref
-              .read(preferencesControllerProvider.notifier)
-              .recordError(error.code.id, DateTime.now()),
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizedErrorMessage(l10n, error.code)),
-            action: errorHelpSnackBarAction(context, ref, error.code),
-          ),
-        );
+        showErrorSnackBar(context, ref, error.code);
       }
     } on Object {
       if (mounted) {
-        ref
-            .read(recentErrorsProvider.notifier)
-            .record(ErrorCode.connHostUnreachable);
-        unawaited(
-          ref
-              .read(preferencesControllerProvider.notifier)
-              .recordError(ErrorCode.connHostUnreachable.id, DateTime.now()),
-        );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              localizedErrorMessage(l10n, ErrorCode.connHostUnreachable),
-            ),
-            action: errorHelpSnackBarAction(
-              context,
-              ref,
-              ErrorCode.connHostUnreachable,
-            ),
-          ),
-        );
+        showErrorSnackBar(context, ref, ErrorCode.connHostUnreachable);
       }
     } finally {
       if (mounted) {
@@ -231,9 +198,7 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
       }
     } on AppException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(localizedErrorMessage(l10n, error.code))),
-        );
+        showErrorSnackBar(context, ref, error.code);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -349,35 +314,17 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
       return;
     } on AppException catch (error) {
       if (mounted) {
-        _reportError(error.code);
+        showErrorSnackBar(context, ref, error.code);
       }
     } on Object {
       if (mounted) {
-        _reportError(ErrorCode.connHostUnreachable);
+        showErrorSnackBar(context, ref, ErrorCode.connHostUnreachable);
       }
     } finally {
       if (mounted) {
         setState(() => _busy = false);
       }
     }
-  }
-
-  /// Records [code] for the help surfaces and shows it as a snackbar with a
-  /// troubleshooting action.
-  void _reportError(ErrorCode code) {
-    final l10n = AppLocalizations.of(context)!;
-    ref.read(recentErrorsProvider.notifier).record(code);
-    unawaited(
-      ref
-          .read(preferencesControllerProvider.notifier)
-          .recordError(code.id, DateTime.now()),
-    );
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(localizedErrorMessage(l10n, code)),
-        action: errorHelpSnackBarAction(context, ref, code),
-      ),
-    );
   }
 
   @override

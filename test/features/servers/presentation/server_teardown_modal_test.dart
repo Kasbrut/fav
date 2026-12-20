@@ -20,12 +20,15 @@ import '../../../support/fake_preferences_repository.dart';
 import '../../../support/in_memory_secure_store.dart';
 import '../../../support/server_fakes.dart';
 
-/// Stub controller that just holds a fixed state for rendering tests.
+/// Stub controller for rendering and failure-transition tests.
 class _StubTeardownController extends ServerTeardownController {
   _StubTeardownController(this._initial);
   final TeardownFlowState _initial;
   @override
   TeardownFlowState build() => _initial;
+
+  void fail() =>
+      state = const TeardownFailure(AppException(ErrorCode.teardownFailed));
 }
 
 void main() {
@@ -222,22 +225,27 @@ void main() {
     expect(find.text(l10n.teardownRemoveLocallyAction), findsNothing);
   });
 
-  testWidgets('failure: shows title, retry and remove-locally actions', (
+  testWidgets('failure records the code and offers retry and local removal', (
     tester,
   ) async {
     final l10n = await en();
+    final repo = FakePreferencesRepository();
+    final controller = _StubTeardownController(const TeardownIdle());
     await pumpModalHost(
       tester,
       server: testServer(),
       overrides: [
-        serverTeardownControllerProvider.overrideWith(
-          () => _StubTeardownController(
-            const TeardownFailure(AppException(ErrorCode.teardownFailed)),
-          ),
-        ),
+        preferencesRepositoryProvider.overrideWithValue(repo),
+        serverTeardownControllerProvider.overrideWith(() => controller),
       ],
     );
-
+    expect(repo.readSync().recentErrors, isEmpty);
+    controller.fail();
+    await tester.pumpAndSettle();
+    expect(
+      repo.readSync().recentErrors.single.codeId,
+      ErrorCode.teardownFailed.id,
+    );
     expect(find.text(l10n.teardownFailedTitle), findsOneWidget);
     expect(find.text(l10n.teardownRetryAction), findsOneWidget);
     expect(find.text(l10n.teardownRemoveLocallyAction), findsOneWidget);

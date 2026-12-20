@@ -5,6 +5,7 @@ import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/code_block.dart';
+import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/servers/application/server_teardown_controller.dart';
 import 'package:fav/features/servers/application/teardown_guard.dart';
 import 'package:fav/features/servers/domain/server.dart';
@@ -114,6 +115,11 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
     // after the frame so the pop never runs while the navigator is locked
     // mid-build/dispose (a `!_debugLocked` assertion).
     ref.listen(serverTeardownControllerProvider, (_, next) {
+      if (next is TeardownFailure) {
+        unawaited(
+          ref.read(recentErrorsProvider.notifier).record(next.error.code),
+        );
+      }
       if (next is! TeardownDone) return;
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
