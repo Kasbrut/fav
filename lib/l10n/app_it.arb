@@ -1,5 +1,11 @@
 {
   "@@locale": "it",
+  "backupRemotePeersUnknown": "Il numero di peer sui server è sconosciuto. Potrebbero esserci peer anche con zero profili nel backup.",
+  "backupSingleDevice": "Usa il backup su un solo dispositivo",
+  "backupSecurityOptions": "Opzioni di sicurezza",
+  "backupRestoreAndRevoke": "Ripristina e revoca i peer",
+  "backupRecoveryFailed": "Il recupero dei dati locali non è riuscito. Riapri FAV prima di riprovare.",
+  "backupMissingServer": "FAV non può verificare i server che mancano dai dati locali.",
   "appTitle": "FAV",
   "serverListTitle": "I miei server",
   "serverListErrorTitle": "Impossibile caricare i tuoi server",
@@ -856,8 +862,8 @@
   "backupPasswordTooShort": "Usa almeno 12 caratteri.",
   "backupPasswordMismatch": "Le password non coincidono.",
   "backupRestoreConfirmTitle": "Controlla le opzioni di ripristino",
-  "backupRestoreSummary": "Questo backup contiene {servers} server e {peers} profili peer.",
-  "backupRotateKeysTitle": "Il dispositivo precedente è stato perso, rubato o compromesso?",
+  "backupRestoreSummary": "Server nel backup {servers}  ·  Profili peer {peers}",
+  "backupRotateKeysTitle": "Sostituisci le chiavi SSH",
   "backupRotateKeysBody": "Genera una nuova chiave SSH di FAV su ogni server protetto raggiungibile, la verifica e rimuove quella ripristinata. Al termine crea un nuovo backup.",
   "backupRevokePeersTitle": "Revoca tutti i peer esistenti",
   "backupRevokePeersBody": "Disconnette ed elimina definitivamente ogni peer WireGuard da ciascun server raggiungibile. L'operazione non può essere annullata.",
@@ -870,5 +876,5 @@
   "backupVerifyingServer": "Verifica di {label} ({current} di {total})…",
   "backupRestoreResultTitle": "Risultati del ripristino",
   "backupServerVerified": "✓ {label}: verificato",
-  "backupServerPending": "• {label}: verifica non riuscita; non è stata apportata alcuna modifica. Riprova quando il server è raggiungibile"
+  "backupServerPending": "• {label} — Operazione incompleta. Ricontrolla il server prima di riprovare."
 }
