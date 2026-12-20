@@ -3,6 +3,7 @@ import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/detail_row.dart';
 import 'package:fav/core/widgets/expandable_details.dart';
 import 'package:fav/features/servers/application/package_check.dart';
+import 'package:fav/features/servers/data/package_updates.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,13 +42,7 @@ class PackageUpdateCard extends ConsumerWidget {
     final refreshed = age == null ? null : check!.checkedAt.subtract(age);
     final stale =
         refreshed != null &&
-        DateTime.now().toUtc().difference(refreshed) > const Duration(days: 1);
-    final partial =
-        data != null &&
-        (data.candidates.isEmpty ||
-            data.installed.versions.entries.any(
-              (e) => e.value != null && !data.candidates.containsKey(e.key),
-            ));
+        DateTime.now().toUtc().difference(refreshed) > PackagePolicy.maxAge;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -69,14 +64,14 @@ class PackageUpdateCard extends ConsumerWidget {
                   '${t.aptNewer} · ${data.newer.join(', ')}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
-              if (partial) Text(t.aptPartial),
+              if (data.partial) Text(t.aptPartial),
               if (refreshed == null)
                 Text(t.aptUnknown)
               else ...[
                 Text('${t.aptRefreshed} · ${date(refreshed)}'),
                 if (stale)
                   Text(t.aptOld)
-                else if (!partial && data.newer.isEmpty)
+                else if (!data.partial && data.newer.isEmpty)
                   Text(t.aptNone),
               ],
               ExpandableDetails(

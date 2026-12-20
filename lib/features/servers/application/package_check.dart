@@ -1,5 +1,6 @@
 import 'package:fav/features/install/domain/installer_release.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
+import 'package:fav/features/servers/data/package_simulation.dart';
 import 'package:fav/features/servers/data/package_updates.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,7 +38,11 @@ PackageScope? packageScope(Server server) {
 }
 
 /// Null data means dpkg could not be read, never "up to date".
-typedef PackageCheck = ({DateTime checkedAt, PackageUpdates? data});
+typedef PackageCheck = ({
+  DateTime checkedAt,
+  PackageUpdates? data,
+  PackageSimulation simulation,
+});
 
 /// Session-only throttle. A retry never opens another SSH connection.
 class PackageCheckController extends Notifier<PackageCheck?> {
@@ -66,7 +71,13 @@ class PackageCheckController extends Notifier<PackageCheck?> {
     _running = true;
     try {
       final data = await readPackageUpdates(client, hardening: scope.hardening);
-      if (ref.mounted) state = (checkedAt: now, data: data);
+      if (!ref.mounted) return;
+      final simulation = data == null
+          ? PackageSimulation.incomplete
+          : await simulatePackageUpdates(client, data);
+      if (ref.mounted) {
+        state = (checkedAt: now, data: data, simulation: simulation);
+      }
     } finally {
       _running = false;
     }

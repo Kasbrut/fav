@@ -10,6 +10,19 @@ typedef PackageUpdates = ({
   Duration? indexAge,
 });
 
+/// Common rules for presenting policy and deciding whether to simulate.
+extension PackagePolicy on PackageUpdates {
+  /// Conservative freshness threshold, independent of check frequency.
+  static const maxAge = Duration(days: 1);
+
+  /// Every installed target needs an index-backed version.
+  bool get partial =>
+      candidates.isEmpty ||
+      installed.versions.entries.any(
+        (entry) => entry.value != null && !candidates.containsKey(entry.key),
+      );
+}
+
 const _end = 'FAV-APT-END';
 
 // Disable persistent APT caches even on root sessions. Only consider a
