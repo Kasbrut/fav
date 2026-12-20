@@ -124,6 +124,7 @@ void main() {
     expect(find.text('wgadmin@[${server.host}]:22'), findsOneWidget);
     expect(find.textContaining(t.metaLastSeen), findsOneWidget);
     expect(find.text('Debian 12'), findsOneWidget);
+    await tester.ensureVisible(find.byIcon(Icons.more_vert));
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     expect(find.text(t.actionRemoveServer), findsOneWidget);
@@ -159,6 +160,7 @@ void main() {
     await pumpApp(tester, repository);
 
     // Visible, accessible alternative to the swipe gesture.
+    await tester.ensureVisible(find.byIcon(Icons.more_vert));
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.actionRemoveServer));
@@ -348,6 +350,8 @@ void main() {
     expect(find.text('vps-amsterdam'), findsOneWidget);
     expect(find.text('home-lab'), findsOneWidget);
 
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(AppSearchField), 'amsterdam');
     await tester.pumpAndSettle();
 
@@ -361,6 +365,8 @@ void main() {
     await repository.save(testServer(label: 'vps-amsterdam'));
     await pumpApp(tester, repository);
 
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(AppSearchField), 'no-such-server');
     await tester.pumpAndSettle();
 
