@@ -1164,6 +1164,11 @@
   "@journalSaved": { "description": "Local diagnostic journal — Saved." },
   "journalFailed": "Unable to save ZIP",
   "@journalFailed": { "description": "Local diagnostic journal — Failed." },
+  "settingsExtendedDiagnostic": "Extended diagnostics",
+  "settingsDiagnosticReview": "Review the data before copying",
+  "settingsAppLockOff": "Off",
+  "settingsApplication": "Application",
+  "journalFilters": "Filters",
   "settingsDiagnosticSection": "Diagnostic",
   "@settingsDiagnosticSection": { "description": "Settings section header — diagnostic bundle." },
   "settingsDangerZoneSection": "Danger zone",
@@ -1405,6 +1410,10 @@
   "@historyTitle": {
     "description": "AppBar title of the per-server connection history screen."
   },
+  "serverOpenDetails": "Details",
+  "serverShortHistory": "History",
+  "helpIssuePreview": "Issue preview",
+  "helpViewDraft": "Review draft",
   "historyOpenTooltip": "Open connection history",
   "@historyOpenTooltip": {
     "description": "Tooltip of the AppBar action that opens the history screen."
@@ -1645,6 +1654,11 @@
   "instructionsQrStep5Body": "Give the profile a name (if asked) and tap Save.",
   "instructionsQrStep6Title": "Turn on the VPN",
   "instructionsQrStep6Body": "Tap the switch next to the profile name to activate the VPN on the other phone.",
+  "helpSearchHint": "Search for a word or error code",
+  "helpNoMatches": "No results. Try a different term.",
+  "helpParticipate": "Get involved",
+  "helpQuickGuide": "5-step guide",
+  "helpStepLabel": "Step",
   "helpHubQuickStartTitle": "Your first server",
   "@helpHubQuickStartTitle": { "description": "Featured card title on the Help hub." },
   "helpHubQuickStartBody": "A step-by-step walkthrough — from buying a virtual machine to connecting your first peer.",
