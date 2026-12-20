@@ -1,3 +1,4 @@
+import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/servers/application/package_check.dart';
 import 'package:fav/features/servers/presentation/widgets/package_update_card.dart';
@@ -13,14 +14,21 @@ void main() {
   final scope = packageScope(
     hardenedServerWithAppKey().copyWith(metadata: testMetadata()),
   )!;
-  Future<void> open(WidgetTester tester, String? policy) async {
+  Future<void> open(
+    WidgetTester tester,
+    String? policy, {
+    String name = 'wireguard',
+    String result = 'CHANGED',
+  }) async {
     final c = ProviderContainer();
     addTearDown(c.dispose);
     if (policy != null) {
       final client = RecordingSshClient(
         onRun: (cmd) => SshCommandResult(
-          stdout: cmd.contains('dpkg-query')
-              ? 'wireguard\tinstalled\t1\n---FAV-PACKAGES-END---'
+          stdout: cmd.contains('FAV_SIM')
+              ? '$result\nFAV-SIM-END'
+              : cmd.contains('dpkg-query')
+              ? '$name\tinstalled\t1\n---FAV-PACKAGES-END---'
               : policy,
           stderr: '',
           exitCode: 0,
@@ -32,6 +40,7 @@ void main() {
       UncontrolledProviderScope(
         container: c,
         child: MaterialApp(
+          theme: lightTheme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -41,6 +50,35 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('shared packages warn even on an exact match', (tester) async {
+    await open(
+      tester,
+      '100000 99999\nsudo 1 2 1\nFAV-APT-END',
+      name: 'sudo',
+      result: 'sudo 1 2',
+    );
+    expect(find.textContaining('No updates were applied'), findsOneWidget);
+    expect(find.textContaining('Other services'), findsOneWidget);
+  });
+  for (final (marker, message) in [
+    ('HELD', 'held at'),
+    ('BUSY', 'manager busy'),
+    ('CHANGED', 'differs from'),
+  ]) {
+    testWidgets('blocked simulation $marker keeps versions visible', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        '100000 99999\nwireguard 1 2 1\nFAV-APT-END',
+        result: marker,
+      );
+      expect(find.textContaining(message), findsOneWidget);
+      expect(find.textContaining('No updates were applied'), findsNothing);
+      expect(find.textContaining('Newer candidates'), findsOneWidget);
+    });
   }
 
   testWidgets('no SSH request on render', (tester) async {
