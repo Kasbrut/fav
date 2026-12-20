@@ -35,7 +35,7 @@ const Map<String, String> kBundledScriptHashes = {
   'modules/00_probe.sh':
       '71652877471e2b0eba683f3259fd1f787105ed70ac5a883aed77337c1257a552',
   'modules/10_install_pkgs.sh':
-      '85419bb0510c1a2145b6aa3868defb2a9561e74c0b651f05d516f1140e20484b',
+      '4b57eac868ff8f4927b029efc3566cb2434fe1cd08bf5ab706a871033fde737b',
   'modules/15_network_probe.sh':
       '464f56613314c2da2d8024eef9a8dbd0cf828bbc08d126df497d58c66300431e',
   'modules/20_create_user.sh':
@@ -57,7 +57,7 @@ const Map<String, String> kBundledScriptHashes = {
   'modules/70_start_service.sh':
       '221e2f29319d1238924f6a5e0706837a4cdb4840342256ac91932ef29d497469',
   'modules/80_hardening.sh':
-      '99add06a4e2b58c06f54eaa75be24b7dc814af1404a921fb9a5709f0825ece1f',
+      'f89b34f9c49dfbbe8f9f2aa4e8254af4e3c444100527cc72dce140966c8adcde',
   'modules/90_health_check.sh':
       '60946eba106f1dfc060d7b38e0da786715539cb0facbd3c7b1ae4dae44e786f6',
   'modules/99_finalize.sh':
@@ -84,7 +84,7 @@ const Map<String, String> kBundledScriptHashes = {
 
 /// Expected canonical hash over the whole bundled script set (spec §8.6).
 const String kBundledScriptSetHash =
-    '024575309e6515788e8a83d4686425e51b5687837c800632d9f0d4d604a4c4f3';
+    '3847ad6546b487ca107393535dde1a2fac197cfaab99f85137c25ee35f6d5846';
 
 /// Verifies the bundled scripts against the compiled-in hashes (spec §8.6).
 class ScriptIntegrityVerifier {

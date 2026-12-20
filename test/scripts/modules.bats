@@ -90,7 +90,7 @@ JSON
 @test "10_install_pkgs installs the wireguard packages" {
   run_module common/modules/10_install_pkgs.sh run_install_pkgs
   [ "$status" -eq 0 ]
-  mock_called apt-get
+  grep -q '^apt-get .*install --no-upgrade --no-remove ' "$MOCK_LOG"
 }
 
 @test "10_install_pkgs fails when apt-get fails" {
@@ -481,7 +481,7 @@ encode_user_keys() {
 @test "80_hardening installs fail2ban and writes the jail" {
   run_module modules/80_hardening.sh run_hardening
   [ "$status" -eq 0 ]
-  mock_called apt-get
+  grep -q '^apt-get .*install --no-upgrade --no-remove ' "$MOCK_LOG"
   mock_called systemctl
   [ -f "$WG_ROOT/etc/fail2ban/jail.d/sshd.local" ]
   grep -q '^enabled = true' "$WG_ROOT/etc/fail2ban/jail.d/sshd.local"
