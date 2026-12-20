@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fav/core/crypto/sha256_hasher.dart';
+import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/effective_script_resolver.dart';
@@ -91,6 +92,14 @@ void main() {
   ) async {
     await _pumpEditor(tester);
 
+    final verify = find.ancestor(
+      of: find.text('Verify (SHA-256)'),
+      matching: find.byType(InkWell),
+    );
+    expect(
+      tester.getSize(verify).height,
+      greaterThanOrEqualTo(AppSizes.minTouchTarget),
+    );
     expect(find.text('Customize'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     expect(find.text('Default'), findsOneWidget);

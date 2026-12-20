@@ -798,7 +798,10 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
       children: [
         InkWell(
           onTap: () => setState(() => _showHash = !_showHash),
-          child: Padding(
+          child: Container(
+            constraints: const BoxConstraints(
+              minHeight: AppSizes.minTouchTarget,
+            ),
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
             child: Row(
               children: [
