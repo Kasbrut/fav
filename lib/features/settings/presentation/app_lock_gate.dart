@@ -218,27 +218,39 @@ class _AppLockScreen extends StatelessWidget {
       color: theme.scaffoldBackgroundColor,
       child: SafeArea(
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.lock_outline,
-                size: 64,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                l10n.appLockLockedTitle,
-                style: theme.textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              FilledButton.icon(
-                onPressed: unlocking ? null : onUnlock,
-                icon: const Icon(Icons.lock_open),
-                label: Text(l10n.appLockUnlockButton),
-              ),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadii.large),
+                  ),
+                  child: Icon(
+                    Icons.lock_outline,
+                    size: 48,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  l10n.appLockLockedTitle,
+                  style: theme.textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(l10n.appLockReason, textAlign: TextAlign.center),
+                const SizedBox(height: AppSpacing.xl),
+                FilledButton.icon(
+                  onPressed: unlocking ? null : onUnlock,
+                  icon: const Icon(Icons.lock_open),
+                  label: Text(l10n.appLockUnlockButton),
+                ),
+              ],
+            ),
           ),
         ),
       ),

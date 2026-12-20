@@ -1,7 +1,11 @@
 import 'dart:async';
 
+import 'package:fav/core/theme/app_theme.dart';
+import 'package:fav/features/settings/application/extended_diagnostic_provider.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/data/device_auth_service.dart';
+import 'package:fav/features/settings/domain/app_lock_timeout.dart';
+import 'package:fav/features/settings/domain/app_theme_mode.dart';
 import 'package:fav/features/settings/domain/user_preferences.dart';
 import 'package:fav/features/settings/presentation/settings_screen.dart';
 import 'package:fav/features/settings/presentation/widgets/about_section.dart';
@@ -51,55 +55,14 @@ void main() {
     );
   });
 
-  testWidgets('renders the 5 sections', (tester) async {
-    // Tall viewport so all sections lay out without scrolling.
-    tester.view.physicalSize = const Size(800, 4000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          preferencesRepositoryProvider.overrideWithValue(
-            FakePreferencesRepository(),
-          ),
-        ],
-        child: const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: SettingsScreen(),
-        ),
-      ),
-    );
-    // Three explicit pumps instead of pumpAndSettle to avoid hanging on
-    // the AboutSection's PackageInfo Future (plugin channel unavailable
-    // in widget tests).
-    await tester.pump();
-    await tester.pump();
-    await tester.pump();
-
-    // 1 SectionRadioCard widget (ThemeMode); language is now a summary row.
-    expect(
-      find.byWidgetPredicate(
-        (w) => w.runtimeType.toString().startsWith('SectionRadioCard<'),
-      ),
-      findsOneWidget,
-    );
-    // The language summary row shows "Automatic" by default (locale = system),
-    // distinct from the theme radio's "Follow system" option.
-    expect(find.text('Automatic'), findsOneWidget);
-    expect(find.byType(AppLockSection), findsOneWidget);
-    expect(find.byType(AboutSection), findsOneWidget);
-    expect(find.byType(DiagnosticExportSection), findsOneWidget);
-    expect(find.byType(DangerZoneSection), findsOneWidget);
-  });
-
   Future<FakePreferencesRepository> pumpSettings(
     WidgetTester tester, {
     required FakeDeviceAuthService auth,
+    DiagnosticFn? diagnostic,
+    double scale = 1,
+    Size size = const Size(800, 4000),
   }) async {
-    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -109,25 +72,86 @@ void main() {
         overrides: [
           preferencesRepositoryProvider.overrideWithValue(repo),
           deviceAuthServiceProvider.overrideWithValue(auth),
+          if (diagnostic != null)
+            extendedDiagnosticProvider.overrideWithValue(diagnostic),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          theme: lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: SettingsScreen(),
+          home: const SettingsScreen(),
         ),
       ),
     );
-    // Explicit pumps instead of pumpAndSettle (AboutSection PackageInfo).
-    await tester.pump();
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpAndSettle();
     return repo;
   }
+
+  Future<void> open(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('home groups destinations and defers detailed controls', (
+    tester,
+  ) async {
+    final repo = await pumpSettings(tester, auth: FakeDeviceAuthService());
+    expect(find.text('Automatic'), findsOneWidget);
+    expect(find.text('Event log'), findsOneWidget);
+    expect(find.byType(DangerZoneSection), findsOneWidget);
+    expect(find.byType(AppLockSection), findsNothing);
+    expect(find.byType(AboutSection), findsNothing);
+    expect(find.byType(DiagnosticExportSection), findsNothing);
+    await open(tester, 'Appearance');
+    await open(tester, 'Dark');
+    expect(repo.readSync().themeMode, AppThemeMode.dark);
+    expect(find.text('Dark'), findsOneWidget);
+    await open(tester, 'About');
+    expect(find.byType(AboutSection), findsOneWidget);
+    expect(find.text('1.0.0+1'), findsOneWidget);
+    await open(tester, 'Privacy');
+    expect(find.textContaining('telemetry'), findsOneWidget);
+  });
+
+  testWidgets('copies exactly the reviewed extended diagnostic on request', (
+    tester,
+  ) async {
+    var builds = 0;
+    String? copied;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await pumpSettings(
+      tester,
+      auth: FakeDeviceAuthService(),
+      diagnostic: ({uiLocale}) async => 'snapshot-${++builds}',
+    );
+    expect(builds, 0);
+    await open(tester, 'Extended diagnostics');
+    expect(find.text('snapshot-1'), findsOneWidget);
+    expect(copied, isNull);
+    await open(tester, 'Copy diagnostic to clipboard');
+    expect(copied, 'snapshot-1');
+    expect(builds, 1);
+  });
 
   testWidgets('app-lock switch is disabled without a device unlock', (
     tester,
   ) async {
     await pumpSettings(tester, auth: FakeDeviceAuthService(available: false));
+    await open(tester, 'App lock');
     final tile = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
     expect(tile.onChanged, isNull);
     expect(
@@ -141,6 +165,7 @@ void main() {
   ) async {
     final auth = FakeDeviceAuthService();
     final repo = await pumpSettings(tester, auth: auth);
+    await open(tester, 'App lock');
     await tester.tap(find.byType(SwitchListTile));
     await tester.pump();
     await tester.pump();
@@ -150,9 +175,38 @@ void main() {
     expect(tile.value, isTrue);
   });
 
+  testWidgets('lock delay persists and updates the home summary at 200%', (
+    tester,
+  ) async {
+    final repo = await pumpSettings(
+      tester,
+      auth: FakeDeviceAuthService(),
+      scale: 2,
+      size: const Size(320, 640),
+    );
+    final t = AppLocalizations.of(tester.element(find.byType(SettingsScreen)))!;
+    await tester.scrollUntilVisible(find.text(t.settingsAppLockTitle), 120);
+    await open(tester, t.settingsAppLockTitle);
+    await tester.scrollUntilVisible(find.byType(SwitchListTile), 120);
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(t.settingsAppLockTimeout5m).hitTestable(),
+      120,
+    );
+    await tester.pumpAndSettle();
+    await open(tester, t.settingsAppLockTimeout5m);
+    expect(repo.readSync().appLockTimeout, AppLockTimeout.fiveMinutes);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text(t.settingsAppLockTimeout5m), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('toggle does not move when authentication fails', (tester) async {
     final auth = FakeDeviceAuthService(outcome: DeviceAuthOutcome.failed);
     final repo = await pumpSettings(tester, auth: auth);
+    await open(tester, 'App lock');
     await tester.tap(find.byType(SwitchListTile));
     await tester.pump();
     await tester.pump();
@@ -190,7 +244,7 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(shell(const SettingsScreen()));
+    await tester.pumpWidget(shell(const Scaffold(body: AppLockSection())));
     await tester.pump();
     await tester.pump();
     await tester.pump();

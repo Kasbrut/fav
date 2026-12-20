@@ -1,17 +1,16 @@
 import 'package:fav/core/router/app_router.dart';
-import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/features/settings/presentation/widgets/wipe_confirmation_dialogs.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Danger zone section on the Settings screen. Single destructive action.
-class DangerZoneSection extends ConsumerWidget {
+class DangerZoneSection extends StatelessWidget {
   /// Creates the section.
   const DangerZoneSection({super.key});
 
-  Future<void> _onWipe(BuildContext context, WidgetRef ref) async {
+  Future<void> _onWipe(BuildContext context) async {
     final confirmed = await WipeConfirmationFlow.show(context);
     if (!confirmed || !context.mounted) return;
     // `go` replaces the whole stack with the post-wipe screen BEFORE any box
@@ -24,56 +23,20 @@ class DangerZoneSection extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.errorContainer,
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.settingsScriptsBody,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: theme.colorScheme.onErrorContainer,
-                side: BorderSide(color: theme.colorScheme.error),
-              ),
-              icon: const Icon(Icons.description_outlined),
-              label: Text(l10n.settingsScriptsButton),
-              onPressed: () => context.push(settingsScriptsRoute),
-            ),
-            Divider(
-              height: AppSpacing.xl,
-              color: theme.colorScheme.onErrorContainer.withValues(alpha: 0.2),
-            ),
-            Text(
-              l10n.settingsWipeDialog1Body,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.colorScheme.error,
-                foregroundColor: theme.colorScheme.onError,
-              ),
-              icon: const Icon(Icons.delete_forever),
-              label: Text(l10n.settingsWipeButton),
-              onPressed: () => _onWipe(context, ref),
-            ),
-          ],
+    return AppGroup(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.delete_outline),
+          iconColor: theme.colorScheme.error,
+          textColor: theme.colorScheme.error,
+          title: Text(l10n.settingsWipeButton),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _onWipe(context),
         ),
-      ),
+      ],
     );
   }
 }

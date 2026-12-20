@@ -109,11 +109,11 @@ void main() {
     await tester.tap(find.text(l10n.navSettings));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text(l10n.settingsAboutBody),
+      find.text(l10n.settingsFullName),
       300,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text(l10n.settingsAboutBody), findsOneWidget);
+    expect(find.text(l10n.settingsFullName), findsOneWidget);
 
     await tester.tap(find.text(l10n.navHelp));
     await tester.pumpAndSettle();
