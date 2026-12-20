@@ -151,7 +151,7 @@ void main() {
       'new-vps',
     );
     await tester.enterText(
-      find.bySemanticsLabel(l10n.fieldHost).first,
+      find.widgetWithText(AppTextField, l10n.fieldHost),
       '192.0.2.10',
     );
     await tester.enterText(

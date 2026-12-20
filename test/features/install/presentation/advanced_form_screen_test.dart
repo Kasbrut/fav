@@ -32,6 +32,22 @@ Future<void> _toggleHardening(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('advanced settings remain readable at double text size', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpScreen(tester);
+    tester.view.physicalSize = const Size(320, 480);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    await _toggleHardening(tester);
+    expect(find.text('Protected against lockout'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('VPN subnet editor keeps the fixed /24 outside the input', (
     tester,
   ) async {
@@ -92,7 +108,7 @@ void main() {
     await _toggleHardening(tester);
     expect(find.text('Protected against lockout'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Restore defaults'));
+    await tester.tap(find.byTooltip('Restore defaults'));
     await tester.pumpAndSettle();
 
     // A confirmation is required before the reset happens.
@@ -111,7 +127,7 @@ void main() {
     await _pumpScreen(tester);
     await _toggleHardening(tester);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Restore defaults'));
+    await tester.tap(find.byTooltip('Restore defaults'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
     await tester.pumpAndSettle();

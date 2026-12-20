@@ -6,6 +6,10 @@ import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
 import 'package:fav/core/utils/log_scrubber.dart';
 import 'package:fav/core/widgets/app_banner.dart';
+import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/app_group.dart';
+import 'package:fav/core/widgets/app_page_body.dart';
 import 'package:fav/core/widgets/code_block.dart';
 import 'package:fav/core/widgets/detail_row.dart';
 import 'package:fav/core/widgets/expandable_details.dart';
@@ -13,6 +17,7 @@ import 'package:fav/core/widgets/install_step_tile.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/secondary_button.dart';
+import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
 import 'package:fav/features/install/application/install_controller.dart';
@@ -38,7 +43,6 @@ class InstallProgressScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     final state = ref.watch(installControllerProvider);
     ref.listen(installControllerProvider, (previous, next) {
       if (next is InstallNeedsConfirmation) {
@@ -53,32 +57,20 @@ class InstallProgressScreen extends ConsumerWidget {
         );
       }
     });
-    final run = switch (state) {
-      InstallRunning(:final run) => run,
-      InstallAntiLockout(:final run) => run,
-      InstallHardening(:final run) => run,
-      InstallSuccess(:final run) => run,
-      InstallFailure(:final run) => run,
-      _ => null,
-    };
-    final subtitle = run == null ? null : _runSubtitle(ref, l10n, run);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.installProgressTitle),
-            if (subtitle != null)
-              Text(
-                subtitle,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-          ],
-        ),
+        title: Text(l10n.installProgressTitle),
+        actions: [
+          if (state is InstallRunning ||
+              state is InstallHardening ||
+              state is InstallAntiLockout)
+            IconButton(
+              tooltip: l10n.runViewLog,
+              icon: const Icon(Icons.terminal),
+              onPressed: () => _showRunLog(context, ref),
+            ),
+        ],
       ),
       body: SafeArea(
         child: switch (state) {
@@ -101,18 +93,6 @@ class InstallProgressScreen extends ConsumerWidget {
         },
       ),
     );
-  }
-
-  /// Builds the app-bar subtitle (`server name · run id`) for a run.
-  String _runSubtitle(WidgetRef ref, AppLocalizations l10n, InstallRun run) {
-    final servers =
-        ref.watch(serverListControllerProvider).value ?? const <Server>[];
-    final matches = servers.where((server) => server.id == run.serverId);
-    final shortId = run.runId.length >= 6
-        ? run.runId.substring(0, 6)
-        : run.runId;
-    final runRef = l10n.installRunReference(shortId);
-    return matches.isEmpty ? runRef : '${matches.first.label} · $runRef';
   }
 
   Future<void> _showReinstallDialog(
@@ -149,6 +129,16 @@ class InstallProgressScreen extends ConsumerWidget {
       }
     }
   }
+}
+
+/// Builds the run reference (`server name · run id`) for a run.
+String _runSubtitle(WidgetRef ref, AppLocalizations l10n, InstallRun run) {
+  final servers =
+      ref.watch(serverListControllerProvider).value ?? const <Server>[];
+  final matches = servers.where((server) => server.id == run.serverId);
+  final shortId = run.runId.length >= 6 ? run.runId.substring(0, 6) : run.runId;
+  final runRef = l10n.installRunReference(shortId);
+  return matches.isEmpty ? runRef : '${matches.first.label} · $runRef';
 }
 
 /// Opens the full installation log in a bottom sheet with copy and share
@@ -304,12 +294,16 @@ class _RunningViewState extends ConsumerState<_RunningView> {
     final polling = ref.watch(runPollingControllerProvider);
     final liveRun = polling.run ?? run;
     final steps = liveRun.steps;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.xxl,
+    return AppPageBody(
+      action: SecondaryButton(
+        label: l10n.actionCancel,
+        icon: Icons.cancel,
+        isLoading: _isCancelling,
+        onPressed: () {
+          if (_isCancelling) return;
+          setState(() => _isCancelling = true);
+          ref.read(installControllerProvider.notifier).cancel();
+        },
       ),
       children: [
         if (polling.connectionLost) ...[
@@ -328,23 +322,29 @@ class _RunningViewState extends ConsumerState<_RunningView> {
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
-        if (widget.antiLockout) ...[
-          AppBanner(icon: Icons.lock, message: l10n.antiLockoutInProgress),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        if (widget.hardening) ...[
-          AppBanner(icon: Icons.shield, message: l10n.hardeningInProgress),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        _ProgressHeader(run: liveRun, l10n: l10n),
+        _ProgressHeader(
+          run: liveRun,
+          l10n: l10n,
+          reference: _runSubtitle(ref, l10n, liveRun),
+          stage: widget.antiLockout
+              ? l10n.antiLockoutInProgress
+              : widget.hardening
+              ? l10n.hardeningInProgress
+              : null,
+        ),
         const SizedBox(height: AppSpacing.lg),
-        for (var i = 0; i < steps.length; i++)
-          _StepTile(
-            step: steps[i],
-            l10n: l10n,
-            isFirst: i == 0,
-            isLast: i == steps.length - 1,
-            position: i + 1,
+        if (steps.isNotEmpty)
+          AppGroup(
+            children: [
+              for (var i = 0; i < steps.length; i++)
+                _StepTile(
+                  step: steps[i],
+                  l10n: l10n,
+                  isFirst: i == 0,
+                  isLast: i == steps.length - 1,
+                  position: i + 1,
+                ),
+            ],
           ),
         const SizedBox(height: AppSpacing.lg),
         _RunDetails(
@@ -353,16 +353,6 @@ class _RunningViewState extends ConsumerState<_RunningView> {
           onViewLog: () => _showRunLog(context, ref),
         ),
         const SizedBox(height: AppSpacing.lg),
-        SecondaryButton(
-          label: l10n.actionCancel,
-          icon: Icons.cancel,
-          isLoading: _isCancelling,
-          onPressed: () {
-            if (_isCancelling) return;
-            setState(() => _isCancelling = true);
-            ref.read(installControllerProvider.notifier).cancel();
-          },
-        ),
       ],
     );
   }
@@ -370,14 +360,21 @@ class _RunningViewState extends ConsumerState<_RunningView> {
 
 /// The step count, elapsed time and progress bar shown above the step list.
 class _ProgressHeader extends StatelessWidget {
-  const _ProgressHeader({required this.run, required this.l10n});
+  const _ProgressHeader({
+    required this.run,
+    required this.l10n,
+    required this.reference,
+    required this.stage,
+  });
+
+  final String reference;
+  final String? stage;
 
   final InstallRun run;
   final AppLocalizations l10n;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final steps = run.steps;
     final total = steps.length;
     final completed = steps
@@ -387,21 +384,31 @@ class _ProgressHeader extends StatelessWidget {
               step.status == StepStatus.skipped,
         )
         .length;
-    final running = steps.any((step) => step.status == StepStatus.running);
+    final running = steps
+        .where((step) => step.status == StepStatus.running)
+        .firstOrNull;
     final current = total == 0
         ? 0
-        : (completed + (running ? 1 : 0)).clamp(1, total);
+        : (completed + (running != null ? 1 : 0)).clamp(1, total);
     final elapsed = DateTime.now().difference(run.startedAt);
+    final step = running == null ? null : installStepLabel(l10n, running.key);
+    final progress = l10n.installProgressHeader(
+      current,
+      total,
+      _formatElapsed(elapsed),
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.installProgressHeader(current, total, _formatElapsed(elapsed)),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+        AppFeatureHeader(
+          icon: stage == null
+              ? Icons.monitor_heart_outlined
+              : Icons.lock_outline,
+          title: stage ?? step ?? reference,
+          subtitle: step == null && stage == null
+              ? progress
+              : '$reference · $progress',
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.lg),
         ClipRRect(
           borderRadius: BorderRadius.circular(AppRadii.badge),
           child: LinearProgressIndicator(
@@ -443,6 +450,8 @@ class _StepTile extends StatelessWidget {
     String? trailing;
     if (step.status == StepStatus.running) {
       trailing = l10n.stepInProgress;
+    } else if (step.status == StepStatus.skipped) {
+      trailing = l10n.stepStatusSkipped;
     } else if (step.status == StepStatus.done &&
         startedAt != null &&
         completedAt != null) {
@@ -493,24 +502,27 @@ class _RunDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ExpandableDetails(
-      title: l10n.runDetailsTitle,
-      children: [
-        Text(
-          l10n.scriptHashLabel,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: ExpandableDetails(
+        title: l10n.runDetailsTitle,
+        children: [
+          Text(
+            l10n.scriptHashLabel,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        MonospaceText(hash ?? '—'),
-        const SizedBox(height: AppSpacing.md),
-        SecondaryButton(
-          label: l10n.runViewLog,
-          icon: Icons.article,
-          onPressed: onViewLog,
-        ),
-      ],
+          const SizedBox(height: AppSpacing.xs),
+          MonospaceText(hash ?? '—'),
+          const SizedBox(height: AppSpacing.md),
+          SecondaryButton(
+            label: l10n.runViewLog,
+            icon: Icons.article,
+            onPressed: onViewLog,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -523,38 +535,35 @@ class _SuccessView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final backup = state.configBackupPath;
     final hardeningIncomplete =
         state.lockoutWarning != null || state.hardeningWarning != null;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xxl,
+    final options = state.run.options;
+    return AppPageBody(
+      action: PrimaryButton(
+        label: l10n.profileViewProfileAction,
+        icon: Icons.qr_code_2,
+        onPressed: () {
+          ref.read(installControllerProvider.notifier).reset();
+          context.go(profileResultPath(state.run.serverId));
+        },
       ),
+
+      secondaryAction: SecondaryButton(
+        label: l10n.actionDone,
+        onPressed: () {
+          ref.read(installControllerProvider.notifier).reset();
+          context.go(serverListRoute);
+        },
+      ),
+
       children: [
-        Column(
-          children: [
-            Icon(
-              hardeningIncomplete ? Icons.warning_amber : Icons.check_circle,
-              color: hardeningIncomplete
-                  ? context.semantic.warning
-                  : context.semantic.success,
-              size: AppSizes.emptyStateIcon,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              hardeningIncomplete
-                  ? l10n.hardeningIncompleteTitle
-                  : l10n.installSuccessTitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(l10n.installSuccessBody, textAlign: TextAlign.center),
-          ],
+        AppFeatureHeader(
+          icon: hardeningIncomplete ? Icons.warning_amber : Icons.check,
+          title: hardeningIncomplete
+              ? l10n.hardeningIncompleteTitle
+              : l10n.installSuccessTitle,
+          subtitle: _runSubtitle(ref, l10n, state.run),
         ),
         if (hardeningIncomplete) ...[
           const SizedBox(height: AppSpacing.lg),
@@ -566,41 +575,47 @@ class _SuccessView extends ConsumerWidget {
               if (state.hardeningWarning != null) l10n.hardeningWarning,
             ].join('\n\n'),
           ),
+        ] else ...[
+          const SizedBox(height: AppSpacing.md),
+          AppBanner(
+            variant: AppBannerVariant.success,
+            icon: Icons.check_circle_outline,
+            message: l10n.installSuccessBody,
+          ),
         ],
-        const SizedBox(height: AppSpacing.xl),
-        // What changed: a scannable summary of the outcomes, not loose
-        // centered sentences.
-        _OutcomeRow(
-          label: backup == null
-              ? l10n.configBackupNone
-              : l10n.configBackupDone(backup),
-          neutral: backup == null,
-        ),
-        if (state.rootSshDisabled) ...[
-          const SizedBox(height: AppSpacing.sm),
-          _OutcomeRow(label: l10n.antiLockoutDisabled),
-        ],
-        if (state.hardeningApplied) ...[
-          const SizedBox(height: AppSpacing.sm),
-          _OutcomeRow(label: l10n.hardeningApplied),
-        ],
-        const SizedBox(height: AppSpacing.xl),
-        PrimaryButton(
-          label: l10n.profileViewProfileAction,
-          icon: Icons.qr_code_2,
-          onPressed: () {
-            ref.read(installControllerProvider.notifier).reset();
-            context.go(profileResultPath(state.run.serverId));
-          },
-        ),
+        const SizedBox(height: AppSpacing.lg),
+        SectionHeader(label: l10n.advancedSectionWireguard),
         const SizedBox(height: AppSpacing.sm),
-        SecondaryButton(
-          label: l10n.actionDone,
-          onPressed: () {
-            ref.read(installControllerProvider.notifier).reset();
-            context.go(serverListRoute);
-          },
+        AppCard(
+          child: Column(
+            children: [
+              if (options != null) ...[
+                DetailRow(
+                  label: l10n.fieldInterfaceName,
+                  value: options.interfaceName,
+                ),
+                DetailRow(label: l10n.fieldWgPort, value: '${options.wgPort}'),
+                DetailRow(label: l10n.fieldVpnSubnet, value: options.vpnSubnet),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              _OutcomeRow(
+                label: backup == null
+                    ? l10n.configBackupNone
+                    : l10n.configBackupDone(backup),
+                neutral: backup == null,
+              ),
+              if (state.rootSshDisabled) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _OutcomeRow(label: l10n.antiLockoutDisabled),
+              ],
+              if (state.hardeningApplied) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _OutcomeRow(label: l10n.hardeningApplied),
+              ],
+            ],
+          ),
         ),
+        const SizedBox(height: AppSpacing.md),
         _PackageDetails(run: state.run),
       ],
     );
@@ -660,59 +675,45 @@ class _FailureView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // The failure is recorded once on the state transition (see the
     // installControllerProvider listener), not here in build.
-    final theme = Theme.of(context);
     final message = localizedErrorMessage(
       l10n,
       state.error.code,
       stepName: state.failedStepKey,
     );
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xxl,
+    return AppPageBody(
+      action: PrimaryButton(
+        label: l10n.actionRestartInstall,
+        onPressed: () {
+          final controller = ref.read(installControllerProvider.notifier);
+          final retryServer = controller.retryServer;
+          controller.reset();
+          context.go(addServerRoute, extra: retryServer);
+        },
       ),
+
+      secondaryAction: SecondaryButton(
+        label: l10n.actionBackToServers,
+        onPressed: () {
+          ref.read(installControllerProvider.notifier).reset();
+          context.go(serverListRoute);
+        },
+      ),
+
       children: [
-        Column(
-          children: [
-            Icon(
-              Icons.error,
-              color: theme.colorScheme.error,
-              size: AppSizes.emptyStateIcon,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              l10n.installFailedTitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(message, textAlign: TextAlign.center),
-            ErrorHelpButton(code: state.error.code),
-          ],
+        AppFeatureHeader(
+          icon: Icons.error_outline,
+          title: l10n.installFailedTitle,
+          subtitle: state.run == null
+              ? state.error.code.id
+              : _runSubtitle(ref, l10n, state.run!),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        // One obvious recovery leads; the escape is clearly secondary.
-        PrimaryButton(
-          label: l10n.actionRestartInstall,
-          onPressed: () {
-            final controller = ref.read(installControllerProvider.notifier);
-            final retryServer = controller.retryServer;
-            controller.reset();
-            context.go(addServerRoute, extra: retryServer);
-          },
+        const SizedBox(height: AppSpacing.md),
+        AppBanner(
+          variant: AppBannerVariant.danger,
+          icon: Icons.warning_amber_outlined,
+          message: message,
         ),
-        const SizedBox(height: AppSpacing.sm),
-        // Always offer a way back to the server list — otherwise the failure
-        // screen is a dead-end (M14 smoke test 2026-05-21).
-        SecondaryButton(
-          label: l10n.actionBackToServers,
-          onPressed: () {
-            ref.read(installControllerProvider.notifier).reset();
-            context.go(serverListRoute);
-          },
-        ),
+        ErrorHelpButton(code: state.error.code),
         const SizedBox(height: AppSpacing.lg),
         // Diagnostics and advanced recovery, grouped out of the main path.
         // No run launched → no remote log to fetch (audit F11); the cleanup
@@ -723,7 +724,10 @@ class _FailureView extends ConsumerWidget {
           onViewLog: state.run == null ? null : () => _showRunLog(context, ref),
           onCleanup: () => _cleanup(context, ref),
         ),
-        if (state.run case final run?) _PackageDetails(run: run),
+        if (state.run case final run?) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _PackageDetails(run: run),
+        ],
       ],
     );
   }
@@ -750,27 +754,30 @@ class _TechnicalDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ExpandableDetails(
-      title: l10n.errorTechnicalDetails,
-      children: [
-        if (detail != null) ...[
-          CodeBlock(content: detail!),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        if (onViewLog != null) ...[
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: ExpandableDetails(
+        title: l10n.errorTechnicalDetails,
+        children: [
+          if (detail != null) ...[
+            CodeBlock(content: detail!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (onViewLog != null) ...[
+            SecondaryButton(
+              label: l10n.runViewLog,
+              icon: Icons.article,
+              onPressed: onViewLog,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           SecondaryButton(
-            label: l10n.runViewLog,
-            icon: Icons.article,
-            onPressed: onViewLog,
+            label: l10n.actionCleanup,
+            icon: Icons.cleaning_services,
+            onPressed: onCleanup,
           ),
-          const SizedBox(height: AppSpacing.sm),
         ],
-        SecondaryButton(
-          label: l10n.actionCleanup,
-          icon: Icons.cleaning_services,
-          onPressed: onCleanup,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -800,24 +807,27 @@ class _PackageDetails extends StatelessWidget {
       return snapshot.versions[name] ?? l10n.packageAbsent;
     }
 
-    return ExpandableDetails(
-      title: l10n.packageVersions,
-      children: [
-        if (packages.isEmpty)
-          Text(l10n.packageUnknown)
-        else ...[
-          Text(
-            l10n.packageObservationTimes,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          for (final name in packages)
-            DetailRow(
-              label: name,
-              value: '${display(before, name)} → ${display(after, name)}',
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: ExpandableDetails(
+        title: l10n.packageVersions,
+        children: [
+          if (packages.isEmpty)
+            Text(l10n.packageUnknown)
+          else ...[
+            Text(
+              l10n.packageObservationTimes,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final name in packages)
+              DetailRow(
+                label: name,
+                value: '${display(before, name)} → ${display(after, name)}',
+              ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
