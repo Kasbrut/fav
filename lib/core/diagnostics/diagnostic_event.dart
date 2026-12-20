@@ -3,6 +3,25 @@ import 'package:fav/core/errors/app_exception.dart';
 import 'package:logger/logger.dart';
 import 'package:meta/meta.dart';
 
+/// Which APT operation produced an observation. A status read must never
+/// appear to be a new installation.
+enum AptPhase {
+  /// Read-only package check for the FAV catalog.
+  check,
+
+  /// Separate read-only simulation of system upgrades.
+  systemPreview,
+
+  /// Refresh indexes and prepare a proposal.
+  prepare,
+
+  /// Apply a reviewed proposal and check the result.
+  apply,
+
+  /// Recover the last server-side status without performing an update.
+  status,
+}
+
 /// Closed list of application events. Never derive names from remote output.
 enum DiagnosticKind {
   /// An application error was reported to the user.
@@ -66,9 +85,52 @@ enum DiagnosticKind {
   packageBaselineMissing(Level.warning),
 
   /// Package data was missing at installer exit.
-  packageResultMissing(Level.warning);
+  packageResultMissing(Level.warning),
 
-  const DiagnosticKind([this.level = Level.info]);
+  /// No update was proposed with the available indexes.
+  aptEmpty.apt(),
+
+  /// Indexes or installed versions are stale, missing or incomplete.
+  aptIncomplete.apt(Level.warning),
+
+  /// The read-only simulation found a matching plan.
+  aptMatched.apt(),
+
+  /// A privileged proposal is ready, without implying consent.
+  aptReady.apt(),
+
+  /// The package manager is busy.
+  aptBusy.apt(Level.warning),
+
+  /// Some packages are held.
+  aptHeld.apt(Level.warning),
+
+  /// A plan no longer matches the expected actions.
+  aptChanged.apt(Level.warning),
+
+  /// The simulation could not be verified.
+  aptUnavailable.apt(Level.warning),
+
+  /// The server health check failed.
+  aptHealth.apt(Level.error),
+
+  /// Maintenance failed before committing.
+  aptFailed.apt(Level.error),
+
+  /// Outcome could not be established.
+  aptUnknown.apt(Level.warning),
+
+  /// Installation and checks completed.
+  aptDone.apt(),
+
+  /// Updates completed with a pending reboot.
+  aptReboot.apt(Level.warning);
+
+  const DiagnosticKind([this.level = Level.info]) : isApt = false;
+  const DiagnosticKind.apt([this.level = Level.info]) : isApt = true;
+
+  /// APT events always include a typed phase.
+  final bool isApt;
 
   /// Severity used by the existing application logger.
   final Level level;
@@ -79,7 +141,7 @@ enum DiagnosticKind {
 @immutable
 final class DiagnosticEvent {
   /// Creates a typed event with an optional stable application error code.
-  const DiagnosticEvent(this.kind, {this.code, this.step});
+  const DiagnosticEvent(this.kind, {this.code, this.step, this.phase});
 
   /// The application event.
   final DiagnosticKind kind;
@@ -90,10 +152,14 @@ final class DiagnosticEvent {
   /// Optional installer step from the shared list.
   final InstallerStepKey? step;
 
+  /// Optional maintenance phase, never an action supplied by the server.
+  final AptPhase? phase;
+
   /// Fields eligible for local diagnostic storage.
   Map<String, String> toMap() => {
     'event': kind.name,
     'level': kind.level.name,
+    if (phase != null) 'phase': phase!.name,
     if (step != null) 'step': step!.value,
     if (code != null) 'code': code!.id,
   };
@@ -102,5 +168,6 @@ final class DiagnosticEvent {
   void record(Logger logger) => logger.log(kind.level, this);
 
   @override
-  String toString() => [kind.name, ?step?.value, ?code?.id].join(' ');
+  String toString() =>
+      [kind.name, ?phase?.name, ?step?.value, ?code?.id].join(' ');
 }

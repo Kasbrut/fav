@@ -40,6 +40,13 @@ final class DiagnosticRecord {
       final time = DateTime.tryParse(data['utc'] as String);
       if (time == null || !time.isUtc) return null;
       final kind = DiagnosticKind.values.byName(data['event'] as String);
+      final phase = kind.isApt
+          ? AptPhase.values.byName(data['phase'] as String)
+          : null;
+      if (kind.isApt &&
+          (data.containsKey('step') || data.containsKey('code'))) {
+        return null;
+      }
       final code = data['code'] == null
           ? null
           : ErrorCode.values.firstWhere((e) => e.id == data['code']);
@@ -48,7 +55,7 @@ final class DiagnosticRecord {
           : InstallerStepKey.parse(data['step'] as String);
       final record = DiagnosticRecord(
         time,
-        DiagnosticEvent(kind, code: code, step: step),
+        DiagnosticEvent(kind, code: code, step: step, phase: phase),
       );
       return jsonEncode(record.toMap()) == raw ? record : null;
     } on Object {

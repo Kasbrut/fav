@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/servers/application/package_check.dart';
 import 'package:fav/features/servers/data/package_updates.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/capturing_logger.dart';
 import '../../../support/recording_ssh_client.dart';
 import '../../../support/server_fakes.dart';
 
@@ -80,7 +82,12 @@ void main() {
       isNull,
     );
     final scope = packageScope(server)!;
-    final c = ProviderContainer();
+    final logs = CapturingLogOutput();
+    final logger = capturingLogger(logs);
+    addTearDown(logger.close);
+    final c = ProviderContainer(
+      overrides: [loggerProvider.overrideWithValue(logger)],
+    );
     addTearDown(c.dispose);
     final provider = packageCheckProvider(scope);
     final controller = c.read(provider.notifier);
@@ -105,6 +112,7 @@ void main() {
     now = now.add(const Duration(minutes: 1));
     await check();
     expect(client.runCommands, hasLength(4));
+    expect(logs.lines, List.filled(3, '[W]  aptIncomplete check'));
     expect(c.read(provider)!.data!.newer, {'wireguard'});
   });
 

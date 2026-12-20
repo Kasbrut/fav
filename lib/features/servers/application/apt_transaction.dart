@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:fav/core/diagnostics/diagnostic_event.dart';
+import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/install/application/install_ssh.dart';
 import 'package:fav/features/install/application/ssh_auth_resolver.dart';
 import 'package:fav/features/install/data/ssh/dart_ssh_client.dart';
@@ -10,6 +12,7 @@ import 'package:fav/features/servers/application/package_check.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logger/logger.dart';
 import 'package:uuid/uuid.dart';
 
 /// Outcomes of the privileged worker. Unknown never permits an automatic retry.
@@ -151,7 +154,9 @@ class AptTransaction {
     required this.resolve,
     required this.createClient,
     required this.script,
-  }) : _id = const Uuid().v4();
+    Logger? logger,
+  }) : _logger = logger ?? appLogger,
+       _id = const Uuid().v4();
 
   /// Bound endpoint and installation.
   final Server server;
@@ -167,6 +172,7 @@ class AptTransaction {
 
   /// Bundled worker, independent of user-edited install scripts.
   final Future<String> script;
+  final Logger _logger;
   final String _id;
   AptResult? _ready;
   bool _started = false;
@@ -195,6 +201,43 @@ class AptTransaction {
   Future<AptResult> latest(String? password) => _run('status', password);
 
   Future<AptResult> _run(
+    String action,
+    String? password, {
+    String? digest,
+  }) async {
+    final phase = switch (action) {
+      'prepare' => AptPhase.prepare,
+      'apply' => AptPhase.apply,
+      'status' => AptPhase.status,
+      _ => throw ArgumentError.value(action),
+    };
+    // Report only the final observation, including the fresh SSH postflight.
+    // Never log a request, a plan, or an exception (even if polling fails).
+    var kind = DiagnosticKind.aptUnknown;
+    try {
+      final result = await _execute(action, password, digest: digest);
+      kind = switch (result.state) {
+        AptState.empty => DiagnosticKind.aptEmpty,
+        AptState.ready => DiagnosticKind.aptReady,
+        AptState.changed => DiagnosticKind.aptChanged,
+        AptState.busy => DiagnosticKind.aptBusy,
+        AptState.held => DiagnosticKind.aptHeld,
+        AptState.health => DiagnosticKind.aptHealth,
+        AptState.failed => DiagnosticKind.aptFailed,
+        AptState.done => DiagnosticKind.aptDone,
+        AptState.reboot => DiagnosticKind.aptReboot,
+        AptState.unknown ||
+        AptState.idle ||
+        AptState.applying ||
+        AptState.preparing => DiagnosticKind.aptUnknown,
+      };
+      return result;
+    } finally {
+      DiagnosticEvent(kind, phase: phase).record(_logger);
+    }
+  }
+
+  Future<AptResult> _execute(
     String action,
     String? password, {
     String? digest,
@@ -273,12 +316,14 @@ class AptTransaction {
 final aptTransactionProvider = Provider<AptTransaction Function(Server, bool)>((
   ref,
 ) {
+  final logger = ref.watch(loggerProvider);
   final resolver = ref.watch(sshAuthResolverProvider);
   final create = ref.watch(sshClientFactoryProvider);
   return (server, system) => AptTransaction(
     server,
     system: system,
     resolve: resolver,
+    logger: logger,
     createClient: create,
     script: rootBundle.loadString('lib/assets/maintenance/apt.py'),
   );

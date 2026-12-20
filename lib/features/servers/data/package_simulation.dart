@@ -34,11 +34,7 @@ Future<PackageSimulation> simulatePackageUpdates(
 ) async {
   final names = updates.newer;
   if (names.isEmpty) return PackageSimulation.none;
-  final age = updates.indexAge;
-  if (age == null ||
-      age.isNegative ||
-      age > PackagePolicy.maxAge ||
-      updates.partial) {
+  if (!updates.reliable) {
     return PackageSimulation.incomplete;
   }
   final targets = packagesForInstall(
