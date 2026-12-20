@@ -41,7 +41,7 @@ class ServerIdentity extends StatelessWidget {
       'ubuntu' => 'Ubuntu',
       final name => name,
     };
-    return Column(
+    final identity = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -96,6 +96,14 @@ class ServerIdentity extends StatelessWidget {
           style: theme.textTheme.bodySmall?.copyWith(color: secondary),
         ),
       ],
+    );
+    // On Android the selectable address can otherwise mask the other
+    // labels. Keep the compact list entry as a single tap target.
+    if (!detailed) return identity;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: identity,
     );
   }
 }

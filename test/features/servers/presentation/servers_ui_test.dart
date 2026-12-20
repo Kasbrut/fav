@@ -304,6 +304,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.detailSectionSystem.toUpperCase()), findsOneWidget);
+    // SelectableText exposes the endpoint as its value. Android only reads
+    // that value when the heading and state are merged into the same node.
+    expect(find.bySemanticsLabel('vps-amsterdam'), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.statusNotInstalled), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.lastSeenNever), findsOneWidget);
+    expect(find.byType(SelectableText), findsWidgets);
   });
 
   testWidgets('re-probing a server reports success', (tester) async {
