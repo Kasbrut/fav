@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fav/app.dart';
 import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/router/app_router.dart';
@@ -124,6 +126,32 @@ void main() {
     await tester.tap(find.text(l10n.navServers));
     await tester.pumpAndSettle();
     expect(find.text(l10n.serverListTitle), findsOneWidget);
+  });
+
+  testWidgets('closing the event log returns to the error and its source', (
+    tester,
+  ) async {
+    final t = await loadEn();
+    await pumpApp(tester);
+    final router = GoRouter.of(tester.element(find.byType(NavigationRail)));
+    unawaited(router.push<void>(troubleshootingDetailPath('ERR-AUTH-02')));
+    await tester.pumpAndSettle();
+    final log = find.text(t.journalTitle);
+    await tester.scrollUntilVisible(
+      log,
+      180,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(log);
+    await tester.pumpAndSettle();
+    expect(find.byType(DiagnosticScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('ERR-AUTH-02'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(t.serverListTitle), findsOneWidget);
   });
 
   testWidgets('wide short windows keep all destinations reachable', (
