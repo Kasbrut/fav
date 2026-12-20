@@ -33,8 +33,8 @@ void main() {
   Map<String, Uint8List> realAssetFiles() {
     return {
       for (final relativePath in kScriptManifest)
-        'lib/assets/scripts/$relativePath': File(
-          'lib/assets/scripts/$relativePath',
+        'lib/assets/scripts/${bundledAssetPath(relativePath)}': File(
+          'lib/assets/scripts/${bundledAssetPath(relativePath)}',
         ).readAsBytesSync(),
     };
   }
@@ -43,7 +43,9 @@ void main() {
     final computed = <String, String>{};
     final assets = <ScriptAsset>[];
     for (final relativePath in kScriptManifest) {
-      final bytes = File('lib/assets/scripts/$relativePath').readAsBytesSync();
+      final bytes = File(
+        'lib/assets/scripts/${bundledAssetPath(relativePath)}',
+      ).readAsBytesSync();
       computed[relativePath] = sha256Hex(bytes);
       assets.add(ScriptAsset(relativePath: relativePath, bytes: bytes));
     }

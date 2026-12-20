@@ -1,6 +1,7 @@
 import 'package:fav/core/utils/equality.dart';
 import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/install/domain/install_step.dart';
+import 'package:fav/features/install/domain/installer_release.dart';
 import 'package:fav/features/servers/domain/wireguard_installation.dart';
 import 'package:meta/meta.dart';
 
@@ -53,6 +54,7 @@ class InstallRun {
     required this.scriptWasModified,
     required this.startedAt,
     this.scriptContentHash,
+    this.target,
     this.completedAt,
     this.runType = RunType.install,
     this.options,
@@ -77,6 +79,9 @@ class InstallRun {
 
   /// SHA-256 hash of the script actually uploaded; `null` before upload.
   final String? scriptContentHash;
+
+  /// OS release used to resolve this run. Absent for pre-scope records.
+  final InstallerTarget? target;
 
   /// Whether the executed script was a user-modified variant.
   final bool scriptWasModified;
@@ -139,6 +144,7 @@ class InstallRun {
       status: status ?? this.status,
       steps: steps ?? this.steps,
       scriptContentHash: scriptContentHash ?? this.scriptContentHash,
+      target: target,
       scriptWasModified: scriptWasModified ?? this.scriptWasModified,
       startedAt: startedAt ?? this.startedAt,
       completedAt: completedAt ?? this.completedAt,
@@ -160,6 +166,7 @@ class InstallRun {
         other.status == status &&
         listEquals(other.steps, steps) &&
         other.scriptContentHash == scriptContentHash &&
+        other.target == target &&
         other.scriptWasModified == scriptWasModified &&
         other.startedAt == startedAt &&
         other.completedAt == completedAt &&
@@ -180,6 +187,7 @@ class InstallRun {
       status,
       Object.hashAll(steps),
       scriptContentHash,
+      target,
       scriptWasModified,
       startedAt,
       completedAt,

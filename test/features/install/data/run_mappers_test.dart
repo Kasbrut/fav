@@ -8,6 +8,7 @@ void main() {
   test('runToMap / runFromMap round-trips a running run', () {
     final run = InstallRun(
       runId: 'run-1',
+      target: (id: 'ubuntu', version: '24.04'),
       serverId: 'srv-1',
       status: RunStatus.running,
       steps: [
@@ -28,7 +29,7 @@ void main() {
       scriptWasModified: false,
       startedAt: DateTime(2026, 5, 18, 10),
     );
-    expect(runFromMap(runToMap(run)), run);
+    expect(runFromMap(runToMap(run.copyWith())), run);
   });
 
   test('runToMap / runFromMap round-trips a completed run', () {

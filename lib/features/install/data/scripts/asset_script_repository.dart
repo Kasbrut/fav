@@ -15,9 +15,20 @@ class ScriptEntry {
   /// Immutable key in the encrypted scripts box.
   final String id;
 
-  /// Current relative asset and upload path.
+  /// Logical path in the editor or the staged upload.
   final String path;
 }
+
+/// Shared implementation with independently editable distribution scopes.
+const kPackageModule = 'modules/10_install_pkgs.sh';
+
+/// Modules sharing a verified original with per-release customization.
+const Set<String> scopedModules = {kPackageModule};
+
+/// Keep the deployed layout and the historical identity independent of where
+/// the app bundles the original.
+String bundledAssetPath(String path) =>
+    scopedModules.contains(path) ? 'common/$path' : path;
 
 /// Stable installer identities in upload order.
 const List<ScriptEntry> kInstallerEntries = [
@@ -27,7 +38,7 @@ const List<ScriptEntry> kInstallerEntries = [
   ScriptEntry('lib/network_probe.py'),
   ScriptEntry('lib/profile_renderer.py'),
   ScriptEntry('modules/00_probe.sh'),
-  ScriptEntry('modules/10_install_pkgs.sh'),
+  ScriptEntry(kPackageModule),
   ScriptEntry('modules/15_network_probe.sh'),
   ScriptEntry('modules/20_create_user.sh'),
   ScriptEntry('modules/25_deploy_app_key.sh'),
@@ -62,7 +73,7 @@ const List<ScriptEntry> kInstallerEntries = [
   ScriptEntry('reopen_ssh.sh'),
 ];
 
-/// Physical paths for the integrity check and asset loader.
+/// Stable logical paths used in the integrity hash and on the server.
 final List<String> kScriptManifest = List.unmodifiable(
   kInstallerEntries.map((entry) => entry.path),
 );
@@ -175,7 +186,9 @@ class AssetScriptRepository {
   Future<ScriptBundle> loadDefaultBundle() async {
     final assets = <ScriptAsset>[];
     for (final relativePath in kScriptManifest) {
-      final data = await _bundle.load('$_assetRoot/$relativePath');
+      final data = await _bundle.load(
+        '$_assetRoot/${bundledAssetPath(relativePath)}',
+      );
       assets.add(
         ScriptAsset(
           relativePath: relativePath,

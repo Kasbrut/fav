@@ -105,6 +105,21 @@ appropriate baseline after reviewing any script change; tests compare actual
 asset bytes. `.gitattributes` forces LF on shell assets so Windows checkouts
 produce the same hashes and executable scripts as Linux/macOS.
 
+The package module ships once under `common/modules/10_install_pkgs.sh`.
+Its upload path and original storage ID remain `modules/10_install_pkgs.sh`.
+The editor also exposes distribution and release paths. These are local
+overrides with distinct IDs, never additional executable files on the server.
+For example, Debian 13 uses its own customization, then the Debian one,
+then the shared one, then the verified original. A selected customization
+pending review blocks staging. Removing a scoped customization restores
+inheritance. Unrecognized backup keys remain inactive.
+
+New installations verify the release on the active SSH connection and again
+after reinstall confirmation. The run stores the selected ID and VERSION_ID
+for recovery alongside the effective bundle hash. Older runs without a target
+continue to resolve only shared scripts. SSH recovery stays outside this
+selection mechanism.
+
 Keep platform-specific I/O behind injected services (SSH, secure storage,
 sharing, device authentication). Tests use fakes; native plugin behaviour needs
 platform smoke testing. `local_auth` does not implement Linux authentication,

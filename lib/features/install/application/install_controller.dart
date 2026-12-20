@@ -16,6 +16,7 @@ import 'package:fav/features/install/application/wireguard_port_reachability_ser
 import 'package:fav/features/install/data/hive_run_repository.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
 import 'package:fav/features/install/data/provisioner/debian_provisioner.dart';
+import 'package:fav/features/install/data/provisioner/installer_target_probe.dart';
 import 'package:fav/features/install/data/provisioner/network_result_parser.dart';
 import 'package:fav/features/install/data/provisioner/run_state_parser.dart';
 import 'package:fav/features/install/data/provisioner/wireguard_probe.dart';
@@ -304,19 +305,18 @@ class InstallController extends Notifier<InstallFlowState> {
       comment: 'fav@${server.id}',
     );
 
-    // Resolve the effective scripts (integrity-verified bundle + any global
-    // user overrides). The hash and `scriptWasModified` flag of what is
-    // actually uploaded are carried through into the run record.
-    final EffectiveScriptResolver resolver;
-    final ScriptBundle bundle;
-    final bool scriptWasModified;
+    final planned = metadata == null
+        ? null
+        : (id: metadata.osId, version: metadata.osVersion);
+    // Check integrity and known customizations before connecting. Legacy
+    // servers without metadata need the live release for final selection.
     try {
-      resolver = await ref.read(effectiveScriptResolverProvider.future);
-      bundle = await resolver.effectiveBundle();
-      // Scope the "modified" flag to the install bundle so it stays consistent
-      // with scriptContentHash (peer-only overrides don't affect an install).
-      scriptWasModified =
-          bundle.bundleHash != resolver.pristineBundle.bundleHash;
+      _resolver = await ref.read(effectiveScriptResolverProvider.future);
+      if (planned == null) {
+        await _resolver.checkUnscopedOverrides();
+      } else {
+        _bundle = await _resolver.effectiveBundle(target: planned);
+      }
     } on AppException catch (error) {
       state = InstallFailure(error: error);
       return;
@@ -326,14 +326,9 @@ class InstallController extends Notifier<InstallFlowState> {
       );
       return;
     }
-    _resolver = resolver;
-    _bundle = bundle;
-
     final paths = RunPaths.generate();
     _paths = paths;
     _launchedPaths = paths;
-    final run = _buildInitialRun(server, paths, bundle, scriptWasModified);
-
     final client = ref.read(sshClientFactoryProvider)();
     try {
       await client.connect(await _paramsFor(server, password: sshPassword));
@@ -367,10 +362,13 @@ class InstallController extends Notifier<InstallFlowState> {
     }
 
     final bool alreadyInstalled;
+    final InstallerTarget target;
     try {
       alreadyInstalled = await ref
           .read(wireguardProbeProvider)
           .isWireguardInstalled(client);
+      if (_cancelled) throw _cancelledError;
+      target = await _verifyTarget(client, planned);
     } on AppException catch (error) {
       await client.close();
       state = InstallFailure(error: error);
@@ -385,6 +383,31 @@ class InstallController extends Notifier<InstallFlowState> {
       state = const InstallFailure(error: _cancelledError);
       return;
     }
+    if (planned == null) {
+      try {
+        _bundle = await _resolver.effectiveBundle(target: target);
+      } on Object catch (error) {
+        await client.close();
+        state = InstallFailure(
+          error: error is AppException
+              ? error
+              : const AppException(ErrorCode.scriptInvalid),
+        );
+        return;
+      }
+    }
+    if (_cancelled) {
+      await client.close();
+      state = const InstallFailure(error: _cancelledError);
+      return;
+    }
+    final run = _buildInitialRun(
+      server,
+      paths,
+      _bundle,
+      _bundle.bundleHash != _resolver.pristineBundle.bundleHash,
+      target,
+    );
     if (alreadyInstalled) {
       // Do not hold the SSH connection across the confirmation dialog;
       // confirmReinstall() reconnects freshly.
@@ -398,8 +421,8 @@ class InstallController extends Notifier<InstallFlowState> {
 
   /// Confirms a reinstall after an existing installation was detected.
   Future<void> confirmReinstall() async {
-    final run = _pendingRun;
-    if (state is! InstallNeedsConfirmation || run == null) {
+    final pending = _pendingRun;
+    if (state is! InstallNeedsConfirmation || pending == null) {
       return;
     }
     _pendingRun = null;
@@ -409,6 +432,8 @@ class InstallController extends Notifier<InstallFlowState> {
       await client.connect(
         await _paramsFor(_server, password: _passwordForResume()),
       );
+      if (_cancelled) throw _cancelledError;
+      await _verifyTarget(client, pending.target);
     } on AppException catch (error) {
       // No `run` on a connect failure — see start() (audit F11).
       await client.close();
@@ -421,7 +446,18 @@ class InstallController extends Notifier<InstallFlowState> {
       );
       return;
     }
-    await _proceedWithInstall(client, run);
+    await _proceedWithInstall(client, pending);
+  }
+
+  Future<InstallerTarget> _verifyTarget(
+    SshClient client,
+    InstallerTarget? expected,
+  ) async {
+    final live = await ref.read(installerTargetProbeProvider)(client);
+    if (expected != null && expected != live) {
+      throw const AppException(ErrorCode.sysTargetUnverified);
+    }
+    return live;
   }
 
   /// Resumes polling a run recovered after the app was reopened (spec §6.4).
@@ -482,7 +518,7 @@ class InstallController extends Notifier<InstallFlowState> {
     var canRollback = false;
     try {
       _resolver = await ref.read(effectiveScriptResolverProvider.future);
-      _bundle = await _resolver.effectiveBundle();
+      _bundle = await _resolver.effectiveBundle(target: run.target);
       // Never use a later customization or guessed interface for recovery.
       canRollback =
           run.options != null && run.scriptContentHash == _bundle.bundleHash;
@@ -736,6 +772,7 @@ class InstallController extends Notifier<InstallFlowState> {
     RunPaths paths,
     ScriptBundle bundle,
     bool scriptWasModified,
+    InstallerTarget target,
   ) {
     return InstallRun(
       runId: paths.runId,
@@ -749,6 +786,7 @@ class InstallController extends Notifier<InstallFlowState> {
       // the canonical bundled hash when no override exists, different when the
       // user has customized one or more scripts.
       scriptContentHash: bundle.bundleHash,
+      target: target,
       scriptWasModified: scriptWasModified,
       startedAt: DateTime.now(),
       // Persisted so a recovered run finalizes with the interface/port/

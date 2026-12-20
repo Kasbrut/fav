@@ -1,4 +1,5 @@
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
+import 'package:fav/features/install/domain/installer_release.dart';
 import 'package:fav/features/peers/data/peer_script_source.dart';
 
 /// Relative paths of the peer-management scripts, expressed against the same
@@ -13,12 +14,42 @@ const String kPeerAddScript = 'peers/peer_add.sh';
 /// Relative path of the peer-revoke script (see [kPeerAddScript]).
 const String kPeerRevokeScript = 'peers/peer_revoke.sh';
 
+/// Virtual editor paths. Only the common module is sent to the server.
+/// Register scopes explicitly from the supported matrix, never from SSH text.
+final Map<String, String> scopeParents = Map.unmodifiable({
+  for (final module in scopedModules)
+    for (final entry in installerReleases.entries) ...{
+      '${entry.key}/$module': module,
+      for (final version in entry.value)
+        '${entry.key}/$version/$module': '${entry.key}/$module',
+    },
+});
+
+/// Most specific first. A pending review must not silently fall through.
+Iterable<String> scriptCandidates(String path) sync* {
+  String? current = path;
+  while (current != null) {
+    yield current;
+    current = scopeParents[current];
+  }
+}
+
+/// Select the editor entry corresponding to an installation target.
+String scriptForTarget(String path, InstallerTarget? target) {
+  if (target == null || !scopedModules.contains(path)) return path;
+  if (!supportsInstallation(target.id, target.version)) {
+    throw ArgumentError.value(target, 'target');
+  }
+  return '${target.id}/${target.version}/$path';
+}
+
 /// One source for the editor and all override lookups.
-const List<ScriptEntry> editableScripts = [
+final List<ScriptEntry> editableScripts = List.unmodifiable([
   ...kInstallerEntries,
-  ScriptEntry(kPeerAddScript),
-  ScriptEntry(kPeerRevokeScript),
-];
+  for (final path in scopeParents.keys) ScriptEntry('scope/$path', path: path),
+  const ScriptEntry(kPeerAddScript),
+  const ScriptEntry(kPeerRevokeScript),
+]);
 
 /// Reject ambiguous identities before any override can be selected.
 Map<String, String> indexScriptIds(Iterable<ScriptEntry> entries) {

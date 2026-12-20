@@ -6,6 +6,7 @@ import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/editable_script_catalog.dart';
 import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
 import 'package:fav/features/install/data/scripts/script_integrity.dart';
+import 'package:fav/features/install/domain/installer_release.dart';
 import 'package:fav/features/install/domain/script_source.dart';
 import 'package:fav/features/install/domain/user_script_repository.dart';
 import 'package:fav/features/peers/data/peer_script_source.dart';
@@ -50,8 +51,9 @@ class EffectiveScriptResolver {
           return scripts.revoke.bytes;
       }
     }
+    final originalPath = scriptCandidates(relativePath).last;
     for (final asset in _bundle.assets) {
-      if (asset.relativePath == relativePath) {
+      if (asset.relativePath == originalPath) {
         return asset.bytes;
       }
     }
@@ -72,8 +74,18 @@ class EffectiveScriptResolver {
       );
     }
     final original = await originalBytesFor(relativePath);
-    if (relativePath == kReopenSshScript) return original;
-    return await _checkedOverride(id, original) ?? original;
+    return await _overrideFor(relativePath, original) ?? original;
+  }
+
+  Future<Uint8List?> _overrideFor(String path, Uint8List original) async {
+    if (path == kReopenSshScript) return null;
+    for (final candidate in scriptCandidates(path)) {
+      final id = scriptIdsByPath[candidate];
+      if (id == null) continue;
+      final bytes = await _checkedOverride(id, original);
+      if (bytes != null) return bytes;
+    }
+    return null;
   }
 
   Future<Uint8List?> _checkedOverride(String id, Uint8List original) async {
@@ -85,17 +97,27 @@ class EffectiveScriptResolver {
     return Uint8List.fromList(utf8.encode(script.content));
   }
 
+  /// Check shared customizations before connecting a legacy server without
+  /// metadata. Defer scoped modules until its actual release is known.
+  Future<void> checkUnscopedOverrides() async {
+    for (final asset in _bundle.assets) {
+      if (!scopedModules.contains(asset.relativePath)) {
+        await _overrideFor(asset.relativePath, asset.bytes);
+      }
+    }
+  }
+
   /// Validate only scripts relevant to the bundle. Peer overrides are
   /// resolved separately. SSH recovery always uses the verified original.
-  Future<ScriptBundle> effectiveBundle() async {
+  Future<ScriptBundle> effectiveBundle({InstallerTarget? target}) async {
     final assets = <ScriptAsset>[];
     var modified = false;
     for (final asset in _bundle.assets) {
       final path = asset.relativePath;
-      final id = scriptIdsByPath[path];
-      final bytes = id == null || path == kReopenSshScript
-          ? null
-          : await _checkedOverride(id, asset.bytes);
+      final bytes = await _overrideFor(
+        scriptForTarget(path, target),
+        asset.bytes,
+      );
       if (bytes == null) {
         assets.add(asset);
       } else {

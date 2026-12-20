@@ -105,7 +105,14 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
 
   String _selectedPath = kOrchestratorScript;
 
-  bool get _needsReview => _pendingReview.contains(_selectedPath);
+  String _sourceFor(String path) => scriptCandidates(path).firstWhere(
+    _overrides.containsKey,
+    orElse: () => scriptCandidates(path).last,
+  );
+
+  String get _source => _sourceFor(_selectedPath);
+
+  bool get _needsReview => _pendingReview.contains(_source);
 
   /// Baseline content of the selected file: what "unchanged" means right now.
   String _loadedContent = '';
@@ -120,7 +127,8 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
   String get _selectedDefault => _defaults[_selectedPath] ?? '';
 
   /// The content to treat as the selected file's baseline.
-  String _baselineFor(String path) => _overrides[path] ?? _defaults[path] ?? '';
+  String _baselineFor(String path) =>
+      _overrides[_sourceFor(path)] ?? _defaults[path] ?? '';
 
   String get _currentHash => sha256Hex(utf8.encode(_code.fullText));
 
@@ -241,9 +249,10 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
         .delete(scriptIdsByPath[_selectedPath]!);
     _overrides.remove(_selectedPath);
     _pendingReview.remove(_selectedPath);
-    _setCode(_selectedDefault);
+    final restored = _baselineFor(_selectedPath);
+    _setCode(restored);
     setState(() {
-      _loadedContent = _selectedDefault;
+      _loadedContent = restored;
       _editing = false;
       _showDiff = false;
     });
@@ -479,6 +488,11 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
             enabled: _paths.length > 1 && !_editing,
             onTap: _openPicker,
           ),
+          if (scopeParents.containsKey(_selectedPath) && !_isCustomized)
+            Text(
+              l10n.scriptInherited(_source),
+              style: theme.textTheme.bodySmall,
+            ),
           if (_needsReview)
             Text(l10n.errScriptReview, style: theme.textTheme.bodySmall),
           if (isPeerScriptPath(_selectedPath))
@@ -549,7 +563,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
   }
 
   Widget _statusBadge(AppLocalizations l10n) {
-    return _isCustomized
+    return _overrides.containsKey(_source)
         ? StatusBadge(
             label: l10n.scriptEditorModifiedBadge,
             variant: StatusBadgeVariant.warning,
@@ -688,6 +702,18 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
   }
 
   List<Widget> _buildActions(AppLocalizations l10n) {
+    if (_needsReview && !_isCustomized) {
+      // Only the owning scope can approve an inherited customization.
+      return [
+        SecondaryButton(
+          label: l10n.scriptEditorViewChanges,
+          onPressed: () {
+            _selectFile(_source);
+            setState(() => _showDiff = true);
+          },
+        ),
+      ];
+    }
     if (_showDiff) {
       return [
         if (_needsReview)
@@ -774,7 +800,10 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
   Future<void> _saveSelected() async {
     final content = _code.fullText;
     final repo = ref.read(userScriptRepositoryProvider);
-    if (content == _selectedDefault) {
+    // An explicit choice of pristine bytes can mask an inherited override.
+    final parent = scopeParents[_selectedPath];
+    if (content == _selectedDefault &&
+        (parent == null || _baselineFor(parent) == content)) {
       // Content identical to the original is not a customization.
       await repo.delete(scriptIdsByPath[_selectedPath]!);
       _overrides.remove(_selectedPath);
