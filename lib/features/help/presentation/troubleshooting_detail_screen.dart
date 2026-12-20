@@ -4,6 +4,7 @@ import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
+import 'package:fav/features/settings/presentation/diagnostic_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -92,7 +93,13 @@ class TroubleshootingDetailScreen extends StatelessWidget {
                   leading: const Icon(Icons.history),
                   title: Text(l10n.journalTitle),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.go('/settings/diagnostics'),
+                  // Preserve the caller's stack. Switching shell branches
+                  // here would discard the error and the operation behind it.
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DiagnosticScreen(),
+                    ),
+                  ),
                 ),
               ],
             ),
