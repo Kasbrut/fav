@@ -710,6 +710,10 @@
   "@scriptEditorRestoreConfirmBody": {
     "description": "Body of the confirmation dialog for restoring the default script."
   },
+  "scriptModifiedOnly": "Customized only",
+  "scriptGroupRecovery": "Recovery",
+  "scriptRollbackScope": "Changes apply only to rollback after a failed installation. Manual removal uses the original.",
+  "scriptReopenScope": "SSH recovery always uses the original. Changes saved here are inactive.",
   "scriptEditorChooseFile": "Choose a script",
   "@scriptEditorChooseFile": {
     "description": "Title of the bottom sheet that lists the bundled scripts."

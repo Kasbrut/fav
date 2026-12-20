@@ -66,12 +66,18 @@ enum ScriptGroup {
 
   /// The peer add/revoke scripts.
   peers,
+
+  /// Manual removal and failed-install rollback.
+  recovery,
 }
 
 /// Classifies [relativePath] into its [ScriptGroup] for the picker.
 ScriptGroup scriptGroupFor(String relativePath) {
   if (isPeerScriptPath(relativePath)) {
     return ScriptGroup.peers;
+  }
+  if (kTeardownBundleAssets.contains(relativePath)) {
+    return ScriptGroup.recovery;
   }
   if (relativePath == kAntiLockoutScript ||
       relativePath == kDisablePasswordAuthScript) {

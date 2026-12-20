@@ -147,6 +147,37 @@ void main() {
     expect(find.text('Peers'), findsOneWidget);
   });
 
+  testWidgets('filter keeps modified recovery files and explains their scope', (
+    tester,
+  ) async {
+    final repo = InMemoryUserScriptRepository([
+      for (final id in ['reopen_ssh.sh', 'teardown_wireguard.sh'])
+        UserScript.fromContent(
+          id: id,
+          content: '# custom',
+          createdAt: DateTime.utc(2026),
+        ),
+    ]);
+    await _pumpEditor(tester, userScripts: repo);
+    for (final path in ['reopen_ssh.sh', 'teardown_wireguard.sh']) {
+      await tester.tap(find.byIcon(Icons.unfold_more));
+      await tester.pumpAndSettle();
+      expect(find.text('modules/00_probe.sh'), findsOneWidget);
+      await tester.tap(find.text('Customized only'));
+      await tester.pumpAndSettle();
+      expect(find.text('modules/00_probe.sh'), findsNothing);
+      expect(find.text('Recovery'), findsOneWidget);
+      await tester.tap(find.text(path).last);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(
+          path == 'reopen_ssh.sh' ? 'SSH recovery' : 'Manual removal',
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('Restore all originals clears every override', (tester) async {
     final repo = InMemoryUserScriptRepository([
       UserScript.fromContent(
