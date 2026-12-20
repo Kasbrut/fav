@@ -93,9 +93,13 @@ class BackupDialog extends StatelessWidget {
       },
     );
     if (fullscreen) {
-      return Dialog.fullscreen(child: SafeArea(child: body));
+      return Dialog.fullscreen(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        child: SafeArea(child: body),
+      );
     }
     return Dialog(
+      backgroundColor: review ? theme.scaffoldBackgroundColor : null,
       insetPadding: const EdgeInsets.all(AppSpacing.lg),
       constraints: const BoxConstraints(maxWidth: AppSizes.dialogMaxWidth),
       child: body,

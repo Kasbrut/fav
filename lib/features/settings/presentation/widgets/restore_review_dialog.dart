@@ -1,5 +1,7 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/widgets/expandable_details.dart';
+import 'package:fav/core/widgets/app_banner.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/settings/application/backup_service.dart';
 import 'package:fav/features/settings/presentation/widgets/backup_dialog.dart';
@@ -136,88 +138,71 @@ class _RestoreReviewDialogState extends State<RestoreReviewDialog> {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppRadii.card),
+          AppFeatureHeader(
+            icon: Icons.inventory_2_outlined,
+            title: t.backupRestoreSummary(
+              summary.serverCount,
+              summary.peerCount,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.inventory_2_outlined, color: colors.primary),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        '${local.formatShortDate(date)} · $time',
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  t.backupRestoreSummary(
-                    summary.serverCount,
-                    summary.peerCount,
-                  ),
-                  style: theme.textTheme.titleMedium,
-                ),
-                if (hasServers) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(t.backupRemotePeersUnknown),
-                ],
-              ],
-            ),
+            subtitle: '${local.formatShortDate(date)} · $time',
           ),
           if (hasServers) ...[
             const SizedBox(height: AppSpacing.lg),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.wifi_outlined,
-                  size: AppSizes.statusIcon,
-                  color: colors.primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(child: Text(t.backupInternetWarning)),
-              ],
-            ),
+            Text(t.backupRemotePeersUnknown),
           ],
-          ExpandableDetails(
-            title: t.backupSingleDevice,
-            children: [Text(t.backupMultiDeviceWarning)],
+          const SizedBox(height: AppSpacing.lg),
+          AppGroup(
+            children: [
+              if (hasServers)
+                ListTile(
+                  leading: const Icon(Icons.wifi_outlined),
+                  title: Text(t.backupInternetWarning),
+                ),
+              ExpansionTile(
+                leading: const Icon(Icons.phone_android_outlined),
+                title: Text(t.backupSingleDevice),
+                childrenPadding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                children: [Text(t.backupMultiDeviceWarning)],
+              ),
+            ],
           ),
           if (hasServers) ...[
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.xl),
             SectionHeader(label: t.backupSecurityOptions),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _rotate,
-              onChanged: (value) => setState(() => _rotate = value),
-              title: Text(
-                t.backupRotateKeysTitle,
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-            Text(t.backupRotateKeysBody),
-            const SizedBox(height: AppSpacing.lg),
-            const Divider(),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _revoke,
-              onChanged: _selectRevoke,
-              title: Text(
-                t.backupRevokePeersTitle,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: colors.error,
+            const SizedBox(height: AppSpacing.md),
+            AppGroup(
+              children: [
+                SwitchListTile(
+                  value: _rotate,
+                  onChanged: (value) => setState(() => _rotate = value),
+                  title: Text(t.backupRotateKeysTitle),
+                  subtitle: Text(t.backupRotateKeysBody),
                 ),
-              ),
+                CheckboxListTile(
+                  value: _revoke,
+                  onChanged: _selectRevoke,
+                  title: Text(
+                    t.backupRevokePeersTitle,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.error,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Text(t.backupRevokePeersBody),
+            const SizedBox(height: AppSpacing.md),
+            AppBanner(
+              icon: Icons.warning_amber,
+              variant: _revoke
+                  ? AppBannerVariant.danger
+                  : AppBannerVariant.warning,
+              message: t.backupRevokePeersBody,
+            ),
           ],
         ],
       ),
