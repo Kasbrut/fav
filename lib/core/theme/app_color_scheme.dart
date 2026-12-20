@@ -37,7 +37,7 @@ ColorScheme buildDarkColorScheme() {
     brightness: Brightness.dark,
   ).copyWith(
     primary: AppColors.darkAccent,
-    onPrimary: AppColors.onEmphasis,
+    onPrimary: AppColors.darkCanvas,
     surface: AppColors.darkSurface,
     onSurface: AppColors.darkTextPrimary,
     onSurfaceVariant: AppColors.darkTextMuted,
@@ -49,7 +49,7 @@ ColorScheme buildDarkColorScheme() {
     outline: AppColors.darkBorder,
     outlineVariant: AppColors.darkBorderSubtle,
     error: AppColors.darkDanger,
-    onError: AppColors.onEmphasis,
+    onError: AppColors.darkCanvas,
     errorContainer: AppColors.darkDangerSurface,
     onErrorContainer: AppColors.darkDanger,
   );

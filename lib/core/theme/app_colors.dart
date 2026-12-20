@@ -41,7 +41,7 @@ abstract final class AppColors {
   static const Color lightAccentStrong = Color(0xFF4A3170);
 
   /// Light: success foreground colour.
-  static const Color lightSuccess = Color(0xFF1A7F37);
+  static const Color lightSuccess = Color(0xFF197B35);
 
   /// Light: success surface colour for badges and banners.
   static const Color lightSuccessSurface = Color(0xFFDAFBE1);
@@ -53,7 +53,7 @@ abstract final class AppColors {
   static const Color lightDangerSurface = Color(0xFFFFEBE9);
 
   /// Light: warning foreground colour.
-  static const Color lightWarning = Color(0xFF9A6700);
+  static const Color lightWarning = Color(0xFF936100);
 
   /// Light: warning surface colour.
   static const Color lightWarningSurface = Color(0xFFFFF8C5);
@@ -94,14 +94,14 @@ abstract final class AppColors {
   static const Color darkTextPrimary = Color(0xFFE6EDF3);
 
   /// Dark: muted/secondary text colour.
-  static const Color darkTextMuted = Color(0xFF8B949E);
+  static const Color darkTextMuted = Color(0xFF96A0AC);
 
-  /// Dark: brand accent colour — the logo's violet, lightened so a filled
-  /// button reads as elevated against the near-black dark canvas.
-  static const Color darkAccent = Color(0xFF8B6BC9);
+  /// Dark: brand accent colour — violet readable as link text on dark
+  /// surfaces and as a filled button with dark lettering.
+  static const Color darkAccent = Color(0xFFB99AF3);
 
   /// Dark: stronger accent used for pressed/hover states.
-  static const Color darkAccentStrong = Color(0xFFA084D6);
+  static const Color darkAccentStrong = Color(0xFFCCB5FF);
 
   /// Dark: success foreground colour.
   static const Color darkSuccess = Color(0xFF3FB950);
@@ -110,7 +110,7 @@ abstract final class AppColors {
   static const Color darkSuccessSurface = Color(0xFF182F1E);
 
   /// Dark: danger/error foreground colour.
-  static const Color darkDanger = Color(0xFFF85149);
+  static const Color darkDanger = Color(0xFFFF7067);
 
   /// Dark: danger/error surface colour.
   static const Color darkDangerSurface = Color(0xFF3D1518);
@@ -135,6 +135,6 @@ abstract final class AppColors {
 
   // --- Shared -------------------------------------------------------------
 
-  /// Foreground colour used on top of filled accent/success/danger surfaces.
+  /// Foreground on filled accent and danger surfaces in the light theme.
   static const Color onEmphasis = Color(0xFFFFFFFF);
 }
