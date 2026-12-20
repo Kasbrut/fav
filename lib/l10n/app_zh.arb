@@ -421,7 +421,7 @@
   "restoreDefaultsDone": "默认选项已恢复。",
   "valueNotSet": "未设置",
   "validationSubnet": "请输入以 .0 结尾的 IPv4 网络地址（例如 10.13.13.0）。",
-  "validationMtu": "请输入 576 到 1500 之间的 MTU。",
+  "validationMtu": "请输入 1280 到 1500 之间的 MTU。",
   "validationDns": "请输入以逗号分隔的有效 IP 地址列表。",
   "validationInterfaceName": "请输入有效的接口名称。",
   "validationPublicEndpoint": "请输入有效的主机或 IP 地址。",

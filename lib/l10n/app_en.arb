@@ -1059,7 +1059,7 @@
   "restoreDefaultsDone": "Default options restored.",
   "valueNotSet": "Not set",
   "validationSubnet": "Enter an IPv4 network address ending in .0 (for example, 10.13.13.0).",
-  "validationMtu": "Enter an MTU between 576 and 1500.",
+  "validationMtu": "Enter an MTU between 1280 and 1500.",
   "validationDns": "Enter a comma-separated list of valid IP addresses.",
   "validationInterfaceName": "Enter a valid interface name.",
   "validationPublicEndpoint": "Enter a valid host or IP address.",

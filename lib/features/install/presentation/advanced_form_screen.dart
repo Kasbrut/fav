@@ -265,7 +265,8 @@ class _AdvancedFormScreenState extends ConsumerState<AdvancedFormScreen> {
                     title: l10n.fieldMtu,
                     controller: _mtu,
                     keyboardType: TextInputType.number,
-                    validator: (value) => isValidMtu(value?.trim() ?? '')
+                    validator: (value) =>
+                        isValidFullTunnelMtu(value?.trim() ?? '')
                         ? null
                         : l10n.validationMtu,
                   ),

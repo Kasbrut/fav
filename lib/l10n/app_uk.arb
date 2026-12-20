@@ -421,7 +421,7 @@
   "restoreDefaultsDone": "Стандартні параметри відновлено.",
   "valueNotSet": "Не задано",
   "validationSubnet": "Введіть адресу мережі IPv4, що закінчується на .0 (наприклад, 10.13.13.0).",
-  "validationMtu": "Введіть MTU у діапазоні від 576 до 1500.",
+  "validationMtu": "Введіть MTU у діапазоні від 1280 до 1500.",
   "validationDns": "Введіть список коректних IP-адрес, розділених комами.",
   "validationInterfaceName": "Введіть коректну назву інтерфейсу.",
   "validationPublicEndpoint": "Введіть коректний хост або IP-адресу.",

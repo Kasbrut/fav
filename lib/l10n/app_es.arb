@@ -421,7 +421,7 @@
   "restoreDefaultsDone": "Opciones predeterminadas restauradas.",
   "valueNotSet": "Sin establecer",
   "validationSubnet": "Introduce una dirección de red IPv4 que termine en .0 (por ejemplo, 10.13.13.0).",
-  "validationMtu": "Introduce una MTU entre 576 y 1500.",
+  "validationMtu": "Introduce una MTU entre 1280 y 1500.",
   "validationDns": "Introduce una lista de direcciones IP válidas separadas por comas.",
   "validationInterfaceName": "Introduce un nombre de interfaz válido.",
   "validationPublicEndpoint": "Introduce un host o una dirección IP válidos.",
