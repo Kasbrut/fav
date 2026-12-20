@@ -457,7 +457,7 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
                 },
               ),
               const SizedBox(height: AppSpacing.xl),
-              PeersListSection(serverId: server.id, showAddButton: false),
+              PeersListSection(server: server, showAddButton: false),
             ],
             const SizedBox(height: AppSpacing.lg),
             SecondaryButton(
