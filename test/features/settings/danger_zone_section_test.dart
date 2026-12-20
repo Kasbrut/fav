@@ -73,9 +73,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Open the wipe flow.
-    await tester.tap(
-      find.widgetWithText(FilledButton, l10n.settingsWipeButton),
-    );
+    await tester.tap(find.widgetWithText(ListTile, l10n.settingsWipeButton));
     await tester.pumpAndSettle();
     // Dialog 1: continue.
     await tester.tap(

@@ -79,7 +79,7 @@ class _PostWipeScreenState extends ConsumerState<PostWipeScreen> {
               // width constraints, so the column shrink-wraps its widest
               // child and would anchor top-left (device test 2026-08-19).
               return Center(
-                child: Padding(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.all(AppSpacing.xl),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

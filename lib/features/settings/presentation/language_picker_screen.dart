@@ -1,4 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
@@ -36,26 +37,28 @@ class LanguagePickerScreen extends ConsumerWidget {
         maxContentWidth: AppSizes.contentMaxWidth,
       ),
       body: ResponsiveContent(
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
             AppSpacing.sm,
             AppSpacing.lg,
             AppSpacing.xxl,
           ),
-          children: [
-            _LanguageTile(
-              label: l10n.settingsLocaleSystem,
-              selected: current == LocaleChoice.system,
-              onTap: () => select(LocaleChoice.system),
-            ),
-            for (final language in appLanguages)
+          child: AppGroup(
+            children: [
               _LanguageTile(
-                label: language.nativeName,
-                selected: current == LocaleChoice.forCode(language.code),
-                onTap: () => select(LocaleChoice.forCode(language.code)),
+                label: l10n.settingsLocaleSystem,
+                selected: current == LocaleChoice.system,
+                onTap: () => select(LocaleChoice.system),
               ),
-          ],
+              for (final language in appLanguages)
+                _LanguageTile(
+                  label: language.nativeName,
+                  selected: current == LocaleChoice.forCode(language.code),
+                  onTap: () => select(LocaleChoice.forCode(language.code)),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -76,6 +79,7 @@ class _LanguageTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      selected: selected,
       title: Text(label),
       trailing: selected
           ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
