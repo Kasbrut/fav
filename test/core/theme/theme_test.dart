@@ -29,6 +29,45 @@ void main() {
     );
   });
 
+  for (final theme in [lightTheme, darkTheme]) {
+    test('text and action contrast on ${theme.brightness.name} surfaces', () {
+      final scheme = theme.colorScheme;
+      final colors = theme.extension<AppSemanticColors>()!;
+      void check(Color foreground, Color background) {
+        final a = foreground.computeLuminance() + 0.05;
+        final b = background.computeLuminance() + 0.05;
+        expect(
+          a > b ? a / b : b / a,
+          greaterThanOrEqualTo(4.5),
+          reason: '$foreground on $background',
+        );
+      }
+
+      check(scheme.onPrimary, scheme.primary);
+      check(scheme.onError, scheme.error);
+      check(scheme.onErrorContainer, scheme.errorContainer);
+      check(colors.info, colors.infoSurface);
+      check(colors.success, colors.successSurface);
+      check(colors.warning, colors.warningSurface);
+      for (final background in [
+        theme.scaffoldBackgroundColor,
+        scheme.surface,
+        scheme.surfaceContainerHighest,
+      ]) {
+        for (final foreground in [
+          scheme.primary,
+          scheme.error,
+          scheme.onSurfaceVariant,
+          colors.info,
+          colors.success,
+          colors.warning,
+        ]) {
+          check(foreground, background);
+        }
+      }
+    });
+  }
+
   test('form-field errors may wrap instead of truncating to one line', () {
     // The longest localized short error message is ~200 chars (F10): a
     // one-line default ellipsises the actionable tail on a phone.
