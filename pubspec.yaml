@@ -3,7 +3,7 @@ description: "Cross-platform Flutter app that provisions a Debian/Ubuntu server 
 # This is an application, not a pub.dev library.
 publish_to: 'none'
 
-version: 1.0.5+6
+version: 1.1.0+7
 
 environment:
   # The Flutter minimum supplies Dart 3.14. Keep the existing Dart language version.
