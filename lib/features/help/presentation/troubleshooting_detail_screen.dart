@@ -1,10 +1,11 @@
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Detail card for a single [ErrorCode] — shows the message, cause, fix.
@@ -50,51 +51,58 @@ class TroubleshootingDetailScreen extends StatelessWidget {
             AppSpacing.xxl,
           ),
           children: [
-            _Section(
-              title: l10n.helpTroubleshootingWhatHappened,
-              body: localizedErrorMessage(l10n, resolved),
-              theme: theme,
+            Text(
+              l10n.helpTroubleshootingWhatHappened,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            _Section(
-              title: l10n.helpTroubleshootingWhyHappens,
-              body: localizedErrorCause(l10n, resolved),
-              theme: theme,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _Section(
-              title: l10n.helpTroubleshootingHowToFix,
-              body: localizedErrorFix(l10n, resolved),
-              theme: theme,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.title,
-    required this.body,
-    required this.theme,
-  });
-  final String title;
-  final String body;
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: theme.textTheme.titleSmall),
             const SizedBox(height: AppSpacing.sm),
-            Text(body, style: theme.textTheme.bodyMedium),
+            Text(
+              localizedErrorMessage(l10n, resolved),
+              style: theme.textTheme.headlineSmall,
+            ),
+            for (final (title, description) in [
+              (
+                l10n.helpTroubleshootingWhyHappens,
+                localizedErrorCause(l10n, resolved),
+              ),
+              (
+                l10n.helpTroubleshootingHowToFix,
+                localizedErrorFix(l10n, resolved),
+              ),
+            ]) ...[
+              const SizedBox(height: AppSpacing.xl),
+              Text(title, style: theme.textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.sm),
+              Text(description, style: theme.textTheme.bodyLarge),
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            AppGroup(
+              children: [
+                if (resolved == ErrorCode.authNoSudo)
+                  ListTile(
+                    leading: const Icon(Icons.menu_book_outlined),
+                    title: Text(l10n.glossarySudoTitle),
+                    subtitle: Text(l10n.helpGlossaryTitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/help/glossary/sudo'),
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.history),
+                  title: Text(l10n.journalTitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/settings/diagnostics'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  context.push('/help/report-issue?code=${resolved.id}'),
+              icon: const Icon(Icons.bug_report_outlined),
+              label: Text(l10n.helpHubReportIssue),
+            ),
           ],
         ),
       ),

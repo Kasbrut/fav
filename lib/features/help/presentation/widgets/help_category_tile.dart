@@ -2,72 +2,59 @@ import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Row inside the Help hub or a category list. Leading icon, title, optional
-/// subtitle, trailing chevron. The whole row is tappable.
+/// A help destination that can also be presented as a featured tile.
 class HelpCategoryTile extends StatelessWidget {
-  /// Creates a category tile.
+  /// Creates a destination using localized labels.
   const HelpCategoryTile({
     required this.icon,
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.featured = false,
     super.key,
   });
 
-  /// Leading icon.
+  /// Leading symbol.
   final IconData icon;
 
-  /// Localized title.
+  /// Accessible title.
   final String title;
 
-  /// Optional localized subtitle (one line).
+  /// Supporting detail when needed.
   final String? subtitle;
 
-  /// Tap handler — usually `() => context.push(route)`.
+  /// Whether this appears as a prominent shortcut.
+  final bool featured;
+
+  /// Opens the destination.
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AppCard(
+    if (featured) {
+      return AppCard(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: theme.colorScheme.primary, size: 26),
+            const SizedBox(height: AppSpacing.md),
+            Text(title, style: theme.textTheme.titleMedium),
+          ],
+        ),
+      );
+    }
+    return ListTile(
+      leading: Icon(icon, size: 22, color: theme.colorScheme.primary),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: Icon(
+        Icons.chevron_right,
+        color: theme.colorScheme.onSurfaceVariant,
+        size: 20,
+      ),
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: theme.colorScheme.primary),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    subtitle!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
-        ],
-      ),
     );
   }
 }

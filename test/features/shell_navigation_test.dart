@@ -8,6 +8,7 @@ import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/presentation/diagnostic_screen.dart';
 import 'package:fav/features/settings/presentation/settings_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +20,13 @@ import '../support/server_fakes.dart';
 
 /// Widget tests for the bottom-navigation shell and the stub tab screens.
 void main() {
+  // Do not share asset futures across independent fake async test zones.
+  setUp(() {
+    for (final stem in ['getting_started', 'faq']) {
+      rootBundle.evict('lib/assets/help/$stem/$stem.en.md');
+    }
+  });
+
   Future<AppLocalizations> loadEn() {
     return AppLocalizations.delegate.load(const Locale('en'));
   }
@@ -41,6 +49,53 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('search routes a normalized code to the matching report draft', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final t = await loadEn();
+    await pumpApp(tester);
+    await tester.tap(find.text(t.navHelp));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'err auth 02');
+    await tester.pumpAndSettle();
+    expect(find.text('ERR-AUTH-02'), findsOneWidget);
+    expect(find.text('ERR-AUTH-01'), findsNothing);
+    await tester.tap(find.text('ERR-AUTH-02'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.helpTroubleshootingHowToFix), findsOneWidget);
+    final report = find.text(t.helpHubReportIssue);
+    await tester.dragUntilVisible(
+      report,
+      find.byType(ListView).last,
+      const Offset(0, -200),
+    );
+    await tester.tap(report);
+    await tester.pumpAndSettle();
+    expect(find.text(t.helpReportWhatDoing), findsOneWidget);
+    expect(find.text('ERR-AUTH-02'), findsOneWidget);
+  });
+
+  testWidgets('guide search links open the requested localized step', (
+    tester,
+  ) async {
+    final t = await loadEn();
+    await pumpApp(tester);
+    GoRouter.of(
+      tester.element(find.byType(NavigationRail)),
+    ).go('/help/getting-started?section=3');
+    await tester.pumpAndSettle();
+    expect(find.text('${t.helpStepLabel} 4 / 5'), findsOneWidget);
+    await tester.tap(find.text(t.actionContinue));
+    await tester.pumpAndSettle();
+    expect(find.text('${t.helpStepLabel} 5 / 5'), findsOneWidget);
+    await tester.tap(find.text(t.actionDone));
+    await tester.pumpAndSettle();
+    expect(find.text(t.helpQuickGuide), findsOneWidget);
+  });
 
   testWidgets('the adaptive navigation switches between the tabs', (
     tester,

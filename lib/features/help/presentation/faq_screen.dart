@@ -7,11 +7,19 @@ import 'package:material_ui/material_ui.dart';
 /// confirmation dialog; `glossary://` links navigate inside Help.
 class FaqScreen extends StatelessWidget {
   /// Creates the screen.
-  const FaqScreen({super.key});
+  const FaqScreen({this.section = -1, super.key});
+
+  /// Optional section selected from search.
+  final int section;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return HelpMarkdownScreen(title: l10n.helpFaqTitle, assetStem: 'faq/faq');
+    return HelpMarkdownScreen(
+      faq: true,
+      section: section,
+      title: l10n.helpFaqTitle,
+      assetStem: 'faq/faq',
+    );
   }
 }
