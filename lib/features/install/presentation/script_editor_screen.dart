@@ -436,8 +436,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
                 tooltip: l10n.scriptHideKeyboard,
                 onPressed: () => FocusScope.of(context).unfocus(),
               ),
-            // The only overflow action is "Restore all originals"; show the menu
-            // only when there is at least one override to restore.
+            // Restore-all must not discard an active draft.
             if (!_saving &&
                 !_dirty &&
                 !_loading &&
