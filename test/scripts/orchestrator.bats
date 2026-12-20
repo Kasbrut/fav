@@ -47,6 +47,9 @@ setup() {
   [ "$(cat "$EXIT_FILE")" = '0' ]
   grep -q '"probe": {"status": "done"' "$STATE_FILE"
   grep -q '"install_pkgs": {"status": "done"' "$STATE_FILE"
+  grep -q '"network_probe": {"status": "done"' "$STATE_FILE"
+  grep -q '"deploy_user_keys": {"status": "skipped"' "$STATE_FILE"
+  grep -q '"firewall_guard": {"status": "done"' "$STATE_FILE"
   grep -q '"generate_keys": {"status": "done"' "$STATE_FILE"
   grep -q '"finalize": {"status": "done"' "$STATE_FILE"
   grep -q '"create_user": {"status": "skipped"' "$STATE_FILE"

@@ -8,10 +8,13 @@ import 'package:meta/meta.dart';
 const List<String> kRunStepKeys = [
   'probe',
   'install_pkgs',
+  'network_probe',
   'create_user',
   'deploy_app_key',
+  'deploy_user_keys',
   'generate_keys',
   'write_server_conf',
+  'firewall_guard',
   'enable_forwarding',
   'firewall',
   'start_service',
@@ -95,7 +98,17 @@ class RunStateParser {
         ? stepsJson
         : const <String, dynamic>{};
     final steps = [
-      for (final key in kRunStepKeys) _parseStep(key, stepsMap[key]),
+      for (final key in kRunStepKeys)
+        // Older state files enumerate all modules except the newer keys.
+        // Do not add a permanently pending row to those completed runs.
+        if (!stepsMap.containsKey('finalize') ||
+            stepsMap.containsKey(key) ||
+            !const {
+              'network_probe',
+              'deploy_user_keys',
+              'firewall_guard',
+            }.contains(key))
+          _parseStep(key, stepsMap[key]),
     ];
 
     final warnings = <String>[];

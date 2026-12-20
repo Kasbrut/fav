@@ -11,6 +11,7 @@
 STEP_KEYS=(
   probe
   install_pkgs
+  network_probe
   create_user
   deploy_app_key
   deploy_user_keys
