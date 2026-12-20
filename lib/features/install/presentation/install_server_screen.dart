@@ -10,9 +10,8 @@ import 'package:fav/core/widgets/password_strength_bar.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/core/widgets/secondary_button.dart';
-import 'package:fav/features/install/application/install_controller.dart';
 import 'package:fav/features/install/application/install_form_controller.dart';
-import 'package:fav/features/install/domain/new_user_spec.dart';
+import 'package:fav/features/install/presentation/install_launch.dart';
 import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -74,38 +73,25 @@ class _InstallServerScreenState extends ConsumerState<InstallServerScreen> {
 
   Future<void> _startInstall(Server server) async {
     if (_isLaunching) return;
-    final l10n = AppLocalizations.of(context)!;
-    if (!(_formKey.currentState?.validate() ?? false)) {
+    if (!validateInstallForm(
+      context,
+      form: _formKey.currentState,
+      isRootLogin: server.username == 'root',
+      newPassword: _newPassword.text,
+    )) {
       return;
     }
-    final isRootLogin = server.username == 'root';
-    if (isRootLogin &&
-        evaluatePasswordStrength(_newPassword.text) == PasswordStrength.weak) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.errPasswordTooWeak)));
-      return;
-    }
-    final newUser = isRootLogin
-        ? NewUserSpec(
-            username: _newUsername.text.trim(),
-            password: _newPassword.text,
-          )
-        : null;
     setState(() => _isLaunching = true);
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    unawaited(
-      ref
-          .read(installControllerProvider.notifier)
-          .start(
-            server: server,
-            options: ref.read(installFormProvider),
-            sshPassword: _password.text,
-            newUser: newUser,
-          ),
+    launchInstall(
+      context,
+      ref,
+      server: server,
+      sshPassword: _password.text,
+      newUsername: _newUsername.text,
+      newPassword: _newPassword.text,
     );
-    context.go(installProgressRoute);
   }
 
   @override

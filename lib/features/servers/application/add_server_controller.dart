@@ -14,6 +14,9 @@ import 'package:uuid/uuid.dart';
 sealed class AddServerState {
   /// Const base constructor.
   const AddServerState();
+
+  /// Whether a connection or probe is already in flight.
+  bool get isBusy => this is AddServerConnecting || this is AddServerProbing;
 }
 
 /// The form is being filled; no operation is in progress.
@@ -83,6 +86,7 @@ class AddServerController extends Notifier<AddServerState> {
     required String label,
     required SshConnectionParams params,
   }) async {
+    if (state.isBusy) return;
     state = const AddServerConnecting();
     final client = ref.read(sshClientFactoryProvider)();
     try {

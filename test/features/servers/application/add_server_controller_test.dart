@@ -32,13 +32,15 @@ void main() {
 
   ProviderContainer makeContainer({
     Exception? connectError,
+    void Function()? onClientCreated,
     FakeServerRepository? repository,
   }) {
     final container = ProviderContainer(
       overrides: [
-        sshClientFactoryProvider.overrideWithValue(
-          () => StubSshClient(connectError: connectError),
-        ),
+        sshClientFactoryProvider.overrideWithValue(() {
+          onClientCreated?.call();
+          return StubSshClient(connectError: connectError);
+        }),
         serverProbeProvider.overrideWithValue(
           StubServerProbe(metadata: testMetadata()),
         ),
@@ -53,6 +55,21 @@ void main() {
     addTearDown(container.dispose);
     return container;
   }
+
+  test('concurrent submissions open a single SSH connection', () async {
+    var clients = 0;
+    final container = makeContainer(onClientCreated: () => clients++);
+    final controller = container.read(addServerControllerProvider.notifier);
+    await Future.wait([
+      controller.submit(label: 'vps', params: params),
+      controller.submit(label: 'vps', params: params),
+    ]);
+    expect(clients, 1);
+    expect(
+      container.read(addServerControllerProvider),
+      isA<AddServerSuccess>(),
+    );
+  });
 
   test('a successful flow saves the server and reports success', () async {
     final repository = FakeServerRepository();
