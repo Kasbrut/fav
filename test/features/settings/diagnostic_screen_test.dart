@@ -141,14 +141,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(t.journalWarning), findsOneWidget);
       final exact = find.text(jsonEncode(history.rows.first.toMap()));
-      await tester.scrollUntilVisible(
-        exact,
-        180,
-        scrollable: find.descendant(
-          of: find.byType(DiagnosticPreview),
-          matching: find.byType(Scrollable),
-        ),
+      final list = find
+          .descendant(
+            of: find.byType(DiagnosticPreview),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final row = find.descendant(
+        of: find.byType(DiagnosticPreview),
+        matching: find.textContaining(t.aptUncertain),
       );
+      await tester.scrollUntilVisible(row, 120, scrollable: list);
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getTopLeft(row) + const Offset(8, 8));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(exact, 120, scrollable: list);
       await tester.pumpAndSettle();
       for (final finder in [
         find.textContaining(t.aptUncertain),
@@ -193,10 +200,14 @@ void main() {
         return true;
       },
     );
+    await tester.tap(find.text('Filters'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Warnings and errors'));
     await tester.pumpAndSettle();
     for (final action in ['Cancel', 'Save']) {
       await tester.tap(find.text('Preview ZIP'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(ExpansionTile).first);
       await tester.pumpAndSettle();
       expect(find.text(expected), findsOneWidget);
       expect(find.textContaining('installRunning'), findsNothing);
@@ -253,6 +264,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await tap('Filters');
     await tap('APT maintenance');
     expect(find.text('aptUnknown'), findsOneWidget);
     expect(find.text('aptBusy'), findsNothing);
@@ -265,6 +277,8 @@ void main() {
     await tap('1 h');
     expect(find.text('aptBusy'), findsOneWidget);
     await tap('Preview ZIP');
+    await tester.tap(find.byType(ExpansionTile).first);
+    await tester.pumpAndSettle();
     final expected = jsonEncode(recent.toMap());
     expect(find.text(expected), findsOneWidget);
     await tap('Save');
@@ -302,6 +316,8 @@ void main() {
     final history = _History();
     await open(tester, history);
     expect(find.text('installRunning'), findsOneWidget);
+    await tester.tap(find.text('Filters'));
+    await tester.pumpAndSettle();
     for (final label in ['24 h', 'Warnings and errors']) {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();

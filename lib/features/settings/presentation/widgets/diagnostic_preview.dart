@@ -1,6 +1,7 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_adaptive_dialog.dart';
 import 'package:fav/core/widgets/app_banner.dart';
-import 'package:fav/core/widgets/responsive_content.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
 import 'package:fav/features/settings/application/diagnostic_export.dart';
 import 'package:fav/features/settings/presentation/widgets/diagnostic_entry.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -17,66 +18,47 @@ class DiagnosticPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    return Dialog.fullscreen(
-      child: SafeArea(
-        child: ResponsiveContent(
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  itemCount: snapshot.count + 1,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              '${t.journalPreview} (${snapshot.count})',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          AppBanner(
-                            icon: Icons.lock_open_outlined,
-                            variant: AppBannerVariant.warning,
-                            message: t.journalWarning,
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                        ],
-                      );
-                    }
-                    return DiagnosticEntry(
-                      record: snapshot.recordAt(index - 1),
-                      exportLine: snapshot.line(index - 1),
-                    );
-                  },
+    return AppAdaptiveDialog(
+      body: ListView.builder(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        itemCount: snapshot.count + 1,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppFeatureHeader(
+                  icon: Icons.archive_outlined,
+                  title: '${t.journalPreview} (${snapshot.count})',
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: OverflowBar(
-                  spacing: AppSpacing.sm,
-                  alignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(t.actionCancel),
-                    ),
-                    FilledButton.icon(
-                      onPressed: () => Navigator.pop(context, true),
-                      icon: const Icon(Icons.save_outlined),
-                      label: Text(t.actionSave),
-                    ),
-                  ],
+                const SizedBox(height: AppSpacing.sm),
+                AppBanner(
+                  icon: Icons.lock_open_outlined,
+                  variant: AppBannerVariant.warning,
+                  message: t.journalWarning,
                 ),
-              ),
-            ],
-          ),
-        ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+            );
+          }
+          return DiagnosticEntry(
+            key: PageStorageKey(index),
+            record: snapshot.recordAt(index - 1),
+            exportLine: snapshot.line(index - 1),
+          );
+        },
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.actionCancel),
+        ),
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(context, true),
+          icon: const Icon(Icons.save_outlined),
+          label: Text(t.actionSave),
+        ),
+      ],
     );
   }
 }

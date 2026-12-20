@@ -15,10 +15,18 @@ import 'package:material_ui/material_ui.dart';
 /// One local observation, optionally accompanied by its exact export line.
 class DiagnosticEntry extends StatelessWidget {
   /// Creates a journal row or an archive preview row.
-  const DiagnosticEntry({required this.record, this.exportLine, super.key});
+  const DiagnosticEntry({
+    required this.record,
+    this.exportLine,
+    this.endOfDay = true,
+    super.key,
+  });
 
   /// Never derived from a raw server message.
   final DiagnosticRecord record;
+
+  /// Ends the connector before the next date heading.
+  final bool endOfDay;
 
   /// Supplied by the frozen snapshot for archive previews only.
   final String? exportLine;
@@ -41,63 +49,141 @@ class DiagnosticEntry extends StatelessWidget {
       ),
       _ => (t.journalInfo, Icons.info_outline, context.semantic.info),
     };
-    final date = DateFormat.yMMMd(t.localeName);
-    if (MediaQuery.alwaysUse24HourFormatOf(context)) {
-      date.add_Hms();
-    } else {
-      date.add_jms();
-    }
-    final secondary = theme.textTheme.bodySmall?.copyWith(
+    final local = record.time.toLocal();
+    final text = theme.textTheme;
+    final secondary = text.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.xs,
+    final clock = MediaQuery.alwaysUse24HourFormatOf(context)
+        ? DateFormat.Hms(t.localeName)
+        : DateFormat.jms(t.localeName);
+    final description = _description(t, event);
+    final stamp = clock.format(local);
+    final completed = switch (event.kind) {
+      DiagnosticKind.remoteStepDone ||
+      DiagnosticKind.installSucceeded ||
+      DiagnosticKind.aptDone => true,
+      _ => false,
+    };
+    final tone = completed ? context.semantic.success : color;
+    final symbol = Icon(
+      completed ? Icons.check_rounded : icon,
+      size: AppSizes.statusIcon,
+      color: tone,
+    );
+    if (exportLine case final line?) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: ExpansionTile(
+            leading: symbol,
+            title: Text(description),
+            subtitle: Wrap(
+              spacing: AppSpacing.sm,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                Text(label, style: secondary),
+                Text(
+                  '${DateFormat.yMMMd(t.localeName).format(local)} · $stamp',
+                  style: secondary,
+                ),
+              ],
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            children: [MonospaceText(line, selectable: false)],
+          ),
+        ),
+      );
+    }
+    const marker = 32.0;
+    final timestamp = Text(stamp, style: secondary);
+    final title = Text(description, style: text.titleMedium);
+    return Stack(
+      children: [
+        if (!endOfDay)
+          PositionedDirectional(
+            top: marker,
+            bottom: 0,
+            start: marker / 2,
+            width: 1,
+            child: ColoredBox(color: theme.colorScheme.outlineVariant),
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: marker,
+              height: marker,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: tone.withValues(alpha: .12),
+              ),
+              child: symbol,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.xs,
+                  bottom: AppSpacing.xl,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(icon, size: AppSizes.statusIcon, color: color),
-                    const SizedBox(width: AppSpacing.xs),
-                    Flexible(
-                      child: Text(label, style: theme.textTheme.labelLarge),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxWidth <
+                            MediaQuery.textScalerOf(context).scale(14) * 20) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [title, timestamp],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: title),
+                            const SizedBox(width: AppSpacing.sm),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: constraints.maxWidth * .4,
+                              ),
+                              child: timestamp,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        Text(label, style: secondary),
+                        for (final code in [
+                          event.kind.name,
+                          ?event.code?.id,
+                          ?event.step?.value,
+                          ?event.phase?.name,
+                        ])
+                          MonospaceText(
+                            code,
+                            selectable: false,
+                            style: secondary,
+                          ),
+                      ],
                     ),
                   ],
                 ),
-                Text(date.format(record.time.toLocal()), style: secondary),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(_description(t, event), style: theme.textTheme.titleSmall),
-            const SizedBox(height: AppSpacing.xs),
-            if (exportLine case final line?) ...[
-              const Divider(),
-              MonospaceText(line, selectable: false),
-            ] else
-              Wrap(
-                spacing: AppSpacing.md,
-                children: [
-                  for (final code in [
-                    event.kind.name,
-                    ?event.code?.id,
-                    ?event.step?.value,
-                    ?event.phase?.name,
-                  ])
-                    MonospaceText(code, selectable: false, style: secondary),
-                ],
               ),
+            ),
           ],
         ),
-      ),
+      ],
     );
   }
 }

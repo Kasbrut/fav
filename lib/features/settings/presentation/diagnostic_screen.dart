@@ -1,14 +1,16 @@
 import 'package:fav/core/diagnostics/diagnostic_event.dart';
 import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_page_body.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
-import 'package:fav/core/widgets/secondary_button.dart';
+
 import 'package:fav/features/settings/application/diagnostic_export.dart';
 import 'package:fav/features/settings/presentation/widgets/diagnostic_entry.dart';
 import 'package:fav/features/settings/presentation/widgets/diagnostic_preview.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:logger/logger.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,6 +50,7 @@ class DiagnosticScreen extends ConsumerStatefulWidget {
 
 class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
   bool _problems = false;
+  bool _filtersOpen = false;
   Duration? _period;
   _Operation? _operation;
   bool _busy = false;
@@ -66,13 +69,13 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
       if (mounted && saved) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(t.journalSaved)));
+        ).showSnackBar(AppPageBody.feedback(context, t.journalSaved));
       }
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(t.journalFailed)));
+        ).showSnackBar(AppPageBody.feedback(context, t.journalFailed));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -134,6 +137,114 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
         )
         .toList();
     final unavailable = !ref.watch(diagnosticJournalProvider).healthy;
+    final theme = Theme.of(context);
+    final dates = DateFormat.yMMMd(t.localeName);
+    final filterCount = (_operation == null ? 0 : 1) + (_problems ? 1 : 0);
+    final export = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      child: FilledButton.icon(
+        onPressed: _busy || visible.isEmpty ? null : () => _export(visible),
+        icon: const Icon(Icons.archive_outlined),
+        label: Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            Text(t.journalPreview),
+            if (visible.isNotEmpty) Text(' · ${visible.length}'),
+          ],
+        ),
+      ),
+    );
+    final filters = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          children: [
+            FilledButton.tonalIcon(
+              onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
+              icon: const Icon(Icons.tune),
+              label: Text(
+                filterCount == 0
+                    ? t.journalFilters
+                    : '${t.journalFilters} ($filterCount)',
+              ),
+            ),
+            for (final (duration, label) in [
+              (const Duration(hours: 1), t.journalOneHour),
+              (const Duration(days: 1), t.journalDay),
+            ])
+              _JournalFilter(
+                label: label,
+                selected: _period == duration,
+                onSelected: (value) =>
+                    setState(() => _period = value ? duration : null),
+              ),
+          ],
+        ),
+        if (_filtersOpen)
+          Wrap(
+            spacing: AppSpacing.sm,
+            children: [
+              _JournalFilter(
+                label: t.journalProblems,
+                selected: _problems,
+                onSelected: (value) => setState(() => _problems = value),
+              ),
+              for (final operation in _Operation.values)
+                _JournalFilter(
+                  label: operation.label(t),
+                  selected: _operation == operation,
+                  onSelected: (value) =>
+                      setState(() => _operation = value ? operation : null),
+                ),
+            ],
+          ),
+        const SizedBox(height: AppSpacing.md),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppRadii.control),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.lock_outline,
+                  size: AppSizes.statusIcon,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    t.journalHint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (snapshot.isLoading || _busy)
+          const LinearProgressIndicator()
+        else if (snapshot.hasError || unavailable) ...[
+          Text(t.journalUnavailable),
+          TextButton(
+            onPressed: () => ref.invalidate(_snapshot),
+            child: Text(t.actionRetry),
+          ),
+        ] else if (visible.isEmpty)
+          Text(t.journalEmpty),
+      ],
+    );
     return Scaffold(
       appBar: ResponsiveAppBar(
         title: t.journalTitle,
@@ -146,100 +257,80 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
           ),
         ],
       ),
-      body: ResponsiveContent(
-        child: RefreshIndicator(
-          onRefresh: () async {
-            try {
-              ref.invalidate(_snapshot);
-              await ref.read(_snapshot.future);
-            } on Object {
-              // The provider exposes the error state below.
-            }
-          },
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            itemCount: visible.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.lock_outline,
-                          size: AppSizes.statusIcon,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            t.journalHint,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      children: [
-                        for (final (duration, label) in [
-                          (const Duration(hours: 1), t.journalOneHour),
-                          (const Duration(days: 1), t.journalDay),
-                        ])
-                          FilterChip(
-                            label: Text(label),
-                            selected: _period == duration,
-                            onSelected: (value) => setState(
-                              () => _period = value ? duration : null,
-                            ),
-                          ),
-                        _JournalFilter(
-                          label: t.journalProblems,
-                          selected: _problems,
-                          onSelected: (value) =>
-                              setState(() => _problems = value),
-                        ),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      children: [
-                        for (final operation in _Operation.values)
-                          _JournalFilter(
-                            label: operation.label(t),
-                            selected: _operation == operation,
-                            onSelected: (value) => setState(
-                              () => _operation = value ? operation : null,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SecondaryButton(
-                      label: t.journalPreview,
-                      icon: Icons.archive_outlined,
-                      onPressed: _busy || visible.isEmpty
-                          ? null
-                          : () => _export(visible),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    if (snapshot.isLoading || _busy)
-                      const LinearProgressIndicator()
-                    else if (snapshot.hasError || unavailable) ...[
-                      Text(t.journalUnavailable),
-                      TextButton(
-                        onPressed: () => ref.invalidate(_snapshot),
-                        child: Text(t.actionRetry),
+      body: SafeArea(
+        child: ResponsiveContent(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final inline =
+                  constraints.maxHeight <
+                  MediaQuery.textScalerOf(context).scale(16) * 7;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: () async {
+                        try {
+                          ref.invalidate(_snapshot);
+                          await ref.read(_snapshot.future);
+                        } on Object {
+                          // The provider exposes the error state above.
+                        }
+                      },
+                      child: ListView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        itemCount: visible.length + 1,
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            if (inline) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [filters, export],
+                              );
+                            }
+                            return filters;
+                          }
+                          final row = visible[index - 1];
+                          final date = row.time.toLocal();
+                          final startsDay =
+                              index == 1 ||
+                              !DateUtils.isSameDay(
+                                date,
+                                visible[index - 2].time.toLocal(),
+                              );
+                          final endsDay =
+                              index == visible.length ||
+                              !DateUtils.isSameDay(
+                                date,
+                                visible[index].time.toLocal(),
+                              );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (startsDay)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.md,
+                                  ),
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      dates.format(date),
+                                      style: theme.textTheme.labelLarge,
+                                    ),
+                                  ),
+                                ),
+                              DiagnosticEntry(record: row, endOfDay: endsDay),
+                            ],
+                          );
+                        },
                       ),
-                    ] else if (visible.isEmpty)
-                      Text(t.journalEmpty),
-                  ],
-                );
-              }
-              return DiagnosticEntry(record: visible[index - 1]);
+                    ),
+                  ),
+                  if (!inline) export,
+                ],
+              );
             },
           ),
         ),
