@@ -157,6 +157,7 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen> {
           Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: AppSearchField(
+              autofocus: true,
               hintText: l10n.serverSearchHint,
               controller: _searchController,
               onChanged: (value) =>

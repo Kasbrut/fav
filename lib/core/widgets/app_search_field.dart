@@ -6,6 +6,7 @@ class AppSearchField extends StatelessWidget {
   const AppSearchField({
     required this.hintText,
     this.controller,
+    this.autofocus = false,
     this.onChanged,
     super.key,
   });
@@ -19,10 +20,14 @@ class AppSearchField extends StatelessWidget {
   /// Called whenever the query text changes.
   final ValueChanged<String>? onChanged;
 
+  /// Request the keyboard when the user explicitly reveals this field.
+  final bool autofocus;
+
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
+      autofocus: autofocus,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
