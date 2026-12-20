@@ -4,6 +4,9 @@ import 'package:meta/meta.dart';
 
 /// Closed list of application events. Never derive names from remote output.
 enum DiagnosticKind {
+  /// An application error was reported to the user.
+  errorReported(Level.error),
+
   /// No installation in progress.
   installIdle,
 
@@ -68,7 +71,7 @@ final class DiagnosticEvent {
   /// Safe catalogue entry without failure details or underlying causes.
   final ErrorCode? code;
 
-  /// Fields eligible for future local diagnostic storage.
+  /// Fields eligible for local diagnostic storage.
   Map<String, String> toMap() => {
     'event': kind.name,
     'level': kind.level.name,

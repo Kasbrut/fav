@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'wipe initializes Hive, deletes the keystore first, then all 6 boxes',
+    'wipe initializes Hive, deletes the keystore first, then all 7 boxes',
     () async {
       final calls = <String>[];
 
@@ -44,6 +44,7 @@ void main() {
           'delete:monitoring_events',
           'delete:peers',
           'delete:preferences',
+          'delete:diagnostics_v1',
         ]),
       );
     },

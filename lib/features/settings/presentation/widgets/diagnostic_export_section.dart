@@ -1,9 +1,11 @@
+import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/features/settings/application/extended_diagnostic_provider.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "Diagnostic" section on the Settings screen. Shows an expandable
@@ -34,6 +36,14 @@ class DiagnosticExportSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.history),
+            title: Text(l10n.journalTitle),
+            subtitle: Text(l10n.journalHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(settingsDiagnosticsRoute),
+          ),
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             childrenPadding: EdgeInsets.zero,

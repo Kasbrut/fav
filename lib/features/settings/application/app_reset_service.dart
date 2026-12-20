@@ -1,11 +1,12 @@
 import 'dart:async';
 
+import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/persistence/secure_store.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
-/// The full set of box names the app owns. Adding a 7th box later requires
+/// The full set of box names the app owns. Adding another box requires
 /// extending this list so `wipe()` knows to delete it.
 const List<String> appBoxNames = [
   'servers',
@@ -14,6 +15,7 @@ const List<String> appBoxNames = [
   'monitoring_events',
   'peers',
   'preferences',
+  diagnosticBoxName,
 ];
 
 /// Wipes all local app data: Hive boxes + secure storage entries.
@@ -63,6 +65,7 @@ class AppResetService {
       // Best-effort: the per-box deletes below surface any real failure,
       // and the keystore sweep does not depend on Hive at all.
     }
+    await diagnosticJournal.destroy();
     try {
       await _closeAllBoxes();
     } on Object {
