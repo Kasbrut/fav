@@ -6,6 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// bar the extended-diagnostic allowlist sets (it deliberately excludes all
 /// three). Secrets are already redacted upstream by the log buffer.
 void main() {
+  test('issue preview filters secrets even for unbuffered input', () {
+    expect(
+      scrubLog(['Authorization: Bearer synthetic']),
+      isNot(contains('synthetic')),
+    );
+  });
+
   group('scrubLogLine', () {
     test('masks IPv4 addresses, keeping the port readable', () {
       expect(

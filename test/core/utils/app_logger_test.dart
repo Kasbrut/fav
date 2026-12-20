@@ -72,6 +72,37 @@ void main() {
     expect(output, ['password: <redacted>', 'plain line']);
   });
 
+  test('quoted credentials and authorization headers lose the full value', () {
+    for (final line in [
+      '{"password": "do not leak"}',
+      "PASSWORD='do not leak'",
+      'Authorization: Bearer leak',
+      'proxy-authorization: Basic leak',
+      'PreSharedKey = leak',
+      'api-key: leak',
+      'https://user:leak@example.org/path',
+      'passphrase: "first\nleak"',
+      'token:\nleak',
+    ]) {
+      expect(redactSecrets(line), isNot(contains('leak')));
+    }
+  });
+
+  test('console printers cannot expose a split private key body', () {
+    final printer = RedactingLogPrinter(
+      _FixedPrinter([
+        'before\n-----BEGIN OPENSSH PRIVATE KEY-----', // gitleaks:allow
+        'synthetic secret',
+        '-----END OPENSSH PRIVATE KEY-----\nafter',
+      ]),
+    );
+    expect(printer.log(LogEvent(Level.info, 'event')), [
+      'before',
+      '<redacted: private key material>',
+      'after',
+    ]);
+  });
+
   group('AppLogBuffer', () {
     OutputEvent event(String message, {Level level = Level.info}) {
       final origin = LogEvent(level, message, time: DateTime(2026, 8, 19, 12));
@@ -126,6 +157,11 @@ void main() {
       final joined = buffer.lines.join('\n');
       expect(joined, isNot(contains('AAAAB3NzaC1yc2E')));
       expect(joined, contains('after the block'));
+    });
+
+    test('caps oversized lines before retaining them', () {
+      final buffer = AppLogBuffer()..output(event('x' * 100000));
+      expect(buffer.lines.single.length, lessThan(4200));
     });
 
     test('clear drops every buffered line (M4)', () {
