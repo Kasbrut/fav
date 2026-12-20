@@ -19,15 +19,16 @@ Peer _peer(String label, String pk) => Peer(
   createdAt: DateTime.utc(2026),
 );
 
-PeerEvent _ev(String pk, PeerEventType type) => PeerEvent(
-  serverId: 'srv',
-  peerPublicKey: pk,
-  type: type,
-  serverTimestamp: DateTime.utc(2026, 5, 27, 12),
-  rx: 0,
-  tx: 0,
-  latestHandshake: 0,
-);
+PeerEvent _ev(String pk, PeerEventType type, {int rx = 0, int tx = 0}) =>
+    PeerEvent(
+      serverId: 'srv',
+      peerPublicKey: pk,
+      type: type,
+      serverTimestamp: DateTime.utc(2026, 5, 27, 12),
+      rx: rx,
+      tx: tx,
+      latestHandshake: 0,
+    );
 
 void main() {
   testWidgets('subtitle shows label for known peer (proportional font)', (
@@ -97,6 +98,10 @@ void main() {
 
     // "Time" only appears in the detail sheet, not in the row.
     expect(find.text('Time'), findsOneWidget);
+    expect(find.text('Event type'), findsOneWidget);
+    expect(find.text('Phone'), findsOneWidget);
+    expect(find.textContaining('RX '), findsNothing);
+    expect(find.text('Duration'), findsNothing);
   });
 
   testWidgets(
@@ -118,6 +123,58 @@ void main() {
       expect(subtitleFinder, findsOneWidget);
       final subtitle = tester.widget<Text>(subtitleFinder);
       expect(subtitle.style?.fontFamily, kMonospacePrimaryFont);
+      await tester.tap(find.byType(InkWell).first);
+      await tester.pumpAndSettle();
+      final title = tester.widget<Text>(find.text('KEY_UNKN…'));
+      expect(title.style?.fontFamily, kMonospacePrimaryFont);
+      expect(find.textContaining('KEY_UNKNOWN_LONG'), findsNothing);
     },
   );
+
+  testWidgets('large text and a long peer name allow scrolling to traffic', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const label = 'Work laptop on the office network';
+    final repo = StaticPeerRepository([_peer(label, 'KEY_LAPTOP_LONG')]);
+    await pumpThemed(
+      tester,
+      ProviderScope(
+        overrides: [peerRepositoryProvider.overrideWithValue(repo)],
+        child: EventLogTable(
+          serverId: 'srv',
+          events: [
+            _ev(
+              'KEY_LAPTOP_LONG',
+              PeerEventType.disconnect,
+              rx: 1536,
+              tx: 2048,
+            ),
+          ],
+        ),
+      ),
+      brightness: Brightness.dark,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byType(InkWell).first);
+    await tester.pumpAndSettle();
+    expect(find.text(label), findsOneWidget);
+    final sheet = find.byType(BottomSheet);
+    expect(
+      find.descendant(of: sheet, matching: find.text('Disconnected')),
+      findsOneWidget,
+    );
+    final traffic = find.descendant(
+      of: sheet,
+      matching: find.text('RX 1.5KB · TX 2KB'),
+    );
+    await tester.ensureVisible(traffic);
+    await tester.pumpAndSettle();
+    expect(traffic.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
