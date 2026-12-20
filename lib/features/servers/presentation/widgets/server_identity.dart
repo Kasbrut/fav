@@ -42,7 +42,7 @@ class ServerIdentity extends StatelessWidget {
     };
     final identity = AppIllustratedContent(
       illustration: const ServerIllustration(),
-      preferredTextWidth: 225,
+      preferredTextWidth: 240,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -69,7 +69,11 @@ class ServerIdentity extends StatelessWidget {
                     MonospaceText(
                       '${server.username}@$host:${server.sshPort}',
                       selectable: detailed,
-                      style: const TextStyle(color: secondary, fontSize: 13),
+                      style: const TextStyle(
+                        color: secondary,
+                        fontSize: 13,
+                        letterSpacing: 0,
+                      ),
                     ),
                   ],
                 ),
