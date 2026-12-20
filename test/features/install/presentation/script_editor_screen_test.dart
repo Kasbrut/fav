@@ -24,6 +24,7 @@ import '../../../support/peer_script_bundle.dart';
 Future<void> _pumpEditor(
   WidgetTester tester, {
   UserScriptRepository? userScripts,
+  bool pushed = false,
 }) async {
   final repo = userScripts ?? InMemoryUserScriptRepository();
   await tester.pumpWidget(
@@ -38,7 +39,9 @@ Future<void> _pumpEditor(
         theme: lightTheme,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const ScriptEditorScreen(),
+        home: pushed ? const Text('Settings') : const ScriptEditorScreen(),
+        initialRoute: pushed ? '/editor' : '/',
+        routes: {'/editor': (_) => const ScriptEditorScreen()},
       ),
     ),
   );
@@ -49,6 +52,18 @@ Future<void> _pumpEditor(
 Future<void> _typeScript(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(EditableText).first, text);
   await tester.pumpAndSettle();
+}
+
+Future<TextEditingController> _selectAll(WidgetTester tester) async {
+  final field = find.byType(EditableText).first;
+  await tester.showKeyboard(field);
+  final controller = tester.widget<EditableText>(field).controller;
+  controller.selection = TextSelection(
+    baseOffset: 0,
+    extentOffset: controller.text.length,
+  );
+  await tester.pump();
+  return controller;
 }
 
 Future<void> _selectScopedFile(
@@ -146,6 +161,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Back keeps the script draft until discard is confirmed', (
+    tester,
+  ) async {
+    final repo = InMemoryUserScriptRepository();
+    await _pumpEditor(tester, userScripts: repo, pushed: true);
+    await tester.tap(find.text('Customize'));
+    await tester.pumpAndSettle();
+    const draft = '# draft';
+    await _selectAll(tester);
+    await _typeScript(tester, draft);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    final t = AppLocalizations.of(tester.element(find.byType(AlertDialog)))!;
+    await tester.tap(find.text(t.actionKeepEditing));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .controller
+          .text,
+      draft,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.actionDiscard));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(await repo.getById('install_wireguard.sh'), isNull);
+  });
+
   testWidgets('Save persists an override keyed by the script path', (
     tester,
   ) async {
@@ -196,15 +242,9 @@ void main() {
     await tester.tap(find.text('Customize'));
     await tester.pumpAndSettle();
     final field = find.byType(EditableText).first;
-    await tester.showKeyboard(field);
-    final controller = tester.widget<EditableText>(field).controller;
+    final controller = await _selectAll(tester);
     const replacement = '# short\n';
     expect(controller.text.length, greaterThan(replacement.length));
-    controller.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: controller.text.length,
-    );
-    await tester.pump();
     await _typeScript(tester, replacement);
     expect(controller.text, replacement);
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
