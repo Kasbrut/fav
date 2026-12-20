@@ -26,7 +26,8 @@ run_hardening() {
 _install_fail2ban() {
   export DEBIAN_FRONTEND=noninteractive
   log 'Installing fail2ban'
-  apt_get install -y -qq fail2ban
+  # Provision missing tools without requesting upgrades of existing ones.
+  apt_get install --no-upgrade --no-remove -y -qq fail2ban
 }
 
 # Writes a minimal SSH jail at /etc/fail2ban/jail.d/sshd.local (spec §10.3:
