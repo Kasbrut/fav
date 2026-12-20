@@ -23,7 +23,11 @@ String describeExec(
   SshCommandResult result, {
   bool withStdin = false,
 }) {
-  return 'SSH exec${withStdin ? ' (with stdin)' : ''}: $command → '
+  // The maintenance payload includes the server identity and plan nonce.
+  final description = command.contains('exec(base64.b64decode(sys.argv[1]))')
+      ? '<APT maintenance>'
+      : command;
+  return 'SSH exec${withStdin ? ' (with stdin)' : ''}: $description → '
       'exit ${result.exitCode} '
       '(stdout ${result.stdout.length} B, stderr ${result.stderr.length} B)';
 }

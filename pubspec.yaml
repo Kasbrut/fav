@@ -76,6 +76,7 @@ flutter:
     - lib/assets/help/resources/
     - lib/assets/help/donate/
     - lib/assets/help/import/
+    - lib/assets/maintenance/
     - lib/assets/scripts/
     - lib/assets/scripts/lib/
     - lib/assets/scripts/modules/
