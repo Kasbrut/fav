@@ -1,9 +1,12 @@
 import 'package:fav/app.dart';
+import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/features/install/data/ssh/host_key_store.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
+import 'package:fav/features/settings/presentation/diagnostic_screen.dart';
+import 'package:fav/features/settings/presentation/settings_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +27,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          diagnosticJournalProvider.overrideWithValue(DiagnosticJournal()),
           serverRepositoryProvider.overrideWithValue(FakeServerRepository()),
           hostKeyStoreProvider.overrideWithValue(
             HostKeyStore(InMemorySecureStore()),
@@ -112,5 +116,58 @@ void main() {
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(ResponsiveAppBar), findsOneWidget);
+  });
+
+  for (final width in [390.0, 840.0]) {
+    testWidgets('returning to Settings leaves the journal at width $width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final l10n = await loadEn();
+      await pumpApp(tester);
+      Future<void> select(String label) async {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await select(l10n.navSettings);
+      final router = GoRouter.of(tester.element(find.byType(SettingsScreen)));
+      for (final switchTab in [true, false]) {
+        await tester.scrollUntilVisible(
+          find.text(l10n.journalTitle),
+          250,
+          scrollable: find
+              .descendant(
+                of: find.byType(SettingsScreen),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.tap(find.text(l10n.journalTitle));
+        await tester.pumpAndSettle();
+        expect(find.byType(DiagnosticScreen), findsOneWidget);
+        if (switchTab) {
+          await select(l10n.navServers);
+          expect(find.text(l10n.serverListTitle), findsOneWidget);
+        }
+        await select(l10n.navSettings);
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        expect(find.byType(DiagnosticScreen), findsNothing);
+        expect(router.canPop(), isFalse);
+      }
+    });
+  }
+
+  test('editor and backup are protected from tab switches', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final config = container.read(routerProvider).configuration;
+    for (final path in [settingsBackupRoute, settingsScriptsRoute]) {
+      final match = config.findMatch(Uri.parse(path));
+      expect(match.last.route.parentNavigatorKey, config.navigatorKey);
+    }
   });
 }

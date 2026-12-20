@@ -16,6 +16,10 @@ class HomeShell extends StatelessWidget {
   /// The stateful shell controlling the indexed-stack branches.
   final StatefulNavigationShell navigationShell;
 
+  // A tab always opens its landing page, including on reselection.
+  void _select(int index) =>
+      navigationShell.goBranch(index, initialLocation: true);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -36,7 +40,7 @@ class HomeShell extends StatelessWidget {
                   NavigationRail(
                     scrollable: true,
                     selectedIndex: navigationShell.currentIndex,
-                    onDestinationSelected: navigationShell.goBranch,
+                    onDestinationSelected: _select,
                     labelType: NavigationRailLabelType.all,
                     leading: const SizedBox(height: AppSpacing.md),
                     destinations: [
@@ -68,7 +72,7 @@ class HomeShell extends StatelessWidget {
           body: body,
           bottomNavigationBar: NavigationBar(
             selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: navigationShell.goBranch,
+            onDestinationSelected: _select,
             destinations: [
               NavigationDestination(
                 icon: const Icon(Icons.dns_outlined),
