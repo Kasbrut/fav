@@ -47,9 +47,31 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   }
 
   Future<void> _refreshPendingState() async {
-    final service = ref.read(backupServiceProvider);
+    if (!mounted) return;
     try {
+      final service = ref.read(backupServiceProvider);
       await service.recoverInterruptedRestore();
+      if (!mounted) return;
+      final pending = service.pendingRestore;
+      var servers = const <Server>[];
+      final interrupted = service.interruptedRestore != null;
+      if (pending != null) {
+        final allServers = await ref.read(serverRepositoryProvider).getAll();
+        final pendingIds = pending.serverIds.toSet();
+        servers = allServers
+            .where((server) => pendingIds.contains(server.id))
+            .toList();
+      }
+      if (!mounted) return;
+      setState(() {
+        _pendingRestore = pending;
+        _pendingServers = servers;
+        _pendingLoaded = true;
+        _localRecoveryFailed = false;
+        if (interrupted) {
+          _status = AppLocalizations.of(context)!.backupRestoreFailed;
+        }
+      });
     } on Object {
       if (mounted) {
         setState(() {
@@ -61,29 +83,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       }
       return;
     }
-    final pending = service.pendingRestore;
-    var servers = const <Server>[];
-    final interrupted = service.interruptedRestore != null;
-    if (pending != null) {
-      final allServers = await ref.read(serverRepositoryProvider).getAll();
-      final pendingIds = pending.serverIds.toSet();
-      servers = allServers
-          .where((server) => pendingIds.contains(server.id))
-          .toList();
-    }
-    if (!mounted) return;
-    setState(() {
-      _pendingRestore = pending;
-      _pendingServers = servers;
-      _pendingLoaded = true;
-      _localRecoveryFailed = false;
-      if (interrupted) {
-        _status = AppLocalizations.of(context)!.backupRestoreFailed;
-      }
-    });
   }
 
   Future<void> _createBackup() async {
+    if (_busy || !_pendingLoaded || _localRecoveryFailed) return;
     final l10n = AppLocalizations.of(context)!;
     final password = await _showBackupPasswordDialog(confirm: true);
     if (password == null || !mounted) return;
@@ -143,22 +146,24 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
 
   Future<void> _restoreBackup() async {
     final l10n = AppLocalizations.of(context)!;
-    final picked = await FilePicker.pickFile(
-      dialogTitle: l10n.backupChooseDialogTitle,
-      type: FileType.custom,
-      allowedExtensions: const ['favbackup'],
-    );
-    if (picked == null || !mounted) return;
-    final bytes = await picked.readAsBytes();
-    if (!mounted) return;
-    final password = await _showBackupPasswordDialog(confirm: false);
-    if (password == null || !mounted) return;
-
+    if (_busy) return;
     setState(() {
       _busy = true;
-      _status = l10n.backupReading;
+      _status = null;
     });
     try {
+      final picked = await FilePicker.pickFile(
+        dialogTitle: l10n.backupChooseDialogTitle,
+        type: FileType.custom,
+        allowedExtensions: const ['favbackup'],
+      );
+      if (picked == null || !mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final password = await _showBackupPasswordDialog(confirm: false);
+      if (password == null || !mounted) return;
+
+      setState(() => _status = l10n.backupReading);
       final service = ref.read(backupServiceProvider);
       final summary = await service.inspect(bytes, password);
       if (!mounted) return;
@@ -181,10 +186,12 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         rotateSshKeys: options.rotateSshKeys,
         revokePeers: options.revokePeers,
       );
+      if (!mounted) return;
       ref
         ..invalidate(preferencesControllerProvider)
         ..invalidate(serverListControllerProvider);
       final servers = await ref.read(serverRepositoryProvider).getAll();
+      if (!mounted) return;
       final outcomes = await _verifyServers(servers, options);
       if (!mounted) return;
       await _showRestoreResults(outcomes, summary: summary);
@@ -224,24 +231,23 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   }
 
   Future<void> _resumeRestore() async {
-    await _refreshPendingState();
-    if (!mounted || _localRecoveryFailed) return;
-    final service = ref.read(backupServiceProvider);
-    final pending = service.pendingRestore;
-    final servers = _pendingServers;
-    if (pending == null || servers.isEmpty) {
-      if (mounted && pending != null) {
-        setState(
-          () => _status = AppLocalizations.of(context)!.backupRestoreFailed,
-        );
-      }
-      return;
-    }
+    if (_busy) return;
+    final t = AppLocalizations.of(context)!;
     setState(() {
       _busy = true;
-      _status = AppLocalizations.of(context)!.backupReading;
+      _status = t.backupReading;
     });
     try {
+      await _refreshPendingState();
+      if (!mounted) return;
+      final pending = _pendingRestore;
+      final servers = _pendingServers;
+      if (_localRecoveryFailed || pending == null || servers.isEmpty) {
+        setState(
+          () => _status = _localRecoveryFailed ? null : t.backupRestoreFailed,
+        );
+        return;
+      }
       final outcomes = await _verifyServers(servers, (
         rotateSshKeys: pending.rotateSshKeys,
         revokePeers: pending.revokePeers,
@@ -301,15 +307,17 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
             sudoPassword: password ?? '',
           );
         }
-        outcomes.add(l10n.backupServerVerified(server.label));
+        if (!mounted) break;
         await ref
             .read(backupServiceProvider)
             .completeOnlineRestoreFor(server.id);
+        outcomes.add(l10n.backupServerVerified(server.label));
       } on Object {
         outcomes.add(l10n.backupServerPending(server.label));
       }
     }
-    await ref.read(serverListControllerProvider.notifier).refresh();
+    if (mounted)
+      await ref.read(serverListControllerProvider.notifier).refresh();
     return outcomes;
   }
 
@@ -328,175 +336,185 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         _localRecoveryFailed ||
         ref.read(backupServiceProvider).hasRestorableData;
     final pendingRestore = _pendingRestore;
-    return Scaffold(
-      appBar: ResponsiveAppBar(
-        title: l10n.backupTitle,
-        maxContentWidth: AppSizes.contentMaxWidth,
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.xxl,
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        appBar: ResponsiveAppBar(
+          title: l10n.backupTitle,
+          maxContentWidth: AppSizes.contentMaxWidth,
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSizes.contentMaxWidth,
             ),
-            children: [
-              SectionHeader(label: l10n.backupCreateSection),
-              const SizedBox(height: AppSpacing.sm),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.backupCreateBody),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      l10n.backupMultiDeviceWarning,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    FilledButton.icon(
-                      onPressed: _busy ? null : _createBackup,
-                      icon: const Icon(Icons.lock_outline),
-                      label: Text(l10n.backupCreateAction),
-                    ),
-                  ],
-                ),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.xxl,
               ),
-              const SizedBox(height: AppSpacing.lg),
-              SectionHeader(label: l10n.backupRestoreSection),
-              const SizedBox(height: AppSpacing.sm),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      pendingRestore == null
-                          ? l10n.backupRestoreBody
-                          : l10n.backupResumeBody,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.wifi_outlined,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(child: Text(l10n.backupInternetWarning)),
-                      ],
-                    ),
-                    if (_pendingLoaded &&
-                        cannotRestore &&
-                        pendingRestore == null) ...[
+              children: [
+                SectionHeader(label: l10n.backupCreateSection),
+                const SizedBox(height: AppSpacing.sm),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.backupCreateBody),
                       const SizedBox(height: AppSpacing.md),
                       Text(
-                        _localRecoveryFailed
-                            ? l10n.backupRecoveryFailed
-                            : l10n.backupEmptyAppRequired,
+                        l10n.backupMultiDeviceWarning,
                         style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      FilledButton.icon(
+                        onPressed:
+                            _busy || !_pendingLoaded || _localRecoveryFailed
+                            ? null
+                            : _createBackup,
+                        icon: const Icon(Icons.lock_outline),
+                        label: Text(l10n.backupCreateAction),
                       ),
                     ],
-                    const SizedBox(height: AppSpacing.lg),
-                    if (!_pendingLoaded)
-                      const Center(child: CircularProgressIndicator())
-                    else if (pendingRestore == null)
-                      OutlinedButton.icon(
-                        onPressed: _busy || cannotRestore
-                            ? null
-                            : _restoreBackup,
-                        icon: const Icon(Icons.restore_outlined),
-                        label: Text(l10n.backupRestoreAction),
-                      )
-                    else ...[
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SectionHeader(label: l10n.backupRestoreSection),
+                const SizedBox(height: AppSpacing.sm),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        l10n.backupPendingServersTitle,
-                        style: Theme.of(context).textTheme.titleSmall,
+                        pendingRestore == null
+                            ? l10n.backupRestoreBody
+                            : l10n.backupResumeBody,
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      ..._pendingServers.map(
-                        (server) => Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.schedule_outlined,
-                                size: 20,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(child: Text(server.label)),
-                            ],
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.wifi_outlined,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
-                        ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(child: Text(l10n.backupInternetWarning)),
+                        ],
                       ),
-                      if (_pendingServers.length <
-                          pendingRestore.serverIds.length)
+                      if (_pendingLoaded &&
+                          cannotRestore &&
+                          pendingRestore == null) ...[
+                        const SizedBox(height: AppSpacing.md),
                         Text(
-                          l10n.backupMissingServer,
+                          _localRecoveryFailed
+                              ? l10n.backupRecoveryFailed
+                              : l10n.backupEmptyAppRequired,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
                         ),
-                      if (pendingRestore.rotateSshKeys) ...[
-                        const SizedBox(height: AppSpacing.md),
+                      ],
+                      const SizedBox(height: AppSpacing.lg),
+                      if (!_pendingLoaded)
+                        const Center(child: CircularProgressIndicator())
+                      else if (pendingRestore == null)
+                        OutlinedButton.icon(
+                          onPressed: _busy || cannotRestore
+                              ? null
+                              : _restoreBackup,
+                          icon: const Icon(Icons.restore_outlined),
+                          label: Text(l10n.backupRestoreAction),
+                        )
+                      else ...[
                         Text(
-                          l10n.backupRotateKeysTitle,
-                          style: Theme.of(context).textTheme.titleMedium,
+                          l10n.backupPendingServersTitle,
+                          style: Theme.of(context).textTheme.titleSmall,
                         ),
-                        Text(l10n.backupRotateKeysBody),
-                      ],
-                      if (pendingRestore.revokePeers) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        ..._pendingServers.map(
+                          (server) => Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.xs,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.schedule_outlined,
+                                  size: 20,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Expanded(child: Text(server.label)),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (_pendingServers.length <
+                            pendingRestore.serverIds.length)
+                          Text(
+                            l10n.backupMissingServer,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        if (pendingRestore.rotateSshKeys) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            l10n.backupRotateKeysTitle,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(l10n.backupRotateKeysBody),
+                        ],
+                        if (pendingRestore.revokePeers) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            l10n.backupRevokePeersTitle,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                          ),
+                          Text(l10n.backupRevokePeersBody),
+                        ],
                         const SizedBox(height: AppSpacing.md),
-                        Text(
-                          l10n.backupRevokePeersTitle,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.error,
-                              ),
+                        FilledButton.icon(
+                          onPressed: _busy || _pendingServers.isEmpty
+                              ? null
+                              : _resumeRestore,
+                          icon: const Icon(Icons.sync_outlined),
+                          label: Text(l10n.backupResumeAction),
                         ),
-                        Text(l10n.backupRevokePeersBody),
                       ],
-                      const SizedBox(height: AppSpacing.md),
-                      FilledButton.icon(
-                        onPressed: _busy || _pendingServers.isEmpty
-                            ? null
-                            : _resumeRestore,
-                        icon: const Icon(Icons.sync_outlined),
-                        label: Text(l10n.backupResumeAction),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (_busy || _status != null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Semantics(
-                  liveRegion: true,
-                  child: Row(
-                    children: [
-                      if (_busy) ...[
-                        const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                      ],
-                      if (_status != null) Expanded(child: Text(_status!)),
                     ],
                   ),
                 ),
+                if (_busy || _status != null) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  Semantics(
+                    liveRegion: true,
+                    child: Row(
+                      children: [
+                        if (_busy) ...[
+                          const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
+                        if (_status != null) Expanded(child: Text(_status!)),
+                      ],
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

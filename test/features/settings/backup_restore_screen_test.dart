@@ -112,6 +112,34 @@ void main() {
     );
   });
 
+  testWidgets('a damaged pending server blocks both operations safely', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await database.serversBox.put('broken', {'invalid': true});
+      await database.preferencesBox.put('pending_backup_restore', {
+        'serverIds': ['broken'],
+        'rotateSshKeys': true,
+        'revokePeers': true,
+      });
+    });
+    await pump(tester, const Size(390, 844));
+    final t = AppLocalizations.of(
+      tester.element(find.byType(BackupRestoreScreen)),
+    )!;
+    expect(find.text(t.backupRecoveryFailed), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.bySubtype<FilledButton>()).onPressed,
+      isNull,
+    );
+    expect(
+      tester.widget<OutlinedButton>(find.bySubtype<OutlinedButton>()).onPressed,
+      isNull,
+    );
+    expect(database.preferencesBox.get('pending_backup_restore'), isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'missing server does not silently complete pending security work',
     (tester) async {
