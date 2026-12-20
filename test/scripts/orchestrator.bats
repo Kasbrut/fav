@@ -13,8 +13,9 @@ setup() {
 
   # Mirror what the app uploads to /opt/wg-installer/<run-id>/ on the server.
   RUN_DIR="$BATS_TEST_TMPDIR/run-bats-001"
-  cp -R "$SCRIPTS_DIR" "$RUN_DIR"
-  mv "$RUN_DIR/common/modules/10_install_pkgs.sh" "$RUN_DIR/modules/"
+  mkdir -p "$RUN_DIR"
+  cp -R "$SCRIPTS_DIR/install_wireguard.sh" "$SCRIPTS_DIR/lib" \
+    "$SCRIPTS_DIR/common/modules" "$RUN_DIR/"
 
   printf 'ID=debian\nVERSION_ID=12\n' >"$BATS_TEST_TMPDIR/os-release"
   export OS_RELEASE_FILE="$BATS_TEST_TMPDIR/os-release"

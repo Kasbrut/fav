@@ -88,14 +88,14 @@ JSON
 # --- 10_install_pkgs -------------------------------------------------------
 
 @test "10_install_pkgs installs the wireguard packages" {
-  run_module common/modules/10_install_pkgs.sh run_install_pkgs
+  run_module modules/10_install_pkgs.sh run_install_pkgs
   [ "$status" -eq 0 ]
   grep -q '^apt-get .*install --no-upgrade --no-remove ' "$MOCK_LOG"
 }
 
 @test "10_install_pkgs fails when apt-get fails" {
   export MOCK_FAIL='apt-get'
-  run_module common/modules/10_install_pkgs.sh run_install_pkgs
+  run_module modules/10_install_pkgs.sh run_install_pkgs
   [ "$status" -ne 0 ]
 }
 

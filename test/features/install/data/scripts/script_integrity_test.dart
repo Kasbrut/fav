@@ -30,6 +30,32 @@ class _MapAssetBundle extends CachingAssetBundle {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'Flutter packages every module once under its common asset path',
+    () async {
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final moduleAssets = manifest.listAssets().where(
+        (path) =>
+            path.startsWith('lib/assets/scripts/') &&
+            path.contains('/modules/') &&
+            !path.contains('/teardown/'),
+      );
+      expect(
+        moduleAssets,
+        unorderedEquals([
+          for (final module in scopedModules)
+            'lib/assets/scripts/common/$module',
+        ]),
+      );
+      final bundle = await ScriptIntegrityVerifier(
+        AssetScriptRepository(),
+      ).verifyAndLoad();
+      expect(bundle.bundleHash, kBundledScriptSetHash);
+    },
+  );
+
   Map<String, Uint8List> realAssetFiles() {
     return {
       for (final relativePath in kScriptManifest)
@@ -75,7 +101,7 @@ void main() {
 
   test('verifyAndLoad rejects a tampered script (fail-closed)', () async {
     final files = realAssetFiles()
-      ..['lib/assets/scripts/modules/00_probe.sh'] = Uint8List.fromList(
+      ..['lib/assets/scripts/common/modules/00_probe.sh'] = Uint8List.fromList(
         utf8.encode('# tampered'),
       );
     final verifier = ScriptIntegrityVerifier(

@@ -51,6 +51,25 @@ Future<void> _typeScript(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _selectScopedFile(
+  WidgetTester tester,
+  String folder,
+  String path,
+) async {
+  await tester.tap(find.byIcon(Icons.unfold_more));
+  await tester.pumpAndSettle();
+  final sheet = find.byType(Scrollable).last;
+  await tester.scrollUntilVisible(find.text(folder), 200, scrollable: sheet);
+  await tester.pumpAndSettle();
+  expect(find.text(path), findsNothing);
+  await tester.tap(find.text(folder));
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(find.text(path), 200, scrollable: sheet);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(path));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('opens with a Customize action and the Default badge', (
     tester,
@@ -296,15 +315,7 @@ void main() {
       ),
     ]);
     await _pumpEditor(tester, userScripts: repo);
-    await tester.tap(find.byIcon(Icons.unfold_more));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text(path),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text(path));
-    await tester.pumpAndSettle();
+    await _selectScopedFile(tester, 'Debian', path);
     expect(
       find.text(
         'Edits here apply to Debian 12. '
@@ -317,26 +328,19 @@ void main() {
   testWidgets('a release inherits, overrides and restores its parent', (
     tester,
   ) async {
-    const path = 'debian/13/$kPackageModule';
-    const parent = 'debian/$kPackageModule';
+    const module = 'modules/60_firewall.sh';
+    const path = 'debian/13/$module';
+    const parent = 'debian/$module';
     final repo = InMemoryUserScriptRepository([
       UserScript.fromContent(
         id: 'scope/$parent',
         content: '# inherited\n',
-        originalHash: sha256Hex(utf8.encode('# $kPackageModule\n')),
+        originalHash: sha256Hex(utf8.encode('# $module\n')),
         createdAt: DateTime.utc(2026),
       ),
     ]);
     await _pumpEditor(tester, userScripts: repo);
-    await tester.tap(find.byIcon(Icons.unfold_more));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text(path),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text(path));
-    await tester.pumpAndSettle();
+    await _selectScopedFile(tester, 'Debian 13', path);
     String displayed() => tester
         .widget<EditableText>(find.byType(EditableText).first)
         .controller
@@ -353,7 +357,7 @@ void main() {
     expect(utf8.decode(await resolver.bytesFor(path)), displayed());
     expect(displayed(), '# Debian 13 only\n');
     expect(
-      utf8.decode(await resolver.bytesFor('debian/12/$kPackageModule')),
+      utf8.decode(await resolver.bytesFor('debian/12/$module')),
       '# inherited\n',
     );
     await tester.pump(const Duration(seconds: 5));
@@ -364,6 +368,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(displayed(), '# inherited\n');
     expect(await repo.getById('scope/$path'), isNull);
+
+    await tester.tap(find.byIcon(Icons.unfold_more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Customized only'));
+    await tester.pumpAndSettle();
+    expect(find.text('Debian'), findsNothing);
+    await tester.tap(find.text(parent));
+    await tester.pumpAndSettle();
+    expect(find.text(parent), findsOneWidget);
+    expect(displayed(), '# inherited\n');
   });
 
   testWidgets('Restore all originals clears every override', (tester) async {

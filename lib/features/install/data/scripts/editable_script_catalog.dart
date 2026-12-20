@@ -14,15 +14,23 @@ const String kPeerAddScript = 'peers/peer_add.sh';
 /// Relative path of the peer-revoke script (see [kPeerAddScript]).
 const String kPeerRevokeScript = 'peers/peer_revoke.sh';
 
-/// Virtual editor paths. Only the common module is sent to the server.
-/// Register scopes explicitly from the supported matrix, never from SSH text.
+/// Virtual installer folders and their parents in picker order. A null
+/// parent means the folder inherits directly from the shared modules.
+final Map<String, String?> scriptScopeFolders = Map.unmodifiable({
+  for (final entry in installerReleases.entries) ...{
+    entry.key: null,
+    for (final version in entry.value) '${entry.key}/$version': entry.key,
+  },
+});
+
+/// Only deployed module paths reach the server. Use the same folders for
+/// editing and resolution, never create a scope from unchecked SSH text.
 final Map<String, String> scopeParents = Map.unmodifiable({
-  for (final module in scopedModules)
-    for (final entry in installerReleases.entries) ...{
-      '${entry.key}/$module': module,
-      for (final version in entry.value)
-        '${entry.key}/$version/$module': '${entry.key}/$module',
-    },
+  for (final folder in scriptScopeFolders.entries)
+    for (final module in scopedModules)
+      '${folder.key}/$module': folder.value == null
+          ? module
+          : '${folder.value}/$module',
 });
 
 /// Most specific first. A pending review must not silently fall through.
