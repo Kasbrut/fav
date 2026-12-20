@@ -1,11 +1,14 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/empty_state.dart';
+import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/monitoring/application/history_provider.dart';
 import 'package:fav/features/monitoring/application/monitor_polling_controller.dart';
 import 'package:fav/features/monitoring/domain/client_live_status.dart';
 import 'package:fav/features/monitoring/presentation/history/connection_timeline_chart.dart';
 import 'package:fav/features/monitoring/presentation/history/event_log_table.dart';
+import 'package:fav/features/monitoring/presentation/history/history_detail_sheet.dart';
 import 'package:fav/features/monitoring/presentation/history/history_filter_bar.dart';
 import 'package:fav/features/monitoring/presentation/history/history_range_chips.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -51,42 +54,71 @@ class ServerHistoryScreen extends ConsumerWidget {
     }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.historyTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.lg,
-          AppSpacing.lg,
-          AppSpacing.xxl,
-        ),
-        children: [
-          // Global controls: window + client. The client filter narrows both
-          // the chart and the log, so it lives here, above both sections.
-          HistoryRangeChips(serverId: serverId),
-          if (history.peers.length > 1) ...[
-            const SizedBox(height: AppSpacing.md),
-            HistoryPeerFilter(
-              serverId: serverId,
-              availablePeers: history.peers,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          SectionHeader(label: l10n.historySectionChart),
-          const SizedBox(height: AppSpacing.sm),
-          ConnectionTimelineChart(
-            serverId: serverId,
-            sessions: history.sessions,
-            windowStart: history.windowStart,
-            windowEnd: history.windowEnd,
+      body: ResponsiveContent(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.xxl,
           ),
-          const SizedBox(height: AppSpacing.lg),
-          SectionHeader(label: l10n.historySectionLog),
-          const SizedBox(height: AppSpacing.sm),
-          // Event-type chips are scoped to the log only (sessions are spans,
-          // not typed events), so they sit with the log, not the chart.
-          HistoryEventTypeChips(serverId: serverId),
-          const SizedBox(height: AppSpacing.sm),
-          EventLogTable(serverId: serverId, events: history.filteredEvents),
-        ],
+          children: [
+            // Global controls: window + client. The client filter narrows both
+            // the chart and the log, so it lives here, above both sections.
+            HistoryRangeChips(serverId: serverId),
+            if (history.peers.length > 1) ...[
+              const SizedBox(height: AppSpacing.md),
+              HistoryPeerFilter(
+                serverId: serverId,
+                availablePeers: history.peers,
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            AppCard(
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SectionHeader(label: l10n.historySectionChart),
+                      ),
+                      if (history.sessions.isNotEmpty)
+                        TextButton.icon(
+                          onPressed: () => showHistorySessions(
+                            context,
+                            serverId,
+                            history.sessions,
+                          ),
+                          icon: const Icon(Icons.list),
+                          label: Text(
+                            history.sessions.length.toString(),
+                            semanticsLabel:
+                                '${l10n.historySectionChart} · '
+                                '${history.sessions.length}',
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  ConnectionTimelineChart(
+                    serverId: serverId,
+                    sessions: history.sessions,
+                    windowStart: history.windowStart,
+                    windowEnd: history.windowEnd,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            SectionHeader(label: l10n.historySectionLog),
+            const SizedBox(height: AppSpacing.sm),
+            // Event-type chips are scoped to the log only (sessions are spans,
+            // not typed events), so they sit with the log, not the chart.
+            HistoryEventTypeChips(serverId: serverId),
+            const SizedBox(height: AppSpacing.sm),
+            EventLogTable(serverId: serverId, events: history.filteredEvents),
+          ],
+        ),
       ),
     );
   }

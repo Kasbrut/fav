@@ -9,14 +9,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-const double _trackHeight = 30;
-const double _rowGap = AppSpacing.md;
-const double _axisHeight = 22;
-const double _barRadius = 4;
+const double _trackHeight = AppSizes.minTouchTarget;
+const double _barRadius = AppRadii.badge;
 
 /// A horizontal Gantt-style timeline of connection sessions, one block per
-/// peer. The peer's name sits on its own line above a full-width track, so
-/// the bars use the whole screen width (important on narrow phones). The
+/// peer. Narrow layouts move the name above a full-width track. The
 /// name shows the display label, or a short pubkey when the peer is not in
 /// the local peers store; a trailing summary shows total connected time.
 class ConnectionTimelineChart extends ConsumerWidget {
@@ -75,15 +72,26 @@ class ConnectionTimelineChart extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final chartWidth = constraints.maxWidth;
+        final textSize = MediaQuery.textScalerOf(context).scale(14);
+        final labelWidth = constraints.maxWidth >= textSize * 21
+            ? textSize * 6.5
+            : 0.0;
+        final chartWidth = constraints.maxWidth - labelWidth;
+        if (chartWidth < 2) return const SizedBox.shrink();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _ChartLegend(),
-            const SizedBox(height: AppSpacing.md),
+            Padding(
+              padding: EdgeInsets.only(left: labelWidth),
+              child: _AxisLabels(
+                windowStart: windowStart,
+                windowEnd: windowEnd,
+                chartWidth: chartWidth,
+              ),
+            ),
             for (var i = 0; i < peers.length; i++) ...[
               _PeerRow(
-                peer: peers[i],
+                labelWidth: labelWidth,
                 displayLabel: peerDisplayLabel(peers[i], labels),
                 isFallbackLabel: isPubkeyFallback(peers[i], labels),
                 summary: formatDuration(
@@ -99,17 +107,9 @@ class ConnectionTimelineChart extends ConsumerWidget {
                 windowStart: windowStart,
                 totalSpanMs: totalSpanMs,
               ),
-              if (i != peers.length - 1) const SizedBox(height: _rowGap),
             ],
             const SizedBox(height: AppSpacing.sm),
-            SizedBox(
-              height: _axisHeight,
-              child: _AxisLabels(
-                windowStart: windowStart,
-                windowEnd: windowEnd,
-                chartWidth: chartWidth,
-              ),
-            ),
+            const _ChartLegend(),
           ],
         );
       },
@@ -138,12 +138,12 @@ class _ChartLegend extends StatelessWidget {
           runSpacing: AppSpacing.xs,
           children: [
             _LegendItem(
-              color: success,
-              label: l10n.historyEventConnect,
+              color: theme.colorScheme.primary,
+              label: l10n.historyEventDisconnect,
               style: muted,
             ),
             _LegendItem(
-              color: success.withValues(alpha: 0.65),
+              color: success,
               bordered: true,
               label: l10n.historySessionInProgress,
               style: muted,
@@ -187,7 +187,7 @@ class _LegendItem extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
-        Text(label, style: style),
+        Flexible(child: Text(label, style: style)),
       ],
     );
   }
@@ -195,7 +195,7 @@ class _LegendItem extends StatelessWidget {
 
 class _PeerRow extends StatelessWidget {
   const _PeerRow({
-    required this.peer,
+    required this.labelWidth,
     required this.displayLabel,
     required this.isFallbackLabel,
     required this.summary,
@@ -206,7 +206,7 @@ class _PeerRow extends StatelessWidget {
     required this.totalSpanMs,
   });
 
-  final String peer;
+  final double labelWidth;
   final String displayLabel;
   final bool isFallbackLabel;
   final String summary;
@@ -219,61 +219,77 @@ class _PeerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
+    final label = Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  displayLabel,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontFamily: monoFamilyFor(isFallback: isFallbackLabel),
-                    fontFamilyFallback: monoFallbackFor(
-                      isFallback: isFallbackLabel,
-                    ),
-                    color: theme.colorScheme.onSurface,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                summary,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+        Text(
+          displayLabel,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontFamily: monoFamilyFor(isFallback: isFallbackLabel),
+            fontFamilyFallback: monoFallbackFor(isFallback: isFallbackLabel),
           ),
         ),
+        Text(
+          summary,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    final track = SizedBox(
+      height: _trackHeight,
+      width: chartWidth,
+      child: Stack(
+        children: [
+          for (final x in [-1.0, -.5, 0.0, .5, 1.0])
+            Align(
+              alignment: Alignment(x, 0),
+              child: VerticalDivider(
+                width: 1,
+                thickness: 1,
+                color: theme.colorScheme.outlineVariant,
+              ),
+            ),
+          Center(
+            child: Container(
+              height: AppSpacing.sm,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(_barRadius),
+              ),
+            ),
+          ),
+          for (final session in sessions)
+            _SessionBar(
+              session: session,
+              expandTarget: sessions.length == 1,
+              displayLabel: displayLabel,
+              serverId: serverId,
+              chartWidth: chartWidth,
+              windowStart: windowStart,
+              totalSpanMs: totalSpanMs,
+            ),
+        ],
+      ),
+    );
+    if (labelWidth == 0) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [label, track],
+      );
+    }
+    return Row(
+      children: [
         SizedBox(
-          height: _trackHeight,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(_barRadius),
-                  ),
-                ),
-              ),
-              for (final session in sessions)
-                _SessionBar(
-                  session: session,
-                  displayLabel: displayLabel,
-                  serverId: serverId,
-                  chartWidth: chartWidth,
-                  windowStart: windowStart,
-                  totalSpanMs: totalSpanMs,
-                ),
-            ],
+          width: labelWidth,
+          child: Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: label,
           ),
         ),
+        track,
       ],
     );
   }
@@ -282,6 +298,7 @@ class _PeerRow extends StatelessWidget {
 class _SessionBar extends StatelessWidget {
   const _SessionBar({
     required this.session,
+    required this.expandTarget,
     required this.displayLabel,
     required this.serverId,
     required this.chartWidth,
@@ -290,6 +307,7 @@ class _SessionBar extends StatelessWidget {
   });
 
   final ConnectionSession session;
+  final bool expandTarget;
   final String displayLabel;
   final String serverId;
   final double chartWidth;
@@ -301,7 +319,7 @@ class _SessionBar extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final windowEnd = windowStart.add(Duration(milliseconds: totalSpanMs));
-    final fmt = DateFormat.MMMd().add_Hm();
+    final fmt = DateFormat.MMMd(l10n.localeName).add_Hm();
     final endText = session.end == null
         ? l10n.historySessionInProgress
         : fmt.format(session.end!.toLocal());
@@ -321,32 +339,58 @@ class _SessionBar extends StatelessWidget {
         .difference(windowStart)
         .inMilliseconds
         .clamp(startMs, totalSpanMs);
-    final left = chartWidth * (startMs / totalSpanMs);
+
     final width = (chartWidth * ((endMs - startMs) / totalSpanMs)).clamp(
       2.0,
       chartWidth,
     );
+    final left = (chartWidth * (startMs / totalSpanMs)).clamp(
+      0.0,
+      chartWidth - width,
+    );
+    // Inflating two neighbours can make taps on the first bar open the
+    // second. Keep exact intervals in dense rows. The session list offers
+    // full-size targets even for intervals shorter than a pixel.
+    final target = expandTarget
+        ? width
+              .clamp(AppSizes.minTouchTarget, double.infinity)
+              .clamp(0.0, chartWidth)
+        : width;
+    final targetLeft = (left - (target - width) / 2).clamp(
+      0.0,
+      chartWidth - target,
+    );
     final color = session.isOpen
-        ? context.semantic.success.withValues(alpha: 0.65)
-        : context.semantic.success;
+        ? context.semantic.success
+        : theme.colorScheme.primary;
     return Positioned(
-      left: left,
-      width: width,
+      left: targetLeft,
+      width: target,
       top: 0,
       bottom: 0,
       child: Semantics(
         button: true,
         label: semanticLabel,
-        child: GestureDetector(
+        child: InkWell(
           onTap: () => showSessionDetails(context, session, serverId),
-          child: Container(
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(_barRadius),
-              border: session.isOpen
-                  ? Border.all(color: theme.colorScheme.onSurface)
-                  : null,
-            ),
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              Positioned(
+                left: left - targetLeft,
+                width: width,
+                child: Container(
+                  height: AppSpacing.md,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(_barRadius),
+                    border: session.isOpen
+                        ? Border.all(color: theme.colorScheme.onSurface)
+                        : null,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -368,34 +412,31 @@ class _AxisLabels extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final spansDay = windowEnd.difference(windowStart).inHours >= 24;
-    final fmt = spansDay ? DateFormat.Md() : DateFormat.Hm();
-    final mid = DateTime.fromMillisecondsSinceEpoch(
-      (windowStart.millisecondsSinceEpoch + windowEnd.millisecondsSinceEpoch) ~/
-          2,
-      isUtc: true,
-    );
+    final span = windowEnd.difference(windowStart);
+    final locale = AppLocalizations.of(context)!.localeName;
+    final fmt = span > const Duration(days: 1)
+        ? DateFormat.Md(locale)
+        : DateFormat.Hm(locale);
     final style = theme.textTheme.labelSmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xs),
-      child: SizedBox(
-        width: chartWidth,
-        child: Stack(
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(fmt.format(windowStart.toLocal()), style: style),
+    final size = MediaQuery.textScalerOf(context).scale(12);
+    final intervals = chartWidth >= size * 20
+        ? 4
+        : chartWidth >= size * 12
+        ? 2
+        : 1;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (var i = 0; i <= intervals; i++)
+          Flexible(
+            child: Text(
+              fmt.format(windowStart.add(span * i ~/ intervals).toLocal()),
+              style: style,
             ),
-            Align(child: Text(fmt.format(mid.toLocal()), style: style)),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(fmt.format(windowEnd.toLocal()), style: style),
-            ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }
