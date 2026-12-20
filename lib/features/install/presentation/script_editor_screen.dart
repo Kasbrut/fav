@@ -12,6 +12,7 @@ import 'package:fav/core/utils/suspicious_script_patterns.dart';
 import 'package:fav/core/widgets/app_banner.dart';
 import 'package:fav/core/widgets/app_feature_header.dart';
 import 'package:fav/core/widgets/app_group.dart';
+import 'package:fav/core/widgets/empty_state.dart';
 import 'package:fav/core/widgets/expandable_details.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
 import 'package:fav/core/widgets/primary_button.dart';
@@ -24,6 +25,7 @@ import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/editable_script_catalog.dart';
 import 'package:fav/features/install/data/scripts/effective_script_resolver.dart';
 import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
+import 'package:fav/features/install/data/scripts/script_integrity.dart';
 import 'package:fav/features/install/domain/installer_release.dart';
 import 'package:fav/features/install/domain/user_script.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -66,6 +68,8 @@ class ScriptEditorScreen extends ConsumerStatefulWidget {
   ConsumerState<ScriptEditorScreen> createState() => _ScriptEditorScreenState();
 }
 
+enum _LoadState { loading, failed, ready }
+
 class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
     with WidgetsBindingObserver {
   late FlutterView _view;
@@ -97,8 +101,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
         .toList(),
   );
 
-  bool _loading = true;
-  Object? _loadError;
+  _LoadState _loadState = _LoadState.loading;
 
   /// Paths shown in the picker, in catalog order (only those that loaded).
   List<String> _paths = const [];
@@ -157,13 +160,28 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
     super.dispose();
   }
 
+  void _retryLoad() {
+    if (_loadState != _LoadState.failed) return;
+    setState(() => _loadState = _LoadState.loading);
+    // A cached failure must run through the same integrity checks again.
+    if (ref.read(effectiveScriptResolverProvider).hasError) {
+      ref
+        ..invalidate(bootIntegrityProvider)
+        ..invalidate(effectiveScriptResolverProvider);
+    }
+    unawaited(_load());
+  }
+
   /// Loads every editable script's original + override.
   Future<void> _load() async {
     try {
       final resolver = await ref.read(effectiveScriptResolverProvider.future);
+      if (!mounted) return;
       final repo = ref.read(userScriptRepositoryProvider);
       final defaults = <String, String>{};
       final overrides = <String, String>{};
+      final hashes = <String, String>{};
+      final pending = <String>{};
       final paths = <String>[];
       for (final entry in scriptIdsByPath.entries) {
         final path = entry.key;
@@ -171,13 +189,13 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
         // Each release and distribution shares one verified module.
         final root = scriptCandidates(path).last;
         defaults[path] = defaults[root] ?? utf8.decode(original);
-        _originalHashes[path] = _originalHashes[root] ?? sha256Hex(original);
+        hashes[path] = hashes[root] ?? sha256Hex(original);
         paths.add(path);
         final override = await repo.getById(entry.value);
         if (override != null) {
           overrides[path] = override.content;
           if (path != kReopenSshScript && override.needsReview(original)) {
-            _pendingReview.add(path);
+            pending.add(path);
           }
         }
       }
@@ -185,6 +203,12 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
         return;
       }
       _paths = paths;
+      _originalHashes
+        ..clear()
+        ..addAll(hashes);
+      _pendingReview
+        ..clear()
+        ..addAll(pending);
       _defaults
         ..clear()
         ..addAll(defaults);
@@ -197,14 +221,9 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
       _code.language = _languageFor(_selectedPath).mode;
       _code.fullText = _loadedContent;
       _code.addListener(_onCodeChanged);
-      setState(() => _loading = false);
-    } on Object catch (error) {
-      if (mounted) {
-        setState(() {
-          _loadError = error;
-          _loading = false;
-        });
-      }
+      setState(() => _loadState = _LoadState.ready);
+    } on Object {
+      if (mounted) setState(() => _loadState = _LoadState.failed);
     }
   }
 
@@ -513,26 +532,34 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
             // Restore-all must not discard an active draft.
             if (!_saving &&
                 !_dirty &&
-                !_loading &&
-                _loadError == null &&
+                _loadState == _LoadState.ready &&
                 _overrides.isNotEmpty)
               _buildOverflow(l10n),
           ],
         ),
         body: ResponsiveContent(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _loadError != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Text('$_loadError', textAlign: TextAlign.center),
+          child: switch (_loadState) {
+            _LoadState.loading => const Center(
+              child: CircularProgressIndicator(),
+            ),
+            _LoadState.failed => Center(
+              child: SingleChildScrollView(
+                child: EmptyState(
+                  icon: Icons.error_outline,
+                  title: l10n.scriptImportFailed,
+                  action: PrimaryButton(
+                    label: l10n.actionRetry,
+                    icon: Icons.refresh,
+                    onPressed: _retryLoad,
                   ),
-                )
-              : AbsorbPointer(
-                  absorbing: _saving,
-                  child: _buildBody(context, l10n),
                 ),
+              ),
+            ),
+            _LoadState.ready => AbsorbPointer(
+              absorbing: _saving,
+              child: _buildBody(context, l10n),
+            ),
+          },
         ),
       ),
     );

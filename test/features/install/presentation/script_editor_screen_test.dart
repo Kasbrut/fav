@@ -8,6 +8,7 @@ import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/effective_script_resolver.dart';
 import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
+import 'package:fav/features/install/data/scripts/script_integrity.dart';
 import 'package:fav/features/install/domain/script_source.dart';
 import 'package:fav/features/install/domain/user_script.dart';
 import 'package:fav/features/install/domain/user_script_repository.dart';
@@ -22,17 +23,39 @@ import '../../../support/fake_effective_scripts.dart';
 import '../../../support/in_memory_user_script_repository.dart';
 import '../../../support/peer_script_bundle.dart';
 
+class _InterruptedRead extends InMemoryUserScriptRepository {
+  _InterruptedRead(super.seed);
+
+  bool fail = true;
+
+  @override
+  Future<UserScript?> getById(String id) {
+    if (fail && id != kOrchestratorScript) {
+      throw StateError('sensitive-storage-path');
+    }
+    return super.getById(id);
+  }
+}
+
 Future<void> _pumpEditor(
   WidgetTester tester, {
   UserScriptRepository? userScripts,
+  Future<ScriptBundle> Function()? verify,
   bool pushed = false,
 }) async {
   final repo = userScripts ?? InMemoryUserScriptRepository();
   await tester.pumpWidget(
     ProviderScope(
+      retry: (_, _) => null,
       overrides: [
-        effectiveScriptResolverProvider.overrideWith(
-          (ref) async => fakeResolver(repo),
+        bootIntegrityProvider.overrideWith(
+          (ref) => verify?.call() ?? fakeInstallerBundle(),
+        ),
+        peerScriptSourceProvider.overrideWithValue(
+          PeerScriptSource(
+            bundle: FakePeerAssetBundle(),
+            expectedHashes: const {},
+          ),
         ),
         userScriptRepositoryProvider.overrideWithValue(repo),
       ],
@@ -87,6 +110,65 @@ Future<void> _selectScopedFile(
 }
 
 void main() {
+  testWidgets('a failed read hides details and retries with a fresh catalog', (
+    tester,
+  ) async {
+    final repo = _InterruptedRead([
+      UserScript.fromContent(
+        id: kOrchestratorScript,
+        content: '# partial',
+        createdAt: DateTime.utc(2026),
+      ),
+    ]);
+    await _pumpEditor(tester, userScripts: repo);
+    final strings = AppLocalizations.of(
+      tester.element(find.byType(ScriptEditorScreen)),
+    )!;
+    expect(find.textContaining('sensitive-storage-path'), findsNothing);
+    expect(find.text(strings.scriptImportFailed), findsOneWidget);
+    expect(find.text(strings.actionRetry), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    expect(find.byIcon(Icons.more_vert), findsNothing);
+
+    // Data read before the failure must not survive the next attempt.
+    repo.fail = false;
+    await repo.delete(kOrchestratorScript);
+    await tester.tap(find.text(strings.actionRetry));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.scriptImportFailed), findsNothing);
+    expect(find.text(strings.errScriptReview), findsNothing);
+    expect(find.text(strings.scriptEditorDefault), findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .controller
+          .text,
+      '# $kOrchestratorScript\n',
+    );
+  });
+
+  testWidgets('retry rechecks the bundle after a cached integrity failure', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await _pumpEditor(
+      tester,
+      verify: () async {
+        if (++attempts == 1) throw StateError('failed verification');
+        return fakeInstallerBundle();
+      },
+    );
+    final strings = AppLocalizations.of(
+      tester.element(find.byType(ScriptEditorScreen)),
+    )!;
+    expect(find.textContaining('failed verification'), findsNothing);
+    expect(find.byType(EditableText), findsNothing);
+    await tester.tap(find.text(strings.actionRetry));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(find.text(strings.scriptEditorDefault), findsOneWidget);
+  });
+
   testWidgets('opens with a Customize action and the Default badge', (
     tester,
   ) async {
