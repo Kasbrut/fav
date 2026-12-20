@@ -1,3 +1,4 @@
+import 'package:fav/core/utils/equality.dart';
 import 'package:meta/meta.dart';
 
 /// One peer reported by the server-side monitoring agent (M15).
@@ -48,7 +49,7 @@ class PeerSnapshot {
         other.rx == rx &&
         other.tx == tx &&
         other.online == online &&
-        _listEquals(other.allowedIps, allowedIps);
+        listEquals(other.allowedIps, allowedIps);
     // endpointInMemory intentionally excluded from equality.
   }
 
@@ -89,16 +90,4 @@ class PeersStateSnapshot {
 
   /// Server interface listen port.
   final int? interfaceListenPort;
-}
-
-bool _listEquals<T>(List<T> a, List<T> b) {
-  if (a.length != b.length) {
-    return false;
-  }
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) {
-      return false;
-    }
-  }
-  return true;
 }
