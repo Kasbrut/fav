@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/features/install/data/hive_run_repository.dart';
+import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/install/domain/install_run.dart';
+import 'package:fav/features/install/domain/package_snapshot.dart';
 import 'package:fav/features/settings/data/preferences_box.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +48,25 @@ void main() {
     await repository.save(buildRun('run-1'));
     expect((await repository.getById('run-1'))?.runId, 'run-1');
     expect(await repository.getById('missing'), isNull);
+  });
+
+  test('encrypted runs retain partial observations across restarts', () async {
+    final packages = PackageSnapshot.parse({
+      for (final name in installerPackages) name: null,
+      'sudo': '1:1.9.15-1',
+    }, hardening: false);
+    final run = buildRun(
+      'observed',
+    ).copyWith(options: const AdvancedOptions(), packagesBefore: packages);
+    await repository.save(run);
+    await repository.save(buildRun('legacy'));
+    await Hive.close();
+    repository = HiveRunRepository(await openRunsBox(secureStore));
+    final observed = await repository.getById('observed');
+    expect(observed!.packagesBefore!.versions['sudo'], '1:1.9.15-1');
+    expect(observed.packageChange('sudo'), PackageChange.unknown);
+    final legacy = await repository.getById('legacy');
+    expect(legacy!.packageChange('sudo'), PackageChange.unknown);
   });
 
   test('getRecent returns runs newest first', () async {
