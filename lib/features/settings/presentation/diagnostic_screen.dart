@@ -1,3 +1,4 @@
+import 'package:fav/core/diagnostics/diagnostic_event.dart';
 import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
@@ -15,6 +16,26 @@ final FutureProvider<List<DiagnosticRecord>> _snapshot =
       (ref) => ref.watch(diagnosticJournalProvider).read(),
     );
 
+enum _Operation {
+  app,
+  installation,
+  check,
+  maintenance;
+
+  static _Operation of(DiagnosticEvent event) => switch (event.phase) {
+    AptPhase.check || AptPhase.systemPreview => check,
+    AptPhase.prepare || AptPhase.apply || AptPhase.status => maintenance,
+    null => event.kind == DiagnosticKind.errorReported ? app : installation,
+  };
+
+  String label(AppLocalizations t) => switch (this) {
+    app => t.journalAppErrors,
+    installation => t.helpInstallTitle,
+    check => t.journalAptCheck,
+    maintenance => t.journalAptMaintenance,
+  };
+}
+
 /// A local snapshot of allowlisted events. Event names match the support file.
 class DiagnosticScreen extends ConsumerStatefulWidget {
   /// Creates the log screen.
@@ -26,7 +47,8 @@ class DiagnosticScreen extends ConsumerStatefulWidget {
 
 class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
   bool _problems = false;
-  bool _recent = false;
+  Duration? _period;
+  _Operation? _operation;
   bool _busy = false;
 
   Future<void> _export(List<DiagnosticRecord> rows) async {
@@ -98,11 +120,14 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
     final t = AppLocalizations.of(context)!;
     final snapshot = ref.watch(_snapshot);
     final rows = snapshot.asData?.value ?? const <DiagnosticRecord>[];
-    final cutoff = DateTime.now().toUtc().subtract(const Duration(days: 1));
+    final cutoff = DateTime.now().toUtc().subtract(
+      _period ?? DiagnosticJournal.retention,
+    );
     final visible = rows
         .where(
           (row) =>
-              (!_recent || row.time.isAfter(cutoff)) &&
+              row.time.isAfter(cutoff) &&
+              (_operation == null || _Operation.of(row.event) == _operation) &&
               (!_problems || row.event.kind.level != Level.info),
         )
         .toList();
@@ -143,18 +168,36 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                     Wrap(
                       spacing: AppSpacing.sm,
                       children: [
-                        FilterChip(
-                          label: const Text('24 h'),
-                          selected: _recent,
-                          onSelected: (value) =>
-                              setState(() => _recent = value),
-                        ),
+                        for (final (duration, label) in [
+                          (const Duration(hours: 1), t.journalOneHour),
+                          (const Duration(days: 1), t.journalDay),
+                        ])
+                          FilterChip(
+                            label: Text(label),
+                            selected: _period == duration,
+                            onSelected: (value) => setState(
+                              () => _period = value ? duration : null,
+                            ),
+                          ),
                         FilterChip(
                           label: Text(t.journalProblems),
                           selected: _problems,
                           onSelected: (value) =>
                               setState(() => _problems = value),
                         ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        for (final operation in _Operation.values)
+                          FilterChip(
+                            label: Text(operation.label(t)),
+                            selected: _operation == operation,
+                            onSelected: (value) => setState(
+                              () => _operation = value ? operation : null,
+                            ),
+                          ),
                       ],
                     ),
                     OutlinedButton.icon(

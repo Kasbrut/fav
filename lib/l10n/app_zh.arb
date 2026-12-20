@@ -825,5 +825,10 @@
   "backupVerifyingServer": "Checking {label} ({current} of {total})…",
   "backupRestoreResultTitle": "Restore results",
   "backupServerVerified": "✓ {label}: verified",
-  "backupServerPending": "• {label}: action required; retry when the server is reachable"
+  "backupServerPending": "• {label}: action required; retry when the server is reachable",
+  "journalAppErrors": "应用错误",
+  "journalAptCheck": "APT 检查",
+  "journalAptMaintenance": "APT 维护",
+  "journalOneHour": "1 小时",
+  "journalDay": "24 小时"
 }

@@ -825,5 +825,10 @@
   "backupVerifyingServer": "Checking {label} ({current} of {total})…",
   "backupRestoreResultTitle": "Restore results",
   "backupServerVerified": "✓ {label}: verified",
-  "backupServerPending": "• {label}: action required; retry when the server is reachable"
+  "backupServerPending": "• {label}: action required; retry when the server is reachable",
+  "journalAppErrors": "Помилки застосунку",
+  "journalAptCheck": "Перевірки APT",
+  "journalAptMaintenance": "Обслуговування APT",
+  "journalOneHour": "1 год",
+  "journalDay": "24 год"
 }

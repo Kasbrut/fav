@@ -1804,5 +1804,15 @@
   "backupServerVerified": "✓ {label}: verified",
   "@backupServerVerified": {"placeholders": {"label": {"type": "String"}}},
   "backupServerPending": "• {label}: could not be verified; no changes were made. Retry when the server is reachable",
-  "@backupServerPending": {"placeholders": {"label": {"type": "String"}}}
+  "@backupServerPending": {"placeholders": {"label": {"type": "String"}}},
+  "journalAppErrors": "App errors",
+  "@journalAppErrors": { "description": "Local diagnostic log — App errors" },
+  "journalAptCheck": "APT checks",
+  "@journalAptCheck": { "description": "Local diagnostic log — APT checks" },
+  "journalAptMaintenance": "APT maintenance",
+  "@journalAptMaintenance": { "description": "Local diagnostic log — APT maintenance" },
+  "journalOneHour": "1 h",
+  "@journalOneHour": { "description": "Local diagnostic log — 1 h" },
+  "journalDay": "24 h",
+  "@journalDay": { "description": "Local diagnostic log — 24 h" }
 }

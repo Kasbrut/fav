@@ -88,6 +88,67 @@ void main() {
     expect(find.text('ZIP saved'), findsOneWidget);
   });
 
+  testWidgets('operation, time and severity combine before preview', (
+    tester,
+  ) async {
+    final history = _History();
+    final now = DateTime.now();
+    const warning = DiagnosticEvent(
+      DiagnosticKind.aptBusy,
+      phase: AptPhase.check,
+    );
+    final recent = DiagnosticRecord(now, warning);
+    history.rows.insertAll(0, [
+      recent,
+      DiagnosticRecord(
+        now,
+        const DiagnosticEvent(
+          DiagnosticKind.aptEmpty,
+          phase: AptPhase.systemPreview,
+        ),
+      ),
+      DiagnosticRecord(
+        now,
+        const DiagnosticEvent(
+          DiagnosticKind.aptUnknown,
+          phase: AptPhase.status,
+        ),
+      ),
+      DiagnosticRecord(now.subtract(const Duration(hours: 2)), warning),
+    ]);
+    DiagnosticExport? saved;
+    await open(
+      tester,
+      history,
+      save: (snapshot) async {
+        saved = snapshot;
+        return true;
+      },
+    );
+    Future<void> tap(String label) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('APT maintenance');
+    expect(find.text('aptUnknown'), findsOneWidget);
+    expect(find.text('aptBusy'), findsNothing);
+    await tap('APT checks');
+    expect(find.text('aptUnknown'), findsNothing);
+    expect(find.text('aptEmpty'), findsOneWidget);
+    await tap('Warnings and errors');
+    await tap('24 h');
+    expect(find.text('aptBusy'), findsNWidgets(2));
+    await tap('1 h');
+    expect(find.text('aptBusy'), findsOneWidget);
+    await tap('Preview ZIP');
+    final expected = jsonEncode(recent.toMap());
+    expect(find.text(expected), findsOneWidget);
+    await tap('Save');
+    expect(saved!.count, 1);
+    expect(saved!.line(0), expected);
+  });
+
   testWidgets('picker cancellation and write errors never claim success', (
     tester,
   ) async {

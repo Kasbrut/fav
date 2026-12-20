@@ -846,5 +846,10 @@
   "backupVerifyingServer": "Verifica di {label} ({current} di {total})…",
   "backupRestoreResultTitle": "Risultati del ripristino",
   "backupServerVerified": "✓ {label}: verificato",
-  "backupServerPending": "• {label}: verifica non riuscita; non è stata apportata alcuna modifica. Riprova quando il server è raggiungibile"
+  "backupServerPending": "• {label}: verifica non riuscita; non è stata apportata alcuna modifica. Riprova quando il server è raggiungibile",
+  "journalAppErrors": "Errori app",
+  "journalAptCheck": "Verifiche APT",
+  "journalAptMaintenance": "Manutenzione APT",
+  "journalOneHour": "1 h",
+  "journalDay": "24 h"
 }
