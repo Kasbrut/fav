@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/core/persistence/secure_store.dart';
+import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/settings/presentation/backup_restore_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,10 +49,11 @@ void main() {
           appDatabaseProvider.overrideWithValue(database),
           secureStoreProvider.overrideWithValue(secureStore),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          theme: darkTheme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: BackupRestoreScreen(),
+          home: const BackupRestoreScreen(),
         ),
       ),
     );

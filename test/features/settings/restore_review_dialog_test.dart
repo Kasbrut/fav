@@ -159,7 +159,10 @@ void main() {
       tester,
     ) async {
       final t = await open(tester, size: const Size(500, 1400), dark: dark);
-      expect(find.bySemanticsLabel(t.backupRotateKeysTitle), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp(RegExp.escape(t.backupRotateKeysTitle))),
+        findsOneWidget,
+      );
       expect(find.bySemanticsLabel(t.backupRevokePeersTitle), findsOneWidget);
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));

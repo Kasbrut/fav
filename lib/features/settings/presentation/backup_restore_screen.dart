@@ -2,8 +2,12 @@ import 'dart:async';
 
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_banner.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/app_group.dart';
+import 'package:fav/core/widgets/app_page_body.dart';
 import 'package:fav/core/widgets/app_text_field.dart';
+import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/servers/application/server_list_controller.dart';
@@ -109,8 +113,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       if (uri != null) {
         await showDialog<void>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l10n.backupCreated),
+          builder: (context) => BackupDialog(
+            title: l10n.backupCreated,
             content: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: Column(
@@ -336,7 +340,28 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     final cannotRestore =
         _localRecoveryFailed ||
         ref.read(backupServiceProvider).hasRestorableData;
-    final pendingRestore = _pendingRestore;
+    final pending = _pendingRestore;
+    final create = PrimaryButton(
+      label: l10n.backupCreateAction,
+      icon: Icons.lock_outline,
+      onPressed: _busy || !_pendingLoaded || _localRecoveryFailed
+          ? null
+          : _createBackup,
+    );
+    final aboutBackup = AppGroup(
+      children: [
+        _BackupDetail(
+          icon: Icons.inventory_2_outlined,
+          title: l10n.backupCreateSection,
+          body: l10n.backupCreateBody,
+        ),
+        _BackupDetail(
+          icon: Icons.phone_android_outlined,
+          title: l10n.backupSingleDevice,
+          body: l10n.backupMultiDeviceWarning,
+        ),
+      ],
+    );
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
@@ -344,183 +369,166 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           title: l10n.backupTitle,
           maxContentWidth: AppSizes.contentMaxWidth,
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppSizes.contentMaxWidth,
-            ),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.xxl,
+        body: AppPageBody(
+          action: pending == null
+              ? create
+              : PrimaryButton(
+                  label: l10n.backupResumeAction,
+                  icon: Icons.sync_outlined,
+                  onPressed: _busy || _pendingServers.isEmpty
+                      ? null
+                      : _resumeRestore,
+                ),
+          children: [
+            if (pending == null)
+              AppFeatureHeader(
+                icon: Icons.lock_outline,
+                title: l10n.backupSection,
+                subtitle: l10n.backupSettingsSubtitle,
+              )
+            else
+              AppFeatureHeader(
+                icon: Icons.schedule_outlined,
+                title:
+                    '${l10n.backupPendingServersTitle} · '
+                    '${pending.serverIds.length}',
+                subtitle: l10n.backupResumeBody,
               ),
-              children: [
-                SectionHeader(label: l10n.backupCreateSection),
-                const SizedBox(height: AppSpacing.sm),
-                AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            if (!_pendingLoaded || _busy) ...[
+              const SizedBox(height: AppSpacing.md),
+              const LinearProgressIndicator(),
+            ],
+            if (_status case final status?) ...[
+              const SizedBox(height: AppSpacing.md),
+              Semantics(liveRegion: true, child: Text(status)),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            if (pending == null) ...[
+              aboutBackup,
+              const SizedBox(height: AppSpacing.xl),
+              SectionHeader(label: l10n.backupRestoreSection),
+              const SizedBox(height: AppSpacing.md),
+              if (_pendingLoaded && cannotRestore)
+                AppBanner(
+                  variant: _localRecoveryFailed
+                      ? AppBannerVariant.danger
+                      : AppBannerVariant.warning,
+                  icon: Icons.info_outline,
+                  message: _localRecoveryFailed
+                      ? l10n.backupRecoveryFailed
+                      : l10n.backupEmptyAppRequired,
+                )
+              else
+                Text(l10n.backupRestoreBody),
+              const SizedBox(height: AppSpacing.md),
+              _NetworkRequirement(message: l10n.backupInternetWarning),
+              const SizedBox(height: AppSpacing.lg),
+              if (_pendingLoaded)
+                OutlinedButton.icon(
+                  onPressed: _busy || cannotRestore ? null : _restoreBackup,
+                  icon: const Icon(Icons.folder_open_outlined),
+                  label: Text(l10n.backupChooseDialogTitle),
+                ),
+            ] else ...[
+              if (pending.rotateSshKeys || pending.revokePeers) ...[
+                SectionHeader(label: l10n.backupSecurityOptions),
+                const SizedBox(height: AppSpacing.md),
+                if (pending.rotateSshKeys)
+                  AppGroup(
                     children: [
-                      Text(l10n.backupCreateBody),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        l10n.backupMultiDeviceWarning,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      FilledButton.icon(
-                        onPressed:
-                            _busy || !_pendingLoaded || _localRecoveryFailed
-                            ? null
-                            : _createBackup,
-                        icon: const Icon(Icons.lock_outline),
-                        label: Text(l10n.backupCreateAction),
+                      ListTile(
+                        leading: const Icon(Icons.key_outlined),
+                        title: Text(l10n.backupRotateKeysTitle),
+                        subtitle: Text(l10n.backupRotateKeysBody),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                SectionHeader(label: l10n.backupRestoreSection),
-                const SizedBox(height: AppSpacing.sm),
-                AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pendingRestore == null
-                            ? l10n.backupRestoreBody
-                            : l10n.backupResumeBody,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.wifi_outlined,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(child: Text(l10n.backupInternetWarning)),
-                        ],
-                      ),
-                      if (_pendingLoaded &&
-                          cannotRestore &&
-                          pendingRestore == null) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          _localRecoveryFailed
-                              ? l10n.backupRecoveryFailed
-                              : l10n.backupEmptyAppRequired,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.lg),
-                      if (!_pendingLoaded)
-                        const Center(child: CircularProgressIndicator())
-                      else if (pendingRestore == null)
-                        OutlinedButton.icon(
-                          onPressed: _busy || cannotRestore
-                              ? null
-                              : _restoreBackup,
-                          icon: const Icon(Icons.restore_outlined),
-                          label: Text(l10n.backupRestoreAction),
-                        )
-                      else ...[
-                        Text(
-                          l10n.backupPendingServersTitle,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        ..._pendingServers.map(
-                          (server) => Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: AppSpacing.xs,
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.schedule_outlined,
-                                  size: 20,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Expanded(child: Text(server.label)),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (_pendingServers.length <
-                            pendingRestore.serverIds.length)
-                          Text(
-                            l10n.backupMissingServer,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        if (pendingRestore.rotateSshKeys) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            l10n.backupRotateKeysTitle,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          Text(l10n.backupRotateKeysBody),
-                        ],
-                        if (pendingRestore.revokePeers) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            l10n.backupRevokePeersTitle,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
-                          ),
-                          Text(l10n.backupRevokePeersBody),
-                        ],
-                        const SizedBox(height: AppSpacing.md),
-                        FilledButton.icon(
-                          onPressed: _busy || _pendingServers.isEmpty
-                              ? null
-                              : _resumeRestore,
-                          icon: const Icon(Icons.sync_outlined),
-                          label: Text(l10n.backupResumeAction),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (_busy || _status != null) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  Semantics(
-                    liveRegion: true,
-                    child: Row(
-                      children: [
-                        if (_busy) ...[
-                          const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        if (_status != null) Expanded(child: Text(_status!)),
-                      ],
-                    ),
+                if (pending.revokePeers) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  AppBanner(
+                    variant: AppBannerVariant.danger,
+                    icon: Icons.warning_amber,
+                    title: l10n.backupRevokePeersTitle,
+                    message: l10n.backupRevokePeersBody,
                   ),
                 ],
               ],
-            ),
-          ),
+              const SizedBox(height: AppSpacing.md),
+              if (_pendingServers.isNotEmpty)
+                AppGroup(
+                  children: [
+                    for (final server in _pendingServers)
+                      ListTile(
+                        leading: const Icon(Icons.dns_outlined),
+                        title: Text(server.label),
+                      ),
+                  ],
+                ),
+              if (_pendingServers.length < pending.serverIds.length) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AppBanner(
+                  icon: Icons.warning_amber,
+                  variant: AppBannerVariant.danger,
+                  message: l10n.backupMissingServer,
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              _NetworkRequirement(message: l10n.backupInternetWarning),
+              const SizedBox(height: AppSpacing.xl),
+              aboutBackup,
+              const SizedBox(height: AppSpacing.md),
+              create,
+            ],
+          ],
         ),
       ),
     );
   }
+}
+
+class _BackupDetail extends StatelessWidget {
+  const _BackupDetail({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    leading: Icon(icon),
+    title: Text(title),
+    childrenPadding: const EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      0,
+      AppSpacing.lg,
+      AppSpacing.lg,
+    ),
+    children: [Text(body)],
+  );
+}
+
+class _NetworkRequirement extends StatelessWidget {
+  const _NetworkRequirement({required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(
+        Icons.wifi_outlined,
+        color: Theme.of(context).colorScheme.primary,
+        size: AppSizes.statusIcon,
+      ),
+      const SizedBox(width: AppSpacing.sm),
+      Expanded(
+        child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
+      ),
+    ],
+  );
 }
 
 class _BackupPasswordDialog extends StatefulWidget {
