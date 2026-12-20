@@ -2,10 +2,13 @@
 const List<String> kRunStepKeys = [
   'probe',
   'install_pkgs',
+  'network_probe',
   'create_user',
   'deploy_app_key',
+  'deploy_user_keys',
   'generate_keys',
   'write_server_conf',
+  'firewall_guard',
   'enable_forwarding',
   'firewall',
   'start_service',
