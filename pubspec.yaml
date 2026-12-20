@@ -79,7 +79,6 @@ flutter:
     - lib/assets/maintenance/
     - lib/assets/scripts/
     - lib/assets/scripts/lib/
-    - lib/assets/scripts/modules/
     - lib/assets/scripts/common/modules/
     - lib/assets/scripts/peers/
     - lib/assets/scripts/teardown/modules/

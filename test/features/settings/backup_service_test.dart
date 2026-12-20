@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:fav/core/crypto/sha256_hasher.dart';
 import 'package:fav/core/diagnostics/diagnostic_event.dart';
 import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/persistence/app_database.dart';
@@ -20,6 +21,7 @@ import 'package:fav/features/settings/data/backup_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 
+import '../../support/fake_effective_scripts.dart';
 import '../../support/in_memory_secure_store.dart';
 
 class _FailingStore extends InMemorySecureStore {
@@ -124,6 +126,23 @@ void main() {
         ),
       );
     }
+    const module = 'modules/60_firewall.sh';
+    for (final id in [
+      module,
+      'scope/debian/$module',
+      'scope/debian/13/$module',
+      'scope/debian/11/$module',
+      'common/$module',
+    ]) {
+      await scripts.save(
+        UserScript.fromContent(
+          id: id,
+          content: '# $id',
+          originalHash: sha256Hex(utf8.encode('# $module\n')),
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+    }
     const password = 'a strong backup password';
     final bytes = await BackupService(
       source,
@@ -137,7 +156,22 @@ void main() {
       codec: codec(),
     ).restore(bytes, password);
     final restored = HiveUserScriptRepository(target.scriptsBox);
-    expect(await restored.getAll(), unorderedEquals(await scripts.getAll()));
+    // Opening the restored catalog must never rewrite old keys or activate
+    // unknown releases and physical asset paths.
+    for (var i = 0; i < 2; i++) {
+      final resolver = fakeResolver(restored);
+      for (final (scope, owner) in [
+        ('debian/13', 'scope/debian/13/$module'),
+        ('debian/12', 'scope/debian/$module'),
+        ('ubuntu/24.04', module),
+      ]) {
+        expect(
+          utf8.decode(await resolver.bytesFor('$scope/$module')),
+          '# $owner',
+        );
+      }
+      expect(await restored.getAll(), unorderedEquals(await scripts.getAll()));
+    }
     await target.scriptsBox.put(
       'install_wireguard.sh',
       target.scriptsBox.get('old/path.sh')!,

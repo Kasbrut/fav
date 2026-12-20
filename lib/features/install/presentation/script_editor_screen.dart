@@ -9,6 +9,7 @@ import 'package:fav/core/theme/app_text_theme.dart';
 import 'package:fav/core/theme/legacy_material_host.dart';
 import 'package:fav/core/utils/line_diff.dart';
 import 'package:fav/core/utils/suspicious_script_patterns.dart';
+import 'package:fav/core/widgets/expandable_details.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
@@ -42,6 +43,9 @@ import 'package:material_ui/material_ui.dart';
     _ => (label: 'TXT', mode: plaintext),
   };
 }
+
+String _scopeLabel(String folder) =>
+    '${folder[0].toUpperCase()}${folder.substring(1).replaceFirst('/', ' ')}';
 
 /// Viewer + editor for every bundled script (RF-09, RF-10, spec §6.3, §8).
 ///
@@ -160,8 +164,10 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
       for (final entry in scriptIdsByPath.entries) {
         final path = entry.key;
         final original = await resolver.originalBytesFor(path);
-        defaults[path] = utf8.decode(original);
-        _originalHashes[path] = sha256Hex(original);
+        // Each release and distribution shares one verified module.
+        final root = scriptCandidates(path).last;
+        defaults[path] = defaults[root] ?? utf8.decode(original);
+        _originalHashes[path] = _originalHashes[root] ?? sha256Hex(original);
         paths.add(path);
         final override = await repo.getById(entry.value);
         if (override != null) {
@@ -473,10 +479,7 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
     final impact = scriptEditImpact(_selectedPath, _overrides.containsKey);
     if (impact == null) return null;
     String systems(List<InstallerTarget> targets) => targets
-        .map((target) {
-          final id = target.id;
-          return '${id[0].toUpperCase()}${id.substring(1)} ${target.version}';
-        })
+        .map((target) => _scopeLabel('${target.id}/${target.version}'))
         .join(', ');
     return [
       if (impact.affected.isEmpty)
@@ -970,8 +973,13 @@ class _ScriptPickerSheetState extends State<_ScriptPickerSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    // Keep customized files directly accessible even inside a closed folder.
     final paths = widget.paths
-        .where((path) => !_modifiedOnly || widget.overridden.contains(path))
+        .where(
+          (path) => _modifiedOnly
+              ? widget.overridden.contains(path)
+              : !scopeParents.containsKey(path),
+        )
         .toList();
     const order = [
       ScriptGroup.installer,
@@ -1023,31 +1031,45 @@ class _ScriptPickerSheetState extends State<_ScriptPickerSheet> {
                 ),
               ),
               for (final path in paths.where((p) => scriptGroupFor(p) == group))
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  selected: path == widget.selected,
-                  title: Text(
-                    path,
-                    style: const TextStyle(
-                      fontFamily: kMonospacePrimaryFont,
-                      fontFamilyFallback: kMonospaceFontFallback,
-                      fontSize: 13,
-                    ),
+                _fileTile(context, path, l10n),
+              if (group == ScriptGroup.installer && !_modifiedOnly)
+                for (final folder in scriptScopeFolders.keys)
+                  ExpandableDetails(
+                    key: PageStorageKey(folder),
+                    title: _scopeLabel(folder),
+                    children: [
+                      for (final module in scopedModules)
+                        _fileTile(context, '$folder/$module', l10n),
+                    ],
                   ),
-                  trailing: widget.overridden.contains(path)
-                      ? Icon(
-                          Icons.edit_outlined,
-                          semanticLabel: l10n.scriptEditorModifiedBadge,
-                          size: 16,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        )
-                      : null,
-                  onTap: () => Navigator.of(context).pop(path),
-                ),
             ],
         ],
       ),
+    );
+  }
+
+  Widget _fileTile(BuildContext context, String path, AppLocalizations l10n) {
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      selected: path == widget.selected,
+      title: Text(
+        path,
+        style: const TextStyle(
+          fontFamily: kMonospacePrimaryFont,
+          fontFamilyFallback: kMonospaceFontFallback,
+          fontSize: 13,
+        ),
+      ),
+      trailing: widget.overridden.contains(path)
+          ? Icon(
+              Icons.edit_outlined,
+              semanticLabel: l10n.scriptEditorModifiedBadge,
+              size: 16,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            )
+          : null,
+      onTap: () => Navigator.of(context).pop(path),
     );
   }
 }
