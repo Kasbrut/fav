@@ -9,6 +9,7 @@ import 'package:fav/features/peers/data/secure_peer_secret_repository.dart';
 import 'package:fav/features/peers/domain/peer.dart';
 import 'package:fav/features/peers/domain/peer_repository.dart';
 import 'package:fav/features/profile/data/secure_client_profile_repository.dart';
+import 'package:fav/features/servers/application/package_check.dart';
 import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/features/servers/data/server_probe.dart';
@@ -104,6 +105,25 @@ void main() {
         .reprobe(testServer(id: 'a'), password: 'password');
 
     expect((await repository.getById('a'))?.metadata, isNotNull);
+  });
+
+  test('failed inventory cannot fail a supported server refresh', () async {
+    final server = testServer().copyWith(
+      installation: hardenedServerWithAppKey().installation,
+    );
+    final repository = FakeServerRepository();
+    await repository.save(server);
+    final container = makeContainer(repository: repository);
+    await container.read(serverListControllerProvider.future);
+    await container
+        .read(serverListControllerProvider.notifier)
+        .reprobe(server, password: 'password');
+    final refreshed = (await repository.getAll()).single;
+    final check = container.read(
+      packageCheckProvider(packageScope(refreshed)!),
+    );
+    expect(check, isNotNull);
+    expect(check!.data, isNull);
   });
 
   test('delete also evicts the saved profile and pinned host key', () async {
