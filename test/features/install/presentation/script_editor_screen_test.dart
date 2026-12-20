@@ -284,6 +284,36 @@ void main() {
     }
   });
 
+  testWidgets('scope preview distinguishes masked Debian releases', (
+    tester,
+  ) async {
+    const path = 'debian/$kPackageModule';
+    final repo = InMemoryUserScriptRepository([
+      UserScript.fromContent(
+        id: 'scope/debian/13/$kPackageModule',
+        content: '# local\n',
+        createdAt: DateTime.utc(2026),
+      ),
+    ]);
+    await _pumpEditor(tester, userScripts: repo);
+    await tester.tap(find.byIcon(Icons.unfold_more));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(path),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text(path));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Edits here apply to Debian 12. '
+        'A more specific customization takes priority for Debian 13.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a release inherits, overrides and restores its parent', (
     tester,
   ) async {
@@ -312,6 +342,7 @@ void main() {
         .controller
         .text;
     expect(find.text('Inherited from $parent'), findsOneWidget);
+    expect(find.text('Edits here apply to Debian 13.'), findsOneWidget);
     expect(displayed(), '# inherited\n');
     await tester.tap(find.text('Customize'));
     await tester.pumpAndSettle();

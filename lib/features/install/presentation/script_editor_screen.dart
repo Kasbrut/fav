@@ -19,6 +19,7 @@ import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/editable_script_catalog.dart';
 import 'package:fav/features/install/data/scripts/effective_script_resolver.dart';
 import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
+import 'package:fav/features/install/domain/installer_release.dart';
 import 'package:fav/features/install/domain/user_script.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -105,10 +106,8 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
 
   String _selectedPath = kOrchestratorScript;
 
-  String _sourceFor(String path) => scriptCandidates(path).firstWhere(
-    _overrides.containsKey,
-    orElse: () => scriptCandidates(path).last,
-  );
+  String _sourceFor(String path) =>
+      scriptSourceFor(path, _overrides.containsKey);
 
   String get _source => _sourceFor(_selectedPath);
 
@@ -470,6 +469,25 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
     );
   }
 
+  String? _scopeSummary(AppLocalizations l10n) {
+    final impact = scriptEditImpact(_selectedPath, _overrides.containsKey);
+    if (impact == null) return null;
+    String systems(List<InstallerTarget> targets) => targets
+        .map((target) {
+          final id = target.id;
+          return '${id[0].toUpperCase()}${id.substring(1)} ${target.version}';
+        })
+        .join(', ');
+    return [
+      if (impact.affected.isEmpty)
+        l10n.scriptScopeUnused
+      else
+        l10n.scriptScopeApplies(systems(impact.affected)),
+      if (impact.excluded.isNotEmpty)
+        l10n.scriptScopeExcluded(systems(impact.excluded)),
+    ].join(' ');
+  }
+
   Widget _buildBody(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
     final lineCount = _code.fullText.split('\n').length;
@@ -488,6 +506,8 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
             enabled: _paths.length > 1 && !_editing,
             onTap: _openPicker,
           ),
+          if (_scopeSummary(l10n) case final summary?)
+            Text(summary, style: theme.textTheme.bodySmall),
           if (scopeParents.containsKey(_selectedPath) && !_isCustomized)
             Text(
               l10n.scriptInherited(_source),

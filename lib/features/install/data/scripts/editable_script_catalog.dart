@@ -43,6 +43,36 @@ String scriptForTarget(String path, InstallerTarget? target) {
   return '${target.id}/${target.version}/$path';
 }
 
+/// Resolve the owner of the content shown for a logical editor path.
+String scriptSourceFor(String path, bool Function(String) hasOverride) =>
+    scriptCandidates(
+      path,
+    ).firstWhere(hasOverride, orElse: () => scriptCandidates(path).last);
+
+/// Predict the effect of editing [path] without writing a customization.
+/// More specific overrides take precedence even when awaiting review.
+/// Releases outside the selected scope belong to neither list.
+({List<InstallerTarget> affected, List<InstallerTarget> excluded})?
+scriptEditImpact(String path, bool Function(String) hasOverride) {
+  final module = scriptCandidates(path).last;
+  if (!scopedModules.contains(module)) return null;
+  final affected = <InstallerTarget>[];
+  final excluded = <InstallerTarget>[];
+  for (final entry in installerReleases.entries) {
+    for (final version in entry.value) {
+      final target = (id: entry.key, version: version);
+      final leaf = scriptForTarget(module, target);
+      if (!scriptCandidates(leaf).contains(path)) continue;
+      final owner = scriptSourceFor(
+        leaf,
+        (candidate) => candidate == path || hasOverride(candidate),
+      );
+      (owner == path ? affected : excluded).add(target);
+    }
+  }
+  return (affected: affected, excluded: excluded);
+}
+
 /// One source for the editor and all override lookups.
 final List<ScriptEntry> editableScripts = List.unmodifiable([
   ...kInstallerEntries,
