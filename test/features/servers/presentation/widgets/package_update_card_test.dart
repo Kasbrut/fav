@@ -1,6 +1,7 @@
 import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/servers/application/package_check.dart';
+import 'package:fav/features/servers/data/package_simulation.dart';
 import 'package:fav/features/servers/presentation/widgets/package_update_card.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,6 +52,27 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('system preview is temporary and scrollable', (tester) async {
+    await open(tester, null);
+    final context = tester.element(find.byType(PackageUpdateCard));
+    final result = showSystemPreview(context, (
+      outcome: PackageSimulation.matched,
+      changes: {
+        for (var i = 0; i < 250; i++)
+          'libexample-$i': (current: '1', candidate: '2'),
+      },
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('libexample-0'), findsOneWidget);
+    expect(find.text('libexample-249'), findsNothing);
+    await tester.tap(
+      find.text(MaterialLocalizations.of(context).closeButtonLabel),
+    );
+    await tester.pumpAndSettle();
+    await result;
+    expect(find.text('libexample-0'), findsNothing);
+  });
 
   testWidgets('shared packages warn even on an exact match', (tester) async {
     await open(

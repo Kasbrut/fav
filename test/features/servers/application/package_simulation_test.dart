@@ -32,6 +32,41 @@ RecordingSshClient _client(String output, {int exit = 0, String stderr = ''}) =>
     );
 
 void main() {
+  test('system preview is read only and accepts non-FAV packages', () async {
+    final client = _client('libc6:arm64 2.3-1 2.3-2\n$_row\n$_end');
+    final preview = await previewSystemUpdates(client);
+    expect(preview.outcome, PackageSimulation.matched);
+    expect(preview.changes['libc6:arm64']?.candidate, '2.3-2');
+    expect(client.runCommands.single.split('\n').first, contains(' -  <<'));
+    expect(client.uploads, isEmpty);
+    expect(
+      (await previewSystemUpdates(_client(_end))).outcome,
+      PackageSimulation.none,
+    );
+    expect(
+      (await previewSystemUpdates(_client('BUSY\n$_end'))).outcome,
+      PackageSimulation.busy,
+    );
+  });
+
+  test(
+    'reject the entire system preview on malformed or partial output',
+    () async {
+      for (final output in [
+        _row,
+        '$_row\n$_row\n$_end',
+        'CHANGED\n$_end',
+        '$_row\nmalformed; 1 2\n$_end',
+        'sudo 1 1\n$_end',
+        'sudo 1 2\nRemv bad\n$_end',
+      ]) {
+        final result = await previewSystemUpdates(_client(output));
+        expect(result.outcome, PackageSimulation.unavailable);
+        expect(result.changes, isEmpty);
+      }
+    },
+  );
+
   test('only complete fresh observations reach the package manager', () async {
     final client = _client('$_row\n$_end');
     for (final data in [
@@ -113,31 +148,38 @@ void main() {
       final parser = script.substring(
         script.indexOf('installed, configured ='),
       );
-      for (final (output, expected) in [
-        ('$inst\n$conf', _row),
-        ('$inst\n$conf\nRemv foreign [1]', 'CHANGED'),
-        ('$inst\n$conf\nInst foreign (1 repo [arm64])', 'CHANGED'),
-        ('$inst\n$conf\n$conf', 'CHANGED'),
-        ('$inst\nConf wireguard (3 repo [arm64])', 'CHANGED'),
-        (inst, 'CHANGED'),
-        ('', 'CHANGED'),
-      ]) {
-        final result = await Process.run('python3', [
-          '-IBS',
-          '-c',
-          '''
+      for (final system in [false, true]) {
+        for (final (output, expected) in [
+          (
+            '$inst [a:arm64 on b:arm64] [c:arm64]\n$conf',
+            system ? _row : 'CHANGED',
+          ),
+          ('$inst\n$conf', _row),
+          ('$inst\n$conf\nRemv foreign [1]', 'CHANGED'),
+          ('$inst\n$conf\nInst foreign (1 repo [arm64])', 'CHANGED'),
+          ('$inst\n$conf\n$conf', 'CHANGED'),
+          ('$inst\nConf wireguard (3 repo [arm64])', 'CHANGED'),
+          (inst, 'CHANGED'),
+          ('', system ? _end : 'CHANGED'),
+        ]) {
+          final result = await Process.run('python3', [
+            '-IBS',
+            '-c',
+            '''
 import re,sys
 def finish(reason):
     print(reason)
     sys.exit(0)
-names=["wireguard"]
+names=sys.argv[2:]
 lines=sys.argv[1].splitlines()
 $parser
 ''',
-          output,
-        ]);
-        expect(result.exitCode, 0, reason: result.stderr.toString());
-        expect(result.stdout.toString().split('\n').first, expected);
+            output,
+            if (!system) 'wireguard',
+          ]);
+          expect(result.exitCode, 0, reason: result.stderr.toString());
+          expect(result.stdout.toString().split('\n').first, expected);
+        }
       }
     },
     skip: Platform.isWindows,

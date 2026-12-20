@@ -34,6 +34,12 @@
     "description": "Button/menu action that starts the WireGuard installation on an already-registered server."
   },
   "actionRemoveServer": "Remove server",
+  "aptSystemPreview": "Preview system upgrades",
+  "@aptSystemPreview": { "description": "Optional system upgrade simulation — Preview system upgrades" },
+  "aptSystemHint": "Local APT indexes include services outside FAV. Some packages may be kept back. No changes applied.",
+  "@aptSystemHint": { "description": "Optional system upgrade simulation — Local APT indexes include services outside FAV. Some packages may be kept back. No changes applied." },
+  "aptSystemEmpty": "APT proposes no upgrades with current local indexes and constraints.",
+  "@aptSystemEmpty": { "description": "Optional system upgrade simulation — APT proposes no upgrades with current local indexes and constraints." },
   "aptPlanTitle": "APT simulation",
   "@aptPlanTitle": { "description": "Read-only APT simulation — Title." },
   "aptPlanMatched": "The simulation confirmed only the listed upgrades. No updates were applied.",

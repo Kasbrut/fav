@@ -99,7 +99,8 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
     }
   }
 
-  Future<void> _reprobe(Server server) async {
+  Future<void> _reprobe(Server server, {bool systemPreview = false}) async {
+    if (_busy) return;
     final l10n = AppLocalizations.of(context)!;
     String? password;
     if (server.requiresPasswordForSsh) {
@@ -113,10 +114,12 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
     }
     setState(() => _busy = true);
     try {
-      await ref
+      final result = await ref
           .read(serverListControllerProvider.notifier)
-          .reprobe(server, password: password);
-      if (mounted) {
+          .reprobe(server, password: password, systemPreview: systemPreview);
+      if (mounted && systemPreview) {
+        await showSystemPreview(context, result);
+      } else if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.reprobeSuccess)));
@@ -128,7 +131,7 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (await confirmPendingHostKey(context, ref, pending) && mounted) {
-        await _reprobe(server);
+        await _reprobe(server, systemPreview: systemPreview);
       }
       return;
     } on AppException catch (error) {
@@ -462,6 +465,14 @@ class _ServerDetailScreenState extends ConsumerState<ServerDetailScreen> {
             if (packageScope(server) case final scope?) ...[
               const SizedBox(height: AppSpacing.lg),
               PackageUpdateCard(scope: scope),
+              const SizedBox(height: AppSpacing.sm),
+              SecondaryButton(
+                label: l10n.aptSystemPreview,
+                icon: Icons.preview_outlined,
+                onPressed: _busy
+                    ? null
+                    : () => _reprobe(server, systemPreview: true),
+              ),
             ],
             const SizedBox(height: AppSpacing.xl),
             PrimaryButton(

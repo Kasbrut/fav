@@ -129,3 +129,47 @@ class _SimulationSummary extends StatelessWidget {
     );
   }
 }
+
+/// A one-shot preview. Dismissing it restores the scoped FAV view.
+Future<void> showSystemPreview(BuildContext context, SystemPreview? result) {
+  final t = AppLocalizations.of(context)!;
+  final entries = result?.changes.entries.toList() ?? [];
+  return showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(
+        entries.isEmpty
+            ? t.aptSystemPreview
+            : '${t.aptSystemPreview} · ${entries.length}',
+      ),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: entries.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Text(switch (result?.outcome) {
+                PackageSimulation.busy => t.aptPlanBusy,
+                PackageSimulation.none => t.aptSystemEmpty,
+                PackageSimulation.matched => t.aptSystemHint,
+                _ => t.aptPlanUnavailable,
+              });
+            }
+            final entry = entries[index - 1];
+            return DetailRow(
+              label: entry.key,
+              value: '${entry.value.current} → ${entry.value.candidate}',
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+        ),
+      ],
+    ),
+  );
+}

@@ -126,22 +126,28 @@ def read(args):
     return p.stdout.decode().splitlines()
 
 check_locks()
-states = read(["/usr/bin/dpkg-query", "-W", "-f=${db:Status-Want}\n", *names])
-if "hold" in states:
-    finish("HELD")
-if states != ["install"] * len(names):
-    finish("CHANGED")
-lines = read(["/usr/bin/apt-get", "-s", "-qq", "--only-upgrade", "--no-remove",
+if names:
+    states = read(["/usr/bin/dpkg-query", "-W", "-f=${db:Status-Want}\n", *names])
+    if "hold" in states:
+        finish("HELD")
+    if states != ["install"] * len(names):
+        finish("CHANGED")
+action = ["--only-upgrade", "install", *names] if names else ["upgrade"]
+lines = read(["/usr/bin/apt-get", "-s", "-qq", "--no-remove", "-o", "APT::Get::Upgrade-Allow-New=false",
               "-o", "Dir::Cache::pkgcache=", "-o", "Dir::Cache::srcpkgcache=",
-              "-o", "APT::Get::Show-User-Simulation-Note=false", "install", *names])
+              "-o", "APT::Get::Show-User-Simulation-Note=false", *action])
 check_locks()
 installed, configured = {}, set()
 for line in lines:
+    # APT can append a bracketed list of temporarily broken dependencies
+    # while ordering a batch. Still require every final Conf and exit 0.
+    if not names:
+        line = re.sub(r"(?: +\[[a-zA-Z0-9.+: _-]*\])+ *$", "", line)
     inst = re.fullmatch(r"Inst (\S+) \[([^\s\]]+)\] \(([^\s)]+)(?: [^()]*)?\)", line)
     conf = re.fullmatch(r"Conf (\S+) \(([^\s)]+)(?: [^()]*)?\)", line)
     if inst:
         name, old, new = inst.groups()
-        if name not in names or name in installed:
+        if (names and name not in names) or name in installed or old == new:
             finish("CHANGED")
         installed[name] = (old, new)
     elif conf:
@@ -151,10 +157,63 @@ for line in lines:
         configured.add(name)
     else:
         finish("CHANGED")
-if configured != set(names):
+if configured != set(names or installed) or len(installed) > 512:
     finish("CHANGED")
-for name in names:
+for name in names or sorted(installed):
     print(name, *installed[name])
 print("FAV-SIM-END")
 FAV_SIM
 ''';
+
+/// Read-only output of a separate, explicitly requested apt-get upgrade.
+typedef SystemPreview = ({
+  PackageSimulation outcome,
+  Map<String, ({String current, String candidate})> changes,
+});
+
+/// Never feed the output of this preview into a shell or the FAV plan.
+Future<SystemPreview> previewSystemUpdates(SshClient client) async {
+  const failed = (
+    outcome: PackageSimulation.unavailable,
+    changes: <String, ({String current, String candidate})>{},
+  );
+  try {
+    final result = await client
+        .run(_command(const []))
+        .timeout(const Duration(seconds: 8));
+    if ((result.exitCode != 0 && result.exitCode != -1) ||
+        result.stderr.isNotEmpty ||
+        result.stdout.length > 65536) {
+      return failed;
+    }
+    final lines = result.stdout.trimRight().split('\n');
+    if (lines.removeLast() != 'FAV-SIM-END' || lines.length > 512) {
+      return failed;
+    }
+    if (lines.length == 1 && lines.single == 'BUSY') {
+      return (outcome: PackageSimulation.busy, changes: failed.changes);
+    }
+    final changes = <String, ({String current, String candidate})>{};
+    final row = RegExp(
+      '^([a-z0-9][a-z0-9+.-]+(?::[a-z0-9-]+)?) '
+      r'([0-9][A-Za-z0-9.+:~-]*) ([0-9][A-Za-z0-9.+:~-]*)$',
+    );
+    for (final line in lines) {
+      final match = row.firstMatch(line);
+      if (match == null ||
+          changes.containsKey(match[1]) ||
+          match[2] == match[3]) {
+        return failed;
+      }
+      changes[match[1]!] = (current: match[2]!, candidate: match[3]!);
+    }
+    return (
+      outcome: changes.isEmpty
+          ? PackageSimulation.none
+          : PackageSimulation.matched,
+      changes: changes,
+    );
+  } on Object {
+    return failed;
+  }
+}

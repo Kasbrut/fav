@@ -11,6 +11,7 @@ import 'package:fav/features/peers/data/secure_peer_secret_repository.dart';
 import 'package:fav/features/profile/data/secure_client_profile_repository.dart';
 import 'package:fav/features/servers/application/package_check.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
+import 'package:fav/features/servers/data/package_simulation.dart';
 import 'package:fav/features/servers/data/server_probe.dart';
 import 'package:fav/features/servers/domain/host_key_fingerprint.dart';
 import 'package:fav/features/servers/domain/server.dart';
@@ -115,7 +116,12 @@ class ServerListController extends AsyncNotifier<List<Server>> {
   ///
   /// Throws an [AppException] on connection, host key, probe or
   /// key-unavailable failures.
-  Future<void> reprobe(Server server, {String? password}) async {
+  Future<SystemPreview?> reprobe(
+    Server server, {
+    String? password,
+    bool systemPreview = false,
+  }) async {
+    SystemPreview? preview;
     final params = await ref
         .read(sshAuthResolverProvider)
         .resolve(server: server, password: password);
@@ -126,6 +132,7 @@ class ServerListController extends AsyncNotifier<List<Server>> {
       final scope = packageScope(server.copyWith(metadata: metadata));
       if (scope != null) {
         await ref.read(packageCheckProvider(scope).notifier).check(client);
+        if (systemPreview) preview = await previewSystemUpdates(client);
       }
       await ref
           .read(serverRepositoryProvider)
@@ -140,6 +147,7 @@ class ServerListController extends AsyncNotifier<List<Server>> {
       await client.close();
     }
     await refresh();
+    return preview;
   }
 
   /// Rechecks the installed WireGuard UDP port from this device.
