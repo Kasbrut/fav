@@ -1,5 +1,8 @@
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_page_body.dart';
+import 'package:fav/core/widgets/primary_button.dart';
+import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/profile/presentation/widgets/instruction_step_card.dart';
 import 'package:fav/features/profile/presentation/widgets/instruction_store_links.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -28,6 +31,7 @@ class ImportInstructionsScreen extends StatefulWidget {
 
 class _ImportInstructionsScreenState extends State<ImportInstructionsScreen> {
   late _ClientPlatform _platform;
+  bool _scan = false;
 
   @override
   void initState() {
@@ -45,6 +49,12 @@ class _ImportInstructionsScreenState extends State<ImportInstructionsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final mobile =
+        _platform == _ClientPlatform.android ||
+        _platform == _ClientPlatform.ios;
+    final steps = mobile && _scan
+        ? _qrSteps(l10n, _platform)
+        : _stepsFor(_platform, l10n);
     return Scaffold(
       appBar: AppBar(
         // Mirror ProfileResultScreen: pop when possible, fall back to the
@@ -62,52 +72,70 @@ class _ImportInstructionsScreenState extends State<ImportInstructionsScreen> {
         ),
         title: Text(l10n.instructionsTitle),
       ),
-      body: Column(
+      body: AppPageBody(
+        action: PrimaryButton(
+          key: const Key('declare-profile-imported'),
+          onPressed: () => context.pop(true),
+          icon: Icons.check,
+          label: l10n.instructionsDeclareImported,
+        ),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              0,
-            ),
-            child: DropdownButtonFormField<_ClientPlatform>(
-              key: const Key('client-platform-selector'),
-              initialValue: _platform,
-              decoration: InputDecoration(
-                labelText: l10n.instructionsClientPlatformLabel,
-                helperText: l10n.instructionsClientPlatformHint,
-              ),
-              items: [
-                for (final platform in _ClientPlatform.values)
-                  DropdownMenuItem(
-                    value: platform,
-                    child: Text(platform.label),
+          SectionHeader(
+            label: l10n.instructionsClientPlatformLabel,
+            hint: l10n.instructionsClientPlatformHint,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            key: const Key('client-platform-selector'),
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final platform in _ClientPlatform.values)
+                ChoiceChip(
+                  showCheckmark: false,
+                  label: Text(platform.label),
+                  selected: platform == _platform,
+                  onSelected: (_) => setState(() => _platform = platform),
+                ),
+            ],
+          ),
+          if (mobile) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                ChoiceChip(
+                  avatar: const Icon(Icons.description_outlined),
+                  showCheckmark: false,
+                  label: Text(
+                    _platform == _ClientPlatform.android
+                        ? l10n.instructionsTabThisPhoneAndroid
+                        : l10n.instructionsTabThisPhoneIos,
                   ),
+                  selected: !_scan,
+                  onSelected: (_) => setState(() => _scan = false),
+                ),
+                ChoiceChip(
+                  avatar: const Icon(Icons.qr_code),
+                  showCheckmark: false,
+                  label: Text(l10n.instructionsTabOtherPhone),
+                  selected: _scan,
+                  onSelected: (_) => setState(() => _scan = true),
+                ),
               ],
-              onChanged: (value) {
-                if (value != null) setState(() => _platform = value);
-              },
             ),
-          ),
-          Expanded(child: _StepList(steps: _stepsFor(_platform, l10n))),
-          SafeArea(
-            minimum: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.sm,
-              AppSpacing.lg,
-              AppSpacing.lg,
+          ],
+          for (final step in steps) ...[
+            if (step != steps.first) const Divider(height: 1),
+            InstructionStepCard(
+              number: step.number,
+              title: step.title,
+              description: step.description,
+              screenshotAsset: step.screenshotAsset,
+              storeLinks: step.storeLinks,
             ),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                key: const Key('declare-profile-imported'),
-                onPressed: () => context.pop(true),
-                icon: const Icon(Icons.person_outline),
-                label: Text(l10n.instructionsDeclareImported),
-              ),
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -125,36 +153,6 @@ extension on _ClientPlatform {
     _ClientPlatform.windows => 'Windows',
     _ClientPlatform.linux => 'Linux',
   };
-}
-
-class _StepList extends StatelessWidget {
-  const _StepList({required this.steps});
-
-  final List<_InstructionStep> steps;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.xxl,
-      ),
-      itemCount: steps.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-      itemBuilder: (context, index) {
-        final step = steps[index];
-        return InstructionStepCard(
-          number: step.number,
-          title: step.title,
-          description: step.description,
-          screenshotAsset: step.screenshotAsset,
-          storeLinks: step.storeLinks,
-        );
-      },
-    );
-  }
 }
 
 /// Lightweight value object for an instruction step.
@@ -286,3 +284,54 @@ List<_InstructionStep> _stepsFor(
   _ClientPlatform.windows ||
   _ClientPlatform.linux => _desktopSteps(l10n, platform),
 };
+
+List<_InstructionStep> _qrSteps(
+  AppLocalizations l10n,
+  _ClientPlatform platform,
+) => [
+  _InstructionStep(
+    number: 1,
+    title: l10n.instructionsQrStep1Title,
+    description: l10n.instructionsQrStep1Body,
+    storeLinks: [
+      if (platform == _ClientPlatform.android)
+        WireguardStore.playStore
+      else
+        WireguardStore.appStore,
+    ],
+  ),
+  _InstructionStep(
+    number: 2,
+    title: l10n.instructionsQrStep2Title,
+    description: l10n.instructionsQrStep2Body,
+  ),
+  _InstructionStep(
+    number: 3,
+    title: l10n.instructionsQrStep3Title,
+    description: l10n.instructionsQrStep3Body,
+  ),
+  _InstructionStep(
+    number: 4,
+    title: l10n.instructionsQrStep4Title,
+    description: l10n.instructionsQrStep4Body,
+  ),
+  _InstructionStep(
+    number: 5,
+    title: l10n.instructionsQrStep5Title,
+    description: l10n.instructionsQrStep5Body,
+  ),
+  _InstructionStep(
+    number: 6,
+    title: l10n.instructionsQrStep6Title,
+    description: l10n.instructionsQrStep6Body,
+  ),
+  _InstructionStep(
+    number: 7,
+    title: platform == _ClientPlatform.android
+        ? l10n.instructionsAndroidProtectionTitle
+        : l10n.instructionsExternalMeasureTitle,
+    description: platform == _ClientPlatform.android
+        ? l10n.instructionsAndroidProtectionBody
+        : l10n.instructionsExternalMeasureBody(platform.label),
+  ),
+];

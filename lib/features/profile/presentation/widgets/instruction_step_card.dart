@@ -1,5 +1,4 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/features/profile/presentation/widgets/instruction_store_links.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,9 +37,10 @@ class InstructionStepCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AppCard(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,16 +48,24 @@ class InstructionStepCard extends StatelessWidget {
               _StepBadge(number: number),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: Text(title, style: theme.textTheme.titleMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.titleSmall),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(description, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: AppSpacing.md),
+          if (storeLinks.isNotEmpty || screenshotAsset != null)
+            const SizedBox(height: AppSpacing.md),
           if (storeLinks.isNotEmpty)
             InstructionStoreLinks(stores: storeLinks)
           else if (screenshotAsset != null)
@@ -90,17 +98,17 @@ class _StepBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      width: 32,
-      height: 32,
+      constraints: const BoxConstraints(minHeight: 28, minWidth: 28),
+      padding: const EdgeInsets.all(AppSpacing.xs),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: theme.colorScheme.primary,
+        color: theme.colorScheme.primaryContainer,
         shape: BoxShape.circle,
       ),
       child: Text(
         '$number',
         style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.onPrimary,
+          color: theme.colorScheme.onPrimaryContainer,
           fontWeight: FontWeight.w600,
         ),
       ),

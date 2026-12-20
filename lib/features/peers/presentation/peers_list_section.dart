@@ -2,6 +2,7 @@ import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
@@ -27,7 +28,14 @@ const Duration _handshakeFreshWindow = Duration(minutes: 3);
 /// rename + revoke overflow actions, and the "Add peer" CTA.
 class PeersListSection extends ConsumerWidget {
   /// Creates a [PeersListSection] for the server identified by [serverId].
-  const PeersListSection({required this.serverId, super.key});
+  const PeersListSection({
+    required this.serverId,
+    this.showAddButton = true,
+    super.key,
+  });
+
+  /// Omit the inline action if the server page already presents it.
+  final bool showAddButton;
 
   /// Identifier of the server whose peers are shown.
   final String serverId;
@@ -43,7 +51,11 @@ class PeersListSection extends ConsumerWidget {
       key: const Key('peers-section'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(label: l10n.peersSectionTitle),
+        SectionHeader(
+          label: async.value == null
+              ? l10n.peersSectionTitle
+              : '${l10n.peersSectionTitle} · ${async.value!.length}',
+        ),
         const SizedBox(height: AppSpacing.sm),
         SizedBox(
           width: double.infinity,
@@ -52,21 +64,18 @@ class PeersListSection extends ConsumerWidget {
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (_, _) => AppCard(child: Text(l10n.errPeerParseFailed)),
-            data: (peers) => AppCard(
-              child: _PeerList(
-                serverId: serverId,
-                peers: peers,
-                snapshot: snapshot,
-              ),
-            ),
+            data: (peers) =>
+                _PeerList(serverId: serverId, peers: peers, snapshot: snapshot),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        PrimaryButton(
-          label: l10n.actionAddPeer,
-          icon: Icons.person_add_alt_1_outlined,
-          onPressed: () => context.push(addPeerPath(serverId)),
-        ),
+        if (showAddButton) ...[
+          const SizedBox(height: AppSpacing.md),
+          PrimaryButton(
+            label: l10n.actionAddPeer,
+            icon: Icons.person_add_alt_1_outlined,
+            onPressed: () => context.push(addPeerPath(serverId)),
+          ),
+        ],
       ],
     );
   }
@@ -110,18 +119,14 @@ class _PeerList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     if (peers.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.lg,
-        ),
+      return AppCard(
         child: Text(
           l10n.peersEmptyHint,
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       );
     }
-    return Column(
+    return AppGroup(
       children: [
         for (final peer in peers)
           PeerListTile(

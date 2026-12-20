@@ -48,8 +48,7 @@ class PeerListTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final dot = _statusDot(context);
-    // The dot conveys status by colour; pair it with a label so it reads for
-    // screen readers and colour-blind users (the State-Never-Alone rule).
+    // Pair the dot with a visible status for accessibility.
     final statusLabel = switch (status) {
       PeerLiveStatus.online => l10n.peerStatusOnline,
       PeerLiveStatus.offline => l10n.peerStatusOffline,
@@ -64,13 +63,23 @@ class PeerListTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            if (dot != null && statusLabel != null) ...[
-              Tooltip(
-                message: statusLabel,
-                child: Semantics(label: statusLabel, child: dot),
-              ),
-              const SizedBox(width: AppSpacing.md),
-            ],
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                CircleAvatar(
+                  radius: AppSpacing.lg,
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                  foregroundColor: theme.colorScheme.onPrimaryContainer,
+                  child: const Icon(
+                    Icons.devices_outlined,
+                    size: AppSizes.statusIcon,
+                  ),
+                ),
+                if (dot != null)
+                  PositionedDirectional(end: 0, bottom: 0, child: dot),
+              ],
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,7 +87,9 @@ class PeerListTile extends StatelessWidget {
                   Text(peer.label, style: theme.textTheme.titleMedium),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    peer.address,
+                    statusLabel == null
+                        ? peer.address
+                        : '${peer.address} · $statusLabel',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

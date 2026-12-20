@@ -87,13 +87,26 @@ void main() {
     expect(find.text(l10n.instructionsExternalMeasureTitle), findsOneWidget);
   });
 
+  testWidgets('QR steps keep protection guidance for each phone', (
+    tester,
+  ) async {
+    final l10n = await _pump(tester, platform: TargetPlatform.android);
+    await tester.tap(find.text(l10n.instructionsTabOtherPhone));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.instructionsQrStep4Title), findsOneWidget);
+    expect(find.text(l10n.instructionsAndroidProtectionTitle), findsOneWidget);
+    await tester.tap(find.text('iOS / iPadOS'));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.instructionsQrStep4Title), findsOneWidget);
+    expect(find.text(l10n.instructionsExternalMeasureTitle), findsOneWidget);
+    expect(find.text(l10n.instructionsInstallStoreAppStore), findsOneWidget);
+  });
+
   testWidgets('destination selector offers desktop-specific instructions', (
     tester,
   ) async {
     final l10n = await _pump(tester, platform: TargetPlatform.android);
 
-    await tester.tap(find.byKey(const Key('client-platform-selector')));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Windows').last);
     await tester.pumpAndSettle();
 
