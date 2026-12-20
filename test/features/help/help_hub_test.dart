@@ -45,6 +45,17 @@ void main() {
     expect(find.byType(HelpFeaturedCard), findsOneWidget);
     expect(find.byType(HelpCategoryTile), findsNWidgets(7));
     expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    // A heading merged into the guide moves its accessibility target over
+    // unrelated categories lower on the screen.
+    expect(find.bySemanticsLabel('Get involved'), findsOneWidget);
+    final node = tester.getSemantics(find.byType(HelpFeaturedCard));
+    expect(node.label, contains('5-step guide'));
+    expect(
+      node.rect.height,
+      lessThanOrEqualTo(
+        tester.getSize(find.byType(HelpFeaturedCard)).height + 1,
+      ),
+    );
   });
   testWidgets('narrow search supports large text and clearing an empty query', (
     tester,

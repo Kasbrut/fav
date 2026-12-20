@@ -29,72 +29,76 @@ class HelpFeaturedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return AppHeroSurface(
-      onTap: onTap,
-      child: AppIllustratedContent(
-        illustration: const _Book(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.schedule_outlined,
-                  size: 17,
-                  color: AppHeroSurface.muted,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Flexible(
-                  child: Text(
-                    body,
-                    style: text.bodySmall?.copyWith(
-                      color: AppHeroSurface.muted,
-                    ),
+    return Semantics(
+      container: true,
+      button: true,
+      child: AppHeroSurface(
+        onTap: onTap,
+        child: AppIllustratedContent(
+          illustration: const _Book(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.schedule_outlined,
+                    size: 17,
+                    color: AppHeroSurface.muted,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              title,
-              style: text.titleLarge?.copyWith(
-                color: AppHeroSurface.foreground,
-                fontSize: 22,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppHeroSurface.muted,
-                borderRadius: BorderRadius.circular(AppRadii.control),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        ctaLabel,
-                        style: text.labelLarge?.copyWith(
-                          color: const Color(0xFF2D1F58),
-                        ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      body,
+                      style: text.bodySmall?.copyWith(
+                        color: AppHeroSurface.muted,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    const Icon(
-                      Icons.arrow_forward,
-                      size: 18,
-                      color: Color(0xFF2D1F58),
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                title,
+                style: text.titleLarge?.copyWith(
+                  color: AppHeroSurface.foreground,
+                  fontSize: 22,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.lg),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppHeroSurface.muted,
+                  borderRadius: BorderRadius.circular(AppRadii.control),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          ctaLabel,
+                          style: text.labelLarge?.copyWith(
+                            color: const Color(0xFF2D1F58),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      const Icon(
+                        Icons.arrow_forward,
+                        size: 18,
+                        color: Color(0xFF2D1F58),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
