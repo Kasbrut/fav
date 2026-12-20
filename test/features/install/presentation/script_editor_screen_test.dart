@@ -343,6 +343,29 @@ void main() {
     }
   });
 
+  testWidgets('switching a module destination keeps its inherited bytes', (
+    tester,
+  ) async {
+    const module = 'modules/60_firewall.sh';
+    await _pumpEditor(tester);
+    await _selectScopedFile(tester, 'Debian 13', 'debian/13/$module');
+    await tester.tap(find.text('System'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Ubuntu 24.04'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ubuntu 24.04'));
+    await tester.pumpAndSettle();
+    expect(find.text('ubuntu/24.04/$module'), findsOneWidget);
+    expect(find.text('Inherited from $module'), findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .controller
+          .text,
+      '# $module\n',
+    );
+  });
+
   testWidgets('scope preview distinguishes masked Debian releases', (
     tester,
   ) async {
