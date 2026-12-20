@@ -7,12 +7,17 @@ import 'package:material_ui/material_ui.dart';
 /// through a confirmation dialog; `glossary://` links navigate inside Help.
 class GettingStartedScreen extends StatelessWidget {
   /// Creates the screen.
-  const GettingStartedScreen({super.key});
+  const GettingStartedScreen({this.section = -1, super.key});
+
+  /// Optional section selected from search.
+  final int section;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return HelpMarkdownScreen(
+      guide: true,
+      section: section,
       title: l10n.helpGettingStartedTitle,
       assetStem: 'getting_started/getting_started',
     );

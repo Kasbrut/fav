@@ -196,7 +196,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'getting-started',
-                    builder: (context, state) => const GettingStartedScreen(),
+                    builder: (context, state) => GettingStartedScreen(
+                      section:
+                          int.tryParse(
+                            state.uri.queryParameters['section'] ?? '',
+                          ) ??
+                          -1,
+                    ),
                   ),
                   GoRoute(
                     path: 'glossary',
@@ -231,7 +237,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'faq',
-                    builder: (context, state) => const FaqScreen(),
+                    builder: (context, state) => FaqScreen(
+                      section:
+                          int.tryParse(
+                            state.uri.queryParameters['section'] ?? '',
+                          ) ??
+                          -1,
+                    ),
                   ),
                   GoRoute(
                     path: 'resources',
@@ -243,7 +255,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'report-issue',
-                    builder: (context, state) => const ReportIssueScreen(),
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => ReportIssueScreen(
+                      initialCode: state.uri.queryParameters['code'],
+                    ),
                   ),
                 ],
               ),

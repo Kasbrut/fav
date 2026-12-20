@@ -6,7 +6,9 @@ import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_text_theme.dart';
 import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/core/utils/log_scrubber.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
+import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/help/data/issue_url_builder.dart';
 import 'package:fav/features/settings/application/extended_diagnostic_provider.dart';
@@ -22,7 +24,10 @@ import 'package:url_launcher/url_launcher.dart';
 /// first frame and is fully sanitized — no secrets, no server identifiers.
 class ReportIssueScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
-  const ReportIssueScreen({super.key, this.urlLauncher});
+  const ReportIssueScreen({super.key, this.urlLauncher, this.initialCode});
+
+  /// Optional known error code passed by the troubleshooting screen.
+  final String? initialCode;
 
   /// Test seam for opening the issue URL; production uses `url_launcher`.
   final Future<bool> Function(Uri url)? urlLauncher;
@@ -45,6 +50,9 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
   @override
   void initState() {
     super.initState();
+    _code = ErrorCode.values
+        .where((c) => c.id == widget.initialCode)
+        .firstOrNull;
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadDiagnostic());
   }
 
@@ -131,6 +139,47 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
         return;
       }
       if (!mounted) return;
+    }
+    final t = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.helpIssuePreview),
+        scrollable: true,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(t.helpReportSecurityWarning),
+            const SizedBox(height: AppSpacing.lg),
+            if (issue.url.queryParameters['title'] case final title?) ...[
+              SelectableText(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            SelectableText(
+              issue.url.queryParameters['body'] ?? issue.plaintextBody,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.helpReportCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.helpReportOpenGithub),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (confirmed != true) {
+      setState(() => _submitting = false);
+      return;
     }
     var launched = false;
     try {
@@ -291,119 +340,128 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
         title: l10n.helpReportTitle,
         maxContentWidth: AppSizes.contentMaxWidth,
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            Text(l10n.helpReportIntro),
-            const SizedBox(height: AppSpacing.lg),
-            _BoundedField(
-              controller: _doing,
-              label: l10n.helpReportWhatDoing,
-              hint: l10n.helpReportWhatDoingHint,
+      body: ResponsiveContent(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.xxl,
             ),
-            const SizedBox(height: AppSpacing.md),
-            _BoundedField(
-              controller: _expected,
-              label: l10n.helpReportWhatExpected,
-              hint: l10n.helpReportWhatExpectedHint,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _BoundedField(
-              controller: _happened,
-              label: l10n.helpReportWhatHappened,
-              hint: l10n.helpReportWhatHappenedHint,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<ErrorCode?>(
-              initialValue: _code,
-              decoration: InputDecoration(labelText: l10n.helpReportErrorCode),
-              items: [
-                DropdownMenuItem<ErrorCode?>(
-                  child: Text(l10n.helpReportErrorCodeNone),
+            children: [
+              Text(l10n.helpReportIntro),
+              const SizedBox(height: AppSpacing.lg),
+              _BoundedField(
+                controller: _doing,
+                label: l10n.helpReportWhatDoing,
+                hint: l10n.helpReportWhatDoingHint,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _BoundedField(
+                controller: _expected,
+                label: l10n.helpReportWhatExpected,
+                hint: l10n.helpReportWhatExpectedHint,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _BoundedField(
+                controller: _happened,
+                label: l10n.helpReportWhatHappened,
+                hint: l10n.helpReportWhatHappenedHint,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              DropdownButtonFormField<ErrorCode?>(
+                isExpanded: true,
+                initialValue: _code,
+                decoration: InputDecoration(
+                  labelText: l10n.helpReportErrorCode,
                 ),
-                for (final c in ErrorCode.values)
-                  DropdownMenuItem<ErrorCode?>(value: c, child: Text(c.id)),
-              ],
-              onChanged: (v) => setState(() => _code = v),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.warning_amber, color: theme.colorScheme.tertiary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(child: Text(l10n.helpReportSecurityWarning)),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _includeExtendedDiag,
-              onChanged: (v) =>
-                  setState(() => _includeExtendedDiag = v ?? false),
-              title: Text(l10n.helpReportExtendedDiagCheckbox),
-              subtitle: Text(l10n.helpReportExtendedDiagSubtitle),
-            ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _attachLogs,
-              onChanged: (v) => setState(() => _attachLogs = v ?? false),
-              title: Text(l10n.helpReportAttachLogs),
-              subtitle: Text(l10n.helpReportLogsPreviewBody),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            if (_diagnostic != null)
-              ExpansionTile(
-                title: Text(l10n.helpReportTechnicalDataHeader),
+                items: [
+                  DropdownMenuItem<ErrorCode?>(
+                    child: Text(l10n.helpReportErrorCodeNone),
+                  ),
+                  for (final c in ErrorCode.values)
+                    DropdownMenuItem<ErrorCode?>(value: c, child: Text(c.id)),
+                ],
+                onChanged: (v) => setState(() => _code = v),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ListTile(
-                    title: Text(
-                      l10n.helpReportDiagAppLine(_diagnostic!.appVersion),
-                    ),
+                  Icon(Icons.warning_amber, color: theme.colorScheme.tertiary),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: Text(l10n.helpReportSecurityWarning)),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppGroup(
+                children: [
+                  CheckboxListTile(
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: _includeExtendedDiag,
+                    onChanged: (v) =>
+                        setState(() => _includeExtendedDiag = v ?? false),
+                    title: Text(l10n.helpReportExtendedDiagCheckbox),
+                    subtitle: Text(l10n.helpReportExtendedDiagSubtitle),
                   ),
-                  ListTile(
-                    title: Text(
-                      l10n.helpReportDiagPlatformLine(
-                        _diagnostic!.platform,
-                        _diagnostic!.osVersion,
-                      ),
-                    ),
-                  ),
-                  ListTile(
-                    title: Text(
-                      l10n.helpReportDiagLocaleLine(_diagnostic!.locale),
-                    ),
-                  ),
-                  ListTile(
-                    title: Text(
-                      l10n.helpReportDiagRecentLine(
-                        _diagnostic!.recentErrorCodes.join(', '),
-                      ),
-                    ),
+                  CheckboxListTile(
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: _attachLogs,
+                    onChanged: (v) => setState(() => _attachLogs = v ?? false),
+                    title: Text(l10n.helpReportAttachLogs),
+                    subtitle: Text(l10n.helpReportLogsPreviewBody),
                   ),
                 ],
               ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton.icon(
-              onPressed: _submitting ? null : _submit,
-              icon: const Icon(Icons.bug_report),
-              label: Text(l10n.helpReportOpenGithub),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextButton(
-              onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-              child: Text(l10n.helpReportCancel),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              if (_diagnostic != null)
+                ExpansionTile(
+                  title: Text(l10n.helpReportTechnicalDataHeader),
+                  children: [
+                    ListTile(
+                      title: Text(
+                        l10n.helpReportDiagAppLine(_diagnostic!.appVersion),
+                      ),
+                    ),
+                    ListTile(
+                      title: Text(
+                        l10n.helpReportDiagPlatformLine(
+                          _diagnostic!.platform,
+                          _diagnostic!.osVersion,
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      title: Text(
+                        l10n.helpReportDiagLocaleLine(_diagnostic!.locale),
+                      ),
+                    ),
+                    ListTile(
+                      title: Text(
+                        l10n.helpReportDiagRecentLine(
+                          _diagnostic!.recentErrorCodes.join(', '),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton.icon(
+                onPressed: _submitting ? null : _submit,
+                icon: const Icon(Icons.preview_outlined),
+                label: Text(l10n.helpViewDraft),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextButton(
+                onPressed: _submitting
+                    ? null
+                    : () => Navigator.of(context).pop(),
+                child: Text(l10n.helpReportCancel),
+              ),
+            ],
+          ),
         ),
       ),
     );

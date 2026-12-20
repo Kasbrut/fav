@@ -1,47 +1,24 @@
-import 'package:fav/core/errors/app_exception.dart';
-import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
-import 'package:fav/core/widgets/responsive_content.dart';
-import 'package:fav/features/help/presentation/widgets/help_category_tile.dart';
+import 'package:fav/features/help/presentation/help_index.dart';
+import 'package:fav/features/help/presentation/widgets/help_search.dart';
 import 'package:fav/l10n/app_localizations.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lists every [ErrorCode] with its `ERR-xx` id + short message.
+/// Search by code, symptom, cause or suggested fix.
 class TroubleshootingListScreen extends StatelessWidget {
-  /// Creates the screen.
+  /// Creates the error index.
   const TroubleshootingListScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final t = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: ResponsiveAppBar(
-        title: l10n.helpTroubleshootingTitle,
+        title: t.helpTroubleshootingTitle,
         maxContentWidth: AppSizes.contentMaxWidth,
       ),
-      body: ResponsiveContent(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            for (final code in ErrorCode.values) ...[
-              HelpCategoryTile(
-                icon: Icons.error_outline,
-                title: code.id,
-                subtitle: localizedErrorMessage(l10n, code),
-                onTap: () => context.push('/help/errors/${code.id}'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-          ],
-        ),
-      ),
+      body: HelpSearch(entries: errorIndex(t)),
     );
   }
 }
