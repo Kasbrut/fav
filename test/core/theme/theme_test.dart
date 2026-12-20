@@ -6,13 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// Unit tests for the assembled light/dark themes.
 void main() {
-  test('lightTheme uses the light brightness and the Primer accent', () {
+  test('lightTheme uses the light brightness and the app accent', () {
     expect(lightTheme.brightness, Brightness.light);
     expect(lightTheme.colorScheme.primary, AppColors.lightAccent);
     expect(lightTheme.scaffoldBackgroundColor, AppColors.lightCanvas);
   });
 
-  test('darkTheme uses the dark brightness and the Primer accent', () {
+  test('darkTheme uses the dark brightness and the app accent', () {
     expect(darkTheme.brightness, Brightness.dark);
     expect(darkTheme.colorScheme.primary, AppColors.darkAccent);
     expect(darkTheme.scaffoldBackgroundColor, AppColors.darkCanvas);
@@ -75,10 +75,10 @@ void main() {
     expect(darkTheme.inputDecorationTheme.errorMaxLines, 5);
   });
 
-  test('the AppBar theme is flat and surface-coloured', () {
+  test('the AppBar theme is flat and canvas-coloured', () {
     expect(lightTheme.appBarTheme.elevation, 0);
     expect(lightTheme.appBarTheme.centerTitle, false);
-    expect(lightTheme.appBarTheme.backgroundColor, AppColors.lightSurface);
+    expect(lightTheme.appBarTheme.backgroundColor, AppColors.lightCanvas);
   });
 
   test('snackbars expose close and horizontal swipe dismissal', () {

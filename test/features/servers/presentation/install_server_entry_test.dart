@@ -121,8 +121,8 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
     // The install screen for a root login asks for the management user too.
-    expect(find.text(l10n.fieldNewUsername.toUpperCase()), findsOneWidget);
-    expect(find.text(l10n.fieldPassword.toUpperCase()), findsOneWidget);
+    expect(find.text(l10n.fieldNewUsername), findsOneWidget);
+    expect(find.text(l10n.fieldPassword), findsOneWidget);
   });
 
   testWidgets('adding a non-root server launches once without a new user', (
@@ -147,7 +147,7 @@ void main() {
     await tester.tap(find.text(l10n.actionAddServer).first);
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldServerName.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldServerName),
       'new-vps',
     );
     await tester.enterText(
@@ -155,11 +155,11 @@ void main() {
       '192.0.2.10',
     );
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldUsername.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldUsername),
       'operator',
     );
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldPassword.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldPassword),
       'ssh-password',
     );
     await tester.tap(find.text(l10n.actionConnectInstall));
@@ -199,12 +199,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldNewUsername.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldNewUsername),
       'favops',
     );
     final newPassword = find.widgetWithText(
       AppTextField,
-      l10n.fieldNewPassword.toUpperCase(),
+      l10n.fieldNewPassword,
     );
     await tester.enterText(newPassword, 'Password1!');
     await tester.pump();
@@ -215,14 +215,11 @@ void main() {
     expect(find.text(l10n.validationNewPassword), findsNothing);
     expect(find.byType(PasswordStrengthBar), findsOneWidget);
     await tester.enterText(
-      find.widgetWithText(
-        AppTextField,
-        l10n.fieldConfirmPassword.toUpperCase(),
-      ),
+      find.widgetWithText(AppTextField, l10n.fieldConfirmPassword),
       'Fv9!lab-Ops-2026',
     );
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldPassword.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldPassword),
       'root-pw',
     );
     final cta = find.widgetWithText(FilledButton, l10n.actionInstallWireguard);
@@ -279,22 +276,19 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldNewUsername.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldNewUsername),
       'favops',
     );
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldNewPassword.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldNewPassword),
       'Fv9!lab-Ops-2026',
     );
     await tester.enterText(
-      find.widgetWithText(
-        AppTextField,
-        l10n.fieldConfirmPassword.toUpperCase(),
-      ),
+      find.widgetWithText(AppTextField, l10n.fieldConfirmPassword),
       'Fv9!lab-Ops-2026',
     );
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldPassword.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldPassword),
       'root-pw',
     );
     await tester.tap(

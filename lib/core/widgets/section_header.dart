@@ -1,14 +1,12 @@
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// An uppercase, muted heading that introduces a group of related content.
-///
-/// Matches the `NOME SERVER` / `WIREGUARD` / `SISTEMA` style of the mockups.
+/// A heading that preserves the capitalization of localized labels.
 class SectionHeader extends StatelessWidget {
   /// Creates a [SectionHeader] with the given [label].
   const SectionHeader({required this.label, this.hint, super.key});
 
-  /// The section title; rendered in upper case.
+  /// The section title.
   final String label;
 
   /// Optional supporting line shown below the [label].
@@ -20,11 +18,14 @@ class SectionHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label.toUpperCase(),
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            letterSpacing: 0.6,
+        Semantics(
+          header: true,
+          child: Text(
+            label,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontSize: 19,
+              letterSpacing: -.35,
+            ),
           ),
         ),
         if (hint != null) ...[

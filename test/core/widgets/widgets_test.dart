@@ -211,12 +211,12 @@ void main() {
   }
 
   group('SectionHeader', () {
-    testWidgets('uppercases the label and shows the hint', (tester) async {
+    testWidgets('preserves the label and shows the hint', (tester) async {
       await pumpThemed(
         tester,
         const SectionHeader(label: 'connection', hint: 'how to connect'),
       );
-      expect(find.text('CONNECTION'), findsOneWidget);
+      expect(find.text('connection'), findsOneWidget);
       expect(find.text('how to connect'), findsOneWidget);
     });
   });
@@ -353,12 +353,12 @@ void main() {
   });
 
   group('AppTextField', () {
-    testWidgets('uppercases the label and shows the helper', (tester) async {
+    testWidgets('preserves the label and shows the helper', (tester) async {
       await pumpThemed(
         tester,
         const AppTextField(label: 'password', helper: Text('strength')),
       );
-      expect(find.text('PASSWORD'), findsOneWidget);
+      expect(find.text('password'), findsOneWidget);
       expect(find.text('strength'), findsOneWidget);
     });
 

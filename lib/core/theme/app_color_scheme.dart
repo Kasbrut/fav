@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Built from a seed for completeness, then the roles that must match the
 /// mockups exactly are overridden — the mockups are the authoritative design
-/// reference, so the Primer palette is pinned rather than algorithmically
+/// reference, so the palette is pinned rather than algorithmically
 /// derived.
 ColorScheme buildLightColorScheme() {
   return ColorScheme.fromSeed(seedColor: AppColors.lightAccent).copyWith(
@@ -42,7 +42,7 @@ ColorScheme buildDarkColorScheme() {
     onSurface: AppColors.darkTextPrimary,
     onSurfaceVariant: AppColors.darkTextMuted,
     surfaceContainerLowest: AppColors.darkCanvas,
-    surfaceContainerLow: AppColors.darkSurfaceMuted,
+    surfaceContainerLow: AppColors.darkCanvas,
     surfaceContainer: AppColors.darkSurface,
     surfaceContainerHigh: AppColors.darkSurface,
     surfaceContainerHighest: AppColors.darkNeutralSurface,

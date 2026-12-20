@@ -85,7 +85,7 @@ void main() {
     expect(cta, findsOneWidget);
     await tester.tap(cta);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.fieldServerName.toUpperCase()), findsOneWidget);
+    expect(find.text(l10n.fieldServerName), findsOneWidget);
   });
 
   testWidgets('lists the registered servers', (tester) async {
@@ -144,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('2026'), findsOneWidget);
     expect(find.text(data.kernelVersion), findsNothing);
-    await tester.tap(find.text(t.detailSectionSystem.toUpperCase()));
+    await tester.tap(find.text(t.detailSectionSystem));
     await tester.pumpAndSettle();
     expect(find.text(data.kernelVersion), findsOneWidget);
     expect(find.text(data.prettyName), findsOneWidget);
@@ -231,7 +231,7 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
-    expect(find.text(l10n.fieldServerName.toUpperCase()), findsOneWidget);
+    expect(find.text(l10n.fieldServerName), findsOneWidget);
   });
 
   testWidgets('the add form rejects an empty submission', (tester) async {
@@ -273,7 +273,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldServerName.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldServerName),
       'new-vps',
     );
     await tester.enterText(
@@ -281,11 +281,11 @@ void main() {
       '203.0.113.9',
     );
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldUsername.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldUsername),
       'deploy',
     );
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldPassword.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldPassword),
       'password',
     );
     await tester.tap(find.text(l10n.actionConnectInstall));
@@ -303,7 +303,7 @@ void main() {
     await tester.tap(find.text('vps-amsterdam'));
     await tester.pumpAndSettle();
 
-    expect(find.text(l10n.detailSectionSystem.toUpperCase()), findsOneWidget);
+    expect(find.text(l10n.detailSectionSystem), findsOneWidget);
     // SelectableText exposes the endpoint as its value. Android only reads
     // that value when the heading and state are merged into the same node.
     expect(find.bySemanticsLabel('vps-amsterdam'), findsOneWidget);

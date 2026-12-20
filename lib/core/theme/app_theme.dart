@@ -20,6 +20,22 @@ ThemeData _buildTheme({
     ),
     appBarTheme: buildAppBarTheme(scheme),
     cardTheme: buildCardTheme(scheme),
+    listTileTheme: ListTileThemeData(
+      iconColor: scheme.primary,
+      titleTextStyle: buildTextTheme().titleMedium?.copyWith(
+        color: scheme.onSurface,
+      ),
+      subtitleTextStyle: buildTextTheme().bodyMedium?.copyWith(
+        color: scheme.onSurfaceVariant,
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+    ),
     inputDecorationTheme: buildInputDecorationTheme(scheme),
     filledButtonTheme: buildFilledButtonTheme(),
     floatingActionButtonTheme: buildFloatingActionButtonTheme(scheme),
