@@ -13,30 +13,59 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 /// Outcomes of the privileged worker. Unknown never permits an automatic retry.
-// ignore_for_file: public_member_api_docs
 enum AptState {
+  /// No matching record remains on this host.
   idle,
+
+  /// APT indexes are being refreshed.
   preparing,
+
+  /// A server plan exists. Recovery alone never allows installation.
   ready,
+
+  /// A confirmed update is running.
   applying,
+
+  /// No upgrades are proposed.
   empty,
+
+  /// The approved plan no longer matches.
   changed,
+
+  /// Another package or server operation holds a lock.
   busy,
+
+  /// An explicitly targeted package is held.
   held,
+
+  /// Server or tunnel checks failed before or after installation.
   health,
+
+  /// The worker failed before committing.
   failed,
+
+  /// Completion could not be verified.
   unknown,
+
+  /// Versions and services were checked after installation.
   done,
+
+  /// The host signals a pending reboot.
   reboot;
 
+  /// Whether to poll for completion.
   bool get running => this == preparing || this == applying;
 }
 
 /// Immutable view of the exact versions shown at confirmation.
 typedef PackageChanges = Map<String, ({String current, String candidate})>;
 
+/// Snapshot of a single maintenance operation.
 class AptResult {
-  const AptResult(this.state, {this.changes = const {}});
+  /// Build a read-only outcome.
+  const AptResult(this.state, {this.changes = const {}, this.lastSystem});
+
+  /// Validate the reply against the active review.
   factory AptResult.parse(
     SshCommandResult result, {
     required String? id,
@@ -52,14 +81,17 @@ class AptResult {
     try {
       final data = jsonDecode(result.stdout) as Map<String, dynamic>;
       final state = AptState.values.byName(data['state'] as String);
-      if (state == AptState.busy || state == AptState.changed) {
-        return AptResult(state);
-      }
-      if (id == null) {
-        // Recovery is observational. Never resurrect an approval.
+      if (!data.containsKey('request') &&
+          (state == AptState.busy ||
+              state == AptState.changed ||
+              state == AptState.idle)) {
         return AptResult(state);
       }
       final request = data['request'] as Map<String, dynamic>;
+      if (id == null) {
+        // Recovery is observational. Never resurrect an approval.
+        return AptResult(state, lastSystem: request['system'] as bool);
+      }
       if (request['id'] != id || request['system'] != system) return unknown;
       if (state != AptState.ready) return AptResult(state);
       final raw = data['plan'] as Map<String, dynamic>;
@@ -85,8 +117,16 @@ class AptResult {
     }
   }
 
+  /// Current stage or final result.
   final AptState state;
+
+  /// Scope of a recovered operation, when known.
+  final bool? lastSystem;
+
+  /// Transitions available for a new approval.
   final PackageChanges changes;
+
+  /// Fingerprint the exact ordered rows displayed to the user.
   String get digest => sha256
       .convert(
         utf8.encode(
@@ -104,6 +144,7 @@ class AptResult {
 /// One scope and one nonce per review. Each stage authenticates afresh.
 /// No credentials survive the caller and polling only reads status.
 class AptTransaction {
+  /// Bind this operation to one host and scope.
   AptTransaction(
     this.server, {
     required this.system,
@@ -112,10 +153,19 @@ class AptTransaction {
     required this.script,
   }) : _id = const Uuid().v4();
 
+  /// Bound endpoint and installation.
   final Server server;
+
+  /// Whether system-wide upgrades were requested.
   final bool system;
+
+  /// Shared SSH authentication policy.
   final SshAuthResolver resolve;
+
+  /// Create a fresh SSH connection, including postflight.
   final SshClient Function() createClient;
+
+  /// Bundled worker, independent of user-edited install scripts.
   final Future<String> script;
   final String _id;
   AptResult? _ready;
@@ -125,6 +175,7 @@ class AptTransaction {
   /// Close the observation only. The service must finish dpkg safely.
   void detach() => _detached = true;
 
+  /// Refresh indexes and build a single-use proposal.
   Future<AptResult> prepare(String? password) async {
     if (_started) return const AptResult(AptState.changed);
     _started = true;
@@ -133,12 +184,14 @@ class AptTransaction {
     return result;
   }
 
+  /// Consume the confirmed proposal even if SSH subsequently fails.
   Future<AptResult> apply(AptResult reviewed, String? password) async {
     if (!identical(_ready, reviewed)) return const AptResult(AptState.changed);
     _ready = null;
     return await _run('apply', password, digest: reviewed.digest);
   }
 
+  /// Observe the latest operation without restoring approval.
   Future<AptResult> latest(String? password) => _run('status', password);
 
   Future<AptResult> _run(
@@ -189,12 +242,16 @@ class AptTransaction {
       var result = await send(client, request);
       final timer = Stopwatch()..start();
       while (!_detached &&
-          action != 'status' &&
           result.state.running &&
           timer.elapsed < const Duration(minutes: 10)) {
         await Future<void>.delayed(const Duration(seconds: 3));
-        result = await send(client, const {'action': 'status'});
+        if (_detached) break;
+        result = await send(
+          client,
+          action == 'status' ? request : const {'action': 'status'},
+        );
       }
+      if (result.state.running) return const AptResult(AptState.unknown);
       if (action == 'apply' &&
           (result.state == AptState.done || result.state == AptState.reboot)) {
         final verify = createClient();
@@ -212,6 +269,7 @@ class AptTransaction {
   }
 }
 
+/// Factory for one maintenance dialog.
 final aptTransactionProvider = Provider<AptTransaction Function(Server, bool)>((
   ref,
 ) {

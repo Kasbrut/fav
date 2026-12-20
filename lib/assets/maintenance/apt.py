@@ -1,5 +1,6 @@
 """One transient, root-owned APT transaction per host. Never retry a commit."""
 import base64
+from contextlib import ExitStack
 import fcntl
 import hashlib
 import json
@@ -45,6 +46,12 @@ def launch(encoded, payload):
         running = active()
         last = json.loads(STATUS.read_text()) if STATUS.exists() else {"state": "idle"}
         if request["action"] == "status":
+            if "interface" in request and any(
+                last.get("request", {}).get(k) != request[k]
+                for k in ("key", "interface", "port", "release")
+            ):
+                print('{"state":"idle"}')
+                return
             if last["state"] in ("preparing", "applying") and not running:
                 last["state"] = "unknown"
             print(json.dumps(last))
@@ -79,6 +86,15 @@ def require(condition, reason="changed"):
         raise Blocked(reason)
 
 
+def exclusive(stack, path):
+    fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+    stack.callback(os.close, fd)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        raise Blocked("busy") from exc
+
+
 def health(request):
     iface = request["interface"]
     require(re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,14}", iface))
@@ -92,6 +108,12 @@ def health(request):
                 if call("systemctl", "show", unit, "-p", "ActiveState",
                         "--value") == "active"}
     require(services & {"ssh.service", "ssh.socket"}, "health")
+    if "fail2ban" in request["packages"]:
+        require("fail2ban.service" in services, "health")
+        try:
+            call("fail2ban-client", "status", "sshd")
+        except subprocess.SubprocessError as exc:
+            raise Blocked("health") from exc
     failed = set(call("systemctl", "--failed", "--no-legend", "--plain",
                       "--no-pager").splitlines())
     return services, failed, set(call("wg", "show", iface, "peers").split())
@@ -142,6 +164,7 @@ def run(data):
     try:
         lock = apt_pkg.SystemLock()
         with lock:
+            require(not call("dpkg", "--audit"))
             with apt.Cache() as cache:
                 plan = resolve(cache, request, apt_pkg)
                 if preparing:
@@ -171,7 +194,17 @@ def worker():
     data = json.loads(STATUS.read_text())
     result = "unknown"
     try:
-        result = run(data)
+        iface = data["request"]["interface"]
+        require(re.fullmatch(r"[a-z_][a-z0-9_-]{0,14}", iface))
+        # Follow the same lock order as provisioning and teardown. Peer
+        # operations use the per-interface WireGuard lock independently.
+        with ExitStack() as stack:
+            state = Path("/var/lib/wg-installer")
+            state.mkdir(mode=0o750, exist_ok=True)
+            exclusive(stack, state / ".wg-installer.lock")
+            exclusive(stack, state / (".wg-installer-" + iface + ".lock"))
+            exclusive(stack, Path("/etc/wireguard") / (iface + ".lock"))
+            result = run(data)
     except Blocked as exc:
         result = str(exc)
     except Exception:
