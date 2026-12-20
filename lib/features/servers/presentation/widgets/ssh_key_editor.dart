@@ -1,8 +1,9 @@
 import 'package:fav/core/crypto/ssh_public_key.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/utils/validators.dart';
-import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
+import 'package:fav/core/widgets/secondary_button.dart';
 import 'package:fav/features/servers/data/ssh_key_file_importer.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,41 +39,35 @@ class SshKeyListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (keys.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: Text(
-                l10n.sshKeysEmpty,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            )
-          else
-            for (var i = 0; i < keys.length; i++) ...[
-              if (i > 0) const Divider(height: 1),
-              _SshKeyRow(
-                line: keys[i],
-                onRemove: busy ? null : () => onRemove(keys[i]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (keys.isEmpty)
+          AppGroup(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.key_outlined),
+                title: Text(l10n.sshKeysEmpty),
               ),
             ],
-          const SizedBox(height: AppSpacing.sm),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: busy ? null : onAdd,
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l10n.actionAddSshKey),
-            ),
+          )
+        else
+          AppGroup(
+            children: [
+              for (final key in keys)
+                _SshKeyRow(
+                  line: key,
+                  onRemove: busy ? null : () => onRemove(key),
+                ),
+            ],
           ),
-        ],
-      ),
+        const SizedBox(height: AppSpacing.sm),
+        SecondaryButton(
+          onPressed: busy ? null : onAdd,
+          icon: Icons.add,
+          label: l10n.actionAddSshKey,
+        ),
+      ],
     );
   }
 }
@@ -94,17 +89,19 @@ class _SshKeyRow extends StatelessWidget {
         : (parsed.comment.isEmpty ? parsed.algorithm : parsed.comment);
     final subtitle = parsed?.fingerprint ?? '';
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Row(
         children: [
+          Icon(Icons.key, color: theme.colorScheme.primary),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: theme.textTheme.bodyMedium,
-                  maxLines: 1,
+                  style: theme.textTheme.titleSmall,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (subtitle.isNotEmpty) ...[
@@ -121,6 +118,7 @@ class _SshKeyRow extends StatelessWidget {
           ),
           IconButton(
             onPressed: onRemove,
+            color: theme.colorScheme.error,
             icon: const Icon(Icons.delete_outline),
             tooltip: l10n.actionRemove,
           ),
@@ -190,6 +188,9 @@ class _AddSshKeyDialogState extends ConsumerState<_AddSshKeyDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
+      scrollable: true,
+      icon: const Icon(Icons.key_outlined),
+      constraints: const BoxConstraints(maxWidth: AppSizes.dialogMaxWidth),
       title: Text(l10n.sshKeyAddTitle),
       content: Form(
         key: _formKey,
@@ -200,6 +201,8 @@ class _AddSshKeyDialogState extends ConsumerState<_AddSshKeyDialog> {
             TextFormField(
               controller: _controller,
               autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
               minLines: 2,
               maxLines: 5,
               decoration: InputDecoration(

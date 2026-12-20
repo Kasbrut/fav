@@ -64,6 +64,40 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('large text keeps lockout and local-only actions reachable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final l10n = await en();
+    await pumpModalHost(
+      tester,
+      server: hardenedServerWithAppKey(),
+      overrides: [
+        serverTeardownControllerProvider.overrideWith(
+          () => _StubTeardownController(const TeardownIdle()),
+        ),
+      ],
+    );
+    for (final label in [
+      l10n.teardownLockoutWarning,
+      l10n.teardownAddKeyAction,
+      l10n.teardownRemoveLocallyAction,
+    ]) {
+      await Scrollable.ensureVisible(
+        tester.element(find.text(label)),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+    expect(find.text(l10n.teardownDisconnectAction), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('idle: a never-hardened server hides the re-open SSH option', (
     tester,
   ) async {
@@ -83,11 +117,11 @@ void main() {
     expect(find.text(l10n.teardownReopenOption), findsNothing);
     expect(find.text(l10n.teardownReopenWarning), findsNothing);
 
-    final checkboxes = tester
-        .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+    final switches = tester
+        .widgetList<SwitchListTile>(find.byType(SwitchListTile))
         .toList();
-    expect(checkboxes, hasLength(1));
-    expect(checkboxes.single.value, isFalse);
+    expect(switches, hasLength(1));
+    expect(switches.single.value, isFalse);
 
     // No lockout risk for a plain server (sshKeyId null) → remote disconnect
     // and explicit local-only removal are both available.
@@ -139,7 +173,7 @@ void main() {
     expect(find.text(l10n.teardownReopenOption), findsOneWidget);
   });
 
-  testWidgets('idle: a hardened server shows both option checkboxes', (
+  testWidgets('idle: a hardened server shows both option switches', (
     tester,
   ) async {
     final l10n = await en();
@@ -157,11 +191,11 @@ void main() {
     expect(find.text(l10n.teardownReopenOption), findsOneWidget);
     expect(find.text(l10n.teardownReopenWarning), findsOneWidget);
 
-    final checkboxes = tester
-        .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+    final switches = tester
+        .widgetList<SwitchListTile>(find.byType(SwitchListTile))
         .toList();
-    expect(checkboxes, hasLength(2));
-    expect(checkboxes.every((c) => c.value == false), isTrue);
+    expect(switches, hasLength(2));
+    expect(switches.every((c) => !c.value), isTrue);
   });
 
   testWidgets('lockout guard: warns and gates confirm until re-open SSH', (

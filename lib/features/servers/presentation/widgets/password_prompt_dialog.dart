@@ -49,6 +49,9 @@ class _PasswordPromptDialogState extends State<_PasswordPromptDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
+      constraints: const BoxConstraints(maxWidth: AppSizes.dialogMaxWidth),
+      scrollable: true,
+      icon: const Icon(Icons.lock_outline),
       title: Text(l10n.passwordPromptTitle),
       content: AbsorbPointer(
         absorbing: _isSubmitting,

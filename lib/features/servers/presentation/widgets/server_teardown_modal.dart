@@ -4,6 +4,10 @@ import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/errors/error_messages.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_adaptive_dialog.dart';
+import 'package:fav/core/widgets/app_banner.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/code_block.dart';
 import 'package:fav/features/help/application/recent_errors_provider.dart';
 import 'package:fav/features/servers/application/server_teardown_controller.dart';
@@ -59,6 +63,12 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        constraints: const BoxConstraints(maxWidth: AppSizes.dialogMaxWidth),
+        icon: Icon(
+          Icons.delete_outline,
+          color: Theme.of(context).colorScheme.error,
+        ),
         title: Text(l10n.serverRemoveTitle),
         content: Text(l10n.serverRemoveMessage(_server.label)),
         actions: [
@@ -133,37 +143,49 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
       });
     });
 
-    return AlertDialog(
-      title: Text(l10n.teardownTitle),
-      content:
-          _isLaunching && (state is TeardownIdle || state is TeardownFailure)
-          ? _LaunchingView(l10n: l10n)
-          : switch (state) {
-              TeardownReopeningSsh() ||
-              TeardownRunningServices() ||
-              TeardownRemovingAppKey() => _ProgressView(
-                state: state,
-                l10n: l10n,
-              ),
-              TeardownFailure(:final error) => _FailureView(
-                error: error,
-                l10n: l10n,
-              ),
-              // TeardownIdle and TeardownLockoutRisk both render the options
-              // view. TeardownLockoutRisk is handled here (rather than as a
-              // separate branch that blocks _confirm()) because the
-              // _lockoutRisk guard already prevents a risky teardown. The
-              // controller state is a defensive signal, not the gate.
-              _ => _OptionsView(
-                server: _server,
-                l10n: l10n,
-                removeServices: _removeServices,
-                reopenSsh: _reopenSsh,
-                lockoutRisk: _lockoutRisk,
-                onServicesChanged: (v) => setState(() => _removeServices = v),
-                onReopenChanged: (v) => setState(() => _reopenSsh = v),
-              ),
-            },
+    return AppAdaptiveDialog(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppFeatureHeader(
+              icon: Icons.dns_outlined,
+              title: l10n.teardownTitle,
+              subtitle: '${_server.username}@${_server.host}',
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (_isLaunching &&
+                (state is TeardownIdle || state is TeardownFailure))
+              _LaunchingView(l10n: l10n)
+            else
+              switch (state) {
+                TeardownReopeningSsh() ||
+                TeardownRunningServices() ||
+                TeardownRemovingAppKey() => _ProgressView(
+                  state: state,
+                  l10n: l10n,
+                ),
+                TeardownFailure(:final error) => _FailureView(
+                  error: error,
+                  l10n: l10n,
+                ),
+                // A lockout risk leaves the options available so
+                // the operator can choose another access path.
+                _ => _OptionsView(
+                  server: _server,
+                  l10n: l10n,
+                  removeServices: _removeServices,
+                  reopenSsh: _reopenSsh,
+                  lockoutRisk: _lockoutRisk,
+                  onServicesChanged: (v) => setState(() => _removeServices = v),
+                  onReopenChanged: (v) => setState(() => _reopenSsh = v),
+                ),
+              },
+          ],
+        ),
+      ),
       actions: _isLaunching ? const [] : _actionsFor(state, l10n),
     );
   }
@@ -201,11 +223,14 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
           ),
           if (!_removeServices && !_reopenSsh)
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
               onPressed: () => unawaited(_confirmLocalRemoval()),
               child: Text(l10n.teardownRemoveLocallyAction),
             ),
           if (_lockoutRisk)
-            TextButton(
+            FilledButton(
               onPressed: () {
                 Navigator.of(context).pop();
                 context.go(serverDetailPath(_server.id));
@@ -214,6 +239,10 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
             )
           else
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
               onPressed: _confirm,
               child: Text(
                 _removeServices
@@ -268,81 +297,53 @@ class _OptionsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.teardownMessage(server.label)),
-          const SizedBox(height: AppSpacing.md),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: removeServices,
-            onChanged: (v) => onServicesChanged(v ?? false),
-            title: Text(l10n.teardownServicesOption),
-            subtitle: Text(l10n.teardownServicesHint),
-          ),
-          // Re-opening SSH only makes sense when the app actually changed
-          // SSH access — hardening (password auth off) or the anti-lockout
-          // sequence (root login off). On an untouched server the option is
-          // noise (audit F8; root-SSH case from security review L4).
-          if ((server.installation?.hardeningApplied ?? false) ||
-              (server.installation?.rootSshDisabled ?? false))
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: reopenSsh,
-              onChanged: (v) => onReopenChanged(v ?? false),
-              title: Text(l10n.teardownReopenOption),
-              subtitle: Text(
-                l10n.teardownReopenWarning,
-                style: TextStyle(color: theme.colorScheme.error),
-              ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.teardownMessage(server.label)),
+        const SizedBox(height: AppSpacing.md),
+        AppGroup(
+          children: [
+            SwitchListTile(
+              value: removeServices,
+              onChanged: onServicesChanged,
+              title: Text(l10n.teardownServicesOption),
+              subtitle: Text(l10n.teardownServicesHint),
             ),
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppRadii.card),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  size: 20,
-                  color: theme.colorScheme.onSurfaceVariant,
+            // Only offer reopening if FAV changed the SSH policy.
+            if ((server.installation?.hardeningApplied ?? false) ||
+                (server.installation?.rootSshDisabled ?? false))
+              SwitchListTile(
+                value: reopenSsh,
+                onChanged: onReopenChanged,
+                title: Text(l10n.teardownReopenOption),
+                subtitle: Text(
+                  l10n.teardownReopenWarning,
+                  style: TextStyle(color: theme.colorScheme.error),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    removeServices
-                        ? l10n.teardownUninstallSummary
-                        : l10n.teardownDisconnectSummary,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (lockoutRisk) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(AppRadii.card),
               ),
-              child: Text(
-                l10n.teardownLockoutWarning,
-                style: TextStyle(color: theme.colorScheme.onErrorContainer),
-              ),
-            ),
           ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (lockoutRisk) ...[
+          AppBanner(
+            icon: Icons.lock_outline,
+            variant: AppBannerVariant.danger,
+            message: l10n.teardownLockoutWarning,
+          ),
+          const SizedBox(height: AppSpacing.sm),
         ],
-      ),
+        AppBanner(
+          icon: removeServices ? Icons.warning_amber : Icons.info_outline,
+          variant: removeServices
+              ? AppBannerVariant.warning
+              : AppBannerVariant.info,
+          message: removeServices
+              ? l10n.teardownUninstallSummary
+              : l10n.teardownDisconnectSummary,
+        ),
+      ],
     );
   }
 }
@@ -387,9 +388,12 @@ class _FailureView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.teardownFailedTitle, style: theme.textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.sm),
-        Text(localizedErrorMessage(l10n, error.code)),
+        AppBanner(
+          title: l10n.teardownFailedTitle,
+          icon: Icons.error_outline,
+          variant: AppBannerVariant.danger,
+          message: localizedErrorMessage(l10n, error.code),
+        ),
         if (error.detail != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Theme(
