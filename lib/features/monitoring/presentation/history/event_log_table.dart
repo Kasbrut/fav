@@ -1,6 +1,7 @@
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_semantic_colors.dart';
 import 'package:fav/core/utils/relative_time.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/features/monitoring/application/peer_display_labels_provider.dart';
 import 'package:fav/features/monitoring/domain/peer_event.dart';
 import 'package:fav/features/monitoring/presentation/history/history_detail_sheet.dart';
@@ -45,7 +46,7 @@ class _EventLogTableState extends ConsumerState<EventLogTable> {
     final events = widget.events;
     if (events.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Text(
           l10n.historyLogEmpty,
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -55,12 +56,12 @@ class _EventLogTableState extends ConsumerState<EventLogTable> {
       );
     }
     final labels = ref.watch(peerDisplayLabelsProvider(widget.serverId));
-    final fmt = DateFormat.MMMd().add_Hms();
+    final fmt = DateFormat.MMMd(l10n.localeName).add_Hms();
     final showAll = _showAll || events.length <= _initialLogLimit;
     final visible = showAll
         ? events
         : events.take(_initialLogLimit).toList(growable: false);
-    return Column(
+    return AppGroup(
       children: [
         for (final event in visible)
           _LogRow(
@@ -113,53 +114,55 @@ class _LogRow extends StatelessWidget {
     return InkWell(
       onTap: () => showEventDetails(context, event),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.sm,
+          horizontal: AppSpacing.lg,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(
-                isConnect ? Icons.link : Icons.link_off,
-                size: 16,
-                color: color,
-              ),
+            Icon(
+              isConnect ? Icons.wifi : Icons.logout,
+              size: AppSizes.statusIcon,
+              color: color,
             ),
-            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        isConnect
-                            ? l10n.historyEventConnect
-                            : l10n.historyEventDisconnect,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: color,
-                        ),
-                      ),
-                      Text(
-                        fmt.format(event.serverTimestamp.toLocal()),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
                   Text(
                     '$displayLabel · '
                     '${relativeTime(l10n, event.serverTimestamp)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                    style: theme.textTheme.titleSmall?.copyWith(
                       fontFamily: monoFamilyFor(isFallback: isFallbackLabel),
                       fontFamilyFallback: monoFallbackFor(
                         isFallback: isFallbackLabel,
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: AppSpacing.sm,
+                      children: [
+                        Text(
+                          isConnect
+                              ? l10n.historyEventConnect
+                              : l10n.historyEventDisconnect,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: color,
+                          ),
+                        ),
+                        Text(
+                          fmt.format(event.serverTimestamp.toLocal()),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   if (event.rx > 0 || event.tx > 0)
