@@ -16,6 +16,7 @@ import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/core/widgets/secondary_button.dart';
 import 'package:fav/core/widgets/status_badge.dart';
+import 'package:fav/core/widgets/unsaved_changes_scope.dart';
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/editable_script_catalog.dart';
 import 'package:fav/features/install/data/scripts/effective_script_resolver.dart';
@@ -420,40 +421,46 @@ class _ScriptEditorScreenState extends ConsumerState<ScriptEditorScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: ResponsiveAppBar(
-        title: l10n.scriptEditorTitle,
-        maxContentWidth: AppSizes.contentMaxWidth,
-        actions: [
-          if (_editing && _keyboardOpen)
-            IconButton(
-              icon: const Icon(Icons.keyboard_hide_outlined),
-              tooltip: l10n.scriptHideKeyboard,
-              onPressed: () => FocusScope.of(context).unfocus(),
-            ),
-          // The only overflow action is "Restore all originals"; show the menu
-          // only when there is at least one override to restore.
-          if (!_saving &&
-              !_loading &&
-              _loadError == null &&
-              _overrides.isNotEmpty)
-            _buildOverflow(l10n),
-        ],
-      ),
-      body: ResponsiveContent(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _loadError != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: Text('$_loadError', textAlign: TextAlign.center),
-                ),
-              )
-            : AbsorbPointer(
-                absorbing: _saving,
-                child: _buildBody(context, l10n),
+    return UnsavedChangesScope(
+      dirty: _dirty,
+      saving: _saving,
+      description: _selectedPath,
+      child: Scaffold(
+        appBar: ResponsiveAppBar(
+          title: l10n.scriptEditorTitle,
+          maxContentWidth: AppSizes.contentMaxWidth,
+          actions: [
+            if (_editing && _keyboardOpen)
+              IconButton(
+                icon: const Icon(Icons.keyboard_hide_outlined),
+                tooltip: l10n.scriptHideKeyboard,
+                onPressed: () => FocusScope.of(context).unfocus(),
               ),
+            // The only overflow action is "Restore all originals"; show the menu
+            // only when there is at least one override to restore.
+            if (!_saving &&
+                !_dirty &&
+                !_loading &&
+                _loadError == null &&
+                _overrides.isNotEmpty)
+              _buildOverflow(l10n),
+          ],
+        ),
+        body: ResponsiveContent(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _loadError != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: Text('$_loadError', textAlign: TextAlign.center),
+                  ),
+                )
+              : AbsorbPointer(
+                  absorbing: _saving,
+                  child: _buildBody(context, l10n),
+                ),
+        ),
       ),
     );
   }

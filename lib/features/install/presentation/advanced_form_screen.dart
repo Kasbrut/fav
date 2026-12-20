@@ -6,6 +6,7 @@ import 'package:fav/core/widgets/app_card.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/core/widgets/section_header.dart';
+import 'package:fav/core/widgets/unsaved_changes_scope.dart';
 import 'package:fav/features/install/application/install_form_controller.dart';
 import 'package:fav/features/install/domain/advanced_options.dart';
 import 'package:fav/features/servers/presentation/widgets/ssh_key_editor.dart';
@@ -133,33 +134,6 @@ class _AdvancedFormScreenState extends ConsumerState<AdvancedFormScreen> {
       ..showSnackBar(SnackBar(content: Text(l10n.restoreDefaultsDone)));
   }
 
-  /// Asks the user to confirm leaving with unsaved edits. Returns `true` when
-  /// the screen may be popped.
-  Future<bool> _confirmDiscard(AppLocalizations l10n) async {
-    final theme = Theme.of(context);
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.discardChangesTitle),
-        content: Text(l10n.discardChangesBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.actionKeepEditing),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.colorScheme.error,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.actionDiscard),
-          ),
-        ],
-      ),
-    );
-    return result ?? false;
-  }
-
   /// Opens a single-field edit dialog and writes the validated value back
   /// into [controller]. Editing is gated by [validator], so the values held
   /// by the controllers stay valid without a screen-wide form.
@@ -214,13 +188,9 @@ class _AdvancedFormScreenState extends ConsumerState<AdvancedFormScreen> {
     final endpoint = _endpoint.text.trim();
     final saved = ref.watch(installFormProvider);
     final isDirty = _currentOptions() != saved;
-    return PopScope(
-      canPop: !isDirty,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        final shouldDiscard = await _confirmDiscard(l10n);
-        if (shouldDiscard && context.mounted) context.pop();
-      },
+    return UnsavedChangesScope(
+      dirty: isDirty,
+      description: l10n.discardChangesBody,
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.advancedFormTitle)),
         body: ResponsiveContent(
