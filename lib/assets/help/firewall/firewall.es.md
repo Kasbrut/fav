@@ -1,25 +1,18 @@
-# Firewall y apertura de puertos
+# Cortafuegos y apertura de puertos
 
-## Qué es un firewall
+## ¿Dónde reviso las reglas?
 
-Un firewall es un guardián que decide qué tráfico de red puede llegar a tu servidor. Casi todos los proveedores en la nube ejecutan uno delante de tu máquina virtual, y bloquea todo el tráfico entrante de forma predeterminada.
+Tanto el proveedor como el servidor pueden filtrar las conexiones. Si ambos cortafuegos están activos, los dos deben permitir el tráfico. FAV configura el reenvío de paquetes y la traducción de direcciones (NAT) para la VPN. No abre el puerto de WireGuard en UFW ni en el panel del proveedor.
 
-WireGuard escucha en el **puerto UDP 51820** de forma predeterminada. Para que tus dispositivos puedan alcanzar el servidor, este puerto debe permitirse explícitamente en el firewall.
+## ¿Qué puertos de entrada debo permitir?
 
-## Qué tienes que hacer
+Para administrar el servidor, permite **SSH por TCP** en el puerto configurado (22 por defecto) desde las IP de administración. Conserva el acceso a la consola de recuperación antes de modificar estas reglas.
 
-En el panel de control de tu proveedor, busca la configuración del firewall (también llamada *security group*, *cloud firewall* o *reglas de red*) y añade una regla que permita:
+Para la VPN, permite **WireGuard por UDP** en el puerto elegido en FAV (51820 por defecto). Limita el origen a las redes de tus dispositivos si es posible. La IP del teléfono puede cambiar al pasar de wifi a datos móviles. Comprueba también si las reglas se aplican a IPv4 o a IPv6.
 
-- **Protocolo**: UDP
-- **Puerto**: 51820 (o el que hayas elegido)
-- **Origen**: cualquiera (`0.0.0.0/0` — tus teléfonos pueden conectarse desde muchas redes)
-- **Dirección**: entrante
+Guarda las reglas sin sustituir las demás. Comprueba que se apliquen al servidor correcto y repite la prueba del puerto UDP desde los detalles del servidor en FAV.
 
-Guarda y aplica. La regla suele entrar en vigor en unos segundos.
-
-## Documentación del proveedor
-
-Cada proveedor tiene su propio panel de control. A continuación encontrarás enlaces a la documentación oficial que los propios proveedores mantienen actualizada.
+## Documentación de los proveedores
 
 | Proveedor | Documentación |
 |----------|---------------|
@@ -28,12 +21,6 @@ Cada proveedor tiene su propio panel de control. A continuación encontrarás en
 | OVHcloud | https://help.ovhcloud.com (busca "VPS firewall") |
 | Aruba Cloud | https://kb.arubacloud.com (busca "firewall") |
 | DigitalOcean | https://docs.digitalocean.com/products/networking/firewalls/ |
-| AWS Lightsail | https://docs.aws.amazon.com/lightsail/latest/userguide/lightsail-firewall.html |
+| AWS Lightsail | https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-editing-firewall-rules.html |
 | Google Cloud | https://cloud.google.com/firewall/docs/firewalls |
 | Oracle Cloud | https://docs.oracle.com/iaas/Content/Network/Concepts/securityrules.htm |
-
-> **Atención**: algunos proveedores (en particular **IONOS**) bloquean todo el tráfico entrante de forma predeterminada. Si tu instalación se completó correctamente pero aun así no puedes conectarte a la VPN, esto es lo primero que debes comprobar.
-
-## Estoy con un proveedor distinto
-
-FAV configura las reglas de reenvío y NAT necesarias para la VPN, pero no modifica UFW ni otro cortafuegos del servidor para exponer el puerto de WireGuard. Si el servidor tiene un cortafuegos activo, permite allí el puerto UDP elegido sin sustituir reglas ajenas. También debes configurar cualquier cortafuegos separado del panel del proveedor.

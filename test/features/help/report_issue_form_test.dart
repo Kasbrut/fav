@@ -149,10 +149,13 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(
-      find.text('Include extended diagnostic (recommended)'),
-      findsOneWidget,
+    final checkbox = find.text('Include extended diagnostics');
+    await tester.scrollUntilVisible(
+      checkbox,
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
+    expect(checkbox, findsOneWidget);
   });
 
   testWidgets('renders the attach-logs checkbox', (tester) async {
@@ -169,7 +172,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Attach recent app logs'), findsOneWidget);
+    expect(find.text('Copy recent logs for the report'), findsOneWidget);
   });
 
   testWidgets(
@@ -214,8 +217,8 @@ void main() {
       );
       await tester.pump();
 
-      await tester.ensureVisible(find.text('Attach recent app logs'));
-      await tester.tap(find.text('Attach recent app logs'));
+      await tester.ensureVisible(find.text('Copy recent logs for the report'));
+      await tester.tap(find.text('Copy recent logs for the report'));
       await tester.pump();
       await tester.ensureVisible(find.text('Review draft'));
       await tester.tap(find.text('Review draft'));
@@ -274,8 +277,8 @@ void main() {
       );
       await tester.pump();
 
-      await tester.ensureVisible(find.text('Attach recent app logs'));
-      await tester.tap(find.text('Attach recent app logs'));
+      await tester.ensureVisible(find.text('Copy recent logs for the report'));
+      await tester.tap(find.text('Copy recent logs for the report'));
       await tester.pump();
       await tester.ensureVisible(find.text('Review draft'));
       await tester.tap(find.text('Review draft'));
@@ -287,7 +290,7 @@ void main() {
 
       expect(launches, 0);
       expect(find.text('Issue preview'), findsOneWidget);
-      await tester.tap(find.text('Open GitHub to send'));
+      await tester.tap(find.text('Open in GitHub'));
       await tester.pumpAndSettle();
 
       // Nothing was copied, and the submission still proceeded to the

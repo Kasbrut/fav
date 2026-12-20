@@ -28,7 +28,7 @@ class GlossaryScreen extends StatelessWidget {
         maxContentWidth: AppSizes.contentMaxWidth,
       ),
       body: entry == null
-          ? HelpSearch(entries: entries)
+          ? HelpSearch(entries: entries, hint: t.helpGlossarySearchHint)
           : ResponsiveContent(
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.xl),

@@ -1,6 +1,6 @@
 # Ресурсы
 
-Внешние ссылки для более глубокого изучения. При нажатии на любую ссылку запрашивается подтверждение перед открытием браузера.
+Перед открытием ссылки в браузере FAV попросит подтверждение.
 
 ## О WireGuard
 
@@ -13,7 +13,7 @@
 - [SSH в вики Debian](https://wiki.debian.org/SSH)
 - [Руководство `ssh(1)`](https://man.openbsd.org/ssh)
 
-## О firewall
+## Брандмауэры
 
 - [UFW в документации Ubuntu Server](https://documentation.ubuntu.com/server/how-to/security/firewalls/)
 - [Руководство по iptables](https://www.netfilter.org/documentation/HOWTO/packet-filtering-HOWTO.html)

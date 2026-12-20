@@ -1,39 +1,37 @@
 # Dein erster Server
 
-Eine Schritt-für-Schritt-Anleitung — keine Vorkenntnisse erforderlich.
+## 1. Server vorbereiten
 
-## 1. Eine virtuelle Maschine besorgen
+Verwende einen eigenen Server nur für FAV und WireGuard, etwa einen gemieteten virtuellen Server (VPS). FAV ändert die Netzwerkkonfiguration und kann den SSH-Zugang einschränken. Auf demselben Server sollten deshalb keine anderen Dienste laufen, auf die du angewiesen bist.
 
-Eine virtuelle Maschine (oft VPS genannt) ist ein kleiner Computer, der in einem Rechenzentrum läuft und durchgehend eingeschaltet ist. Du mietest ihn monatlich bei einem Cloud-Anbieter wie Linode, DigitalOcean, Hetzner oder Vultr. Der günstigste Tarif (typischerweise 1 geteilter CPU-Kern und 1 GB RAM) reicht für ein persönliches [VPN](glossary://vpn) mehr als aus.
+Für dein [VPN](glossary://vpn) unterstützt FAV Debian 12 und 13 sowie Ubuntu 24.04 und 26.04. Du brauchst die öffentliche Adresse, den SSH-Port, den Benutzernamen und das Passwort. Melde dich als root oder mit einem Konto mit sudo-Rechten an. Prüfe vorab, ob du über die Konsole deines Anbieters auf den Server zugreifen kannst.
 
-Wähle beim Bestellen des Servers die neueste stabile Version von Debian oder Ubuntu als Betriebssystem. Notiere dir drei Dinge, bevor du das Dashboard des Anbieters schließt: die öffentliche IP-Adresse des Servers, den Login-Benutzernamen (meist `root`) und das Passwort, das dir der Anbieter gibt.
+## 2. WireGuard-Port freigeben
 
-## 2. Den WireGuard-Port öffnen
+WireGuard empfängt Verbindungen über einen [UDP-Port](glossary://udp-port). FAV schlägt **51820** vor. Erlaube eingehenden UDP-Verkehr für diesen Port in der [Firewall](glossary://firewall) deines Anbieters und gegebenenfalls auf dem Server. Wenn du einen anderen Port wählst, trage ihn auch in FAV ein.
 
-Eine [Firewall](glossary://firewall) ist ein Filter, der entscheidet, welche Netzwerkverbindungen in deinen Server hinein- und aus ihm herausdürfen. Die meisten Cloud-Anbieter setzen standardmäßig eine Firewall ein, und sie blockiert alle Ports, die du nicht ausdrücklich geöffnet hast. WireGuard kommuniziert über einen [UDP-Port](glossary://udp-port) — standardmäßig 51820 —, daher musst du eine eingehende Regel hinzufügen, die UDP-Verkehr auf diesem Port erlaubt.
+SSH verwendet einen eigenen TCP-Port, meist 22. Lass den Zugang für deine IP-Adresse offen. Weitere Hinweise findest du in der Hilfe unter **Firewall und Portfreigabe**.
 
-Schritt-für-Schritt-Anleitungen speziell für jeden großen Anbieter findest du im Eintrag „Firewall und Portfreigabe“ in diesem Hilfebereich. Das Bedienfeld jedes Anbieters sieht etwas anders aus, aber die Schritte sind dieselben: die Firewall-Regeln finden, eine eingehende UDP-Regel für Port 51820 hinzufügen und speichern.
+## 3. Server zu FAV hinzufügen
 
-## 3. Den Server zu dieser App hinzufügen
+Wähle **Server → Server hinzufügen**. Gib die Zugangsdaten ein. Bei der Anmeldung als root fragt FAV zusätzlich nach einem neuen Verwaltungskonto. Prüfe unter **Erweiterte Optionen** den WireGuard-Port und die gewünschten Funktionen. Wähle **Verbinden und installieren**.
 
-Öffne Server und wähle Server hinzufügen. Trage die öffentliche IP-Adresse, den SSH-Port (standardmäßig 22), den Benutzernamen und das Passwort aus Schritt 1 ein. Prüfe die erweiterten Optionen nur, wenn du WireGuard-Port, Subnetz, DNS, Härtung, Überwachung oder Sicherung ändern musst; wähle dann Verbinden und installieren.
+Beim ersten Verbindungsaufbau über [SSH](glossary://ssh) zeigt FAV den [Fingerabdruck](glossary://fingerprint) des Serverschlüssels an. Vergleiche ihn mit dem Wert in der Konsole deines Anbieters. Bestätige nur, wenn beide übereinstimmen. FAV speichert den bestätigten Fingerabdruck und warnt dich bei Änderungen.
 
-Die App verbindet sich mit deinem Server über [SSH](glossary://ssh) — einen verschlüsselten Kanal — und zeigt dir sofort den [Fingerprint](glossary://fingerprint) des Servers an. Der Fingerprint ist ein kurzer Code, der den Server eindeutig identifiziert. Lies ihn und bestätige nur dann, wenn er mit dem übereinstimmt, was du im Dashboard deines Anbieters oder in der Konsolenausgabe siehst. Nach der Bestätigung merkt sich die App den Fingerprint und warnt dich, falls er sich jemals ändert — eine unerwartete Änderung kann ein Anzeichen für ein Sicherheitsproblem sein.
+## 4. Installation verfolgen
 
-## 4. Auf die Installation warten
+FAV prüft den Server und startet die Installation. Sobald sie auf dem Server läuft, kann sie auch bei einer Verbindungsunterbrechung weiterlaufen. Öffne FAV erneut, um den Status zu prüfen. Für sudo musst du dein Passwort eventuell noch einmal eingeben.
 
-Nachdem du den Fingerprint bestätigt hast, prüft FAV den Server und startet die Installation. Sie läuft auf dem Server weiter, wenn du die App schließt. Öffne FAV erneut, um den Fortschritt abzurufen; sudo kann das Passwort erneut benötigen.
+Lies die Hinweise am Ende der Installation. Prüfe insbesondere, ob der WireGuard-Port erreichbar ist und ob du dich weiterhin per SSH anmelden kannst.
 
-## 5. Deinen ersten Peer hinzufügen
+## 5. Erstes Gerät verbinden
 
-Die Installation erstellt ein erstes Clientprofil. Weitere Profile erstellst du über Peer hinzufügen in den Serverdetails. Speichere oder teile auf demselben Gerät die .conf-Datei und öffne sie mit WireGuard. Öffne für ein anderes Gerät dort WireGuard, wähle den QR-Import und scanne den von FAV angezeigten Code.
+FAV erstellt bei der Installation das erste Profil. Öffne es in FAV. Speichere für dieses Gerät die `.conf`-Datei und importiere sie in der WireGuard-App. Auf einem anderen Gerät kannst du mit WireGuard stattdessen den QR-Code aus dem Profil scannen.
 
-Prüfe den importierten Tunnel, speichere und aktiviere ihn. Die genauen Bezeichnungen unterscheiden sich je nach WireGuard-Plattform und -Version; in den Peer-Details findest du plattformspezifische Anleitungen.
+Datei und QR-Code enthalten den privaten Schlüssel. Gib sie nicht weiter. Aktiviere den Tunnel in WireGuard und prüfe die Verbindung. Für jedes weitere Gerät wählst du in den Serverdetails **Peer hinzufügen**.
 
-Dein Datenverkehr verwendet nun die IPv4- und IPv6-Standardrouten des Profils über deinen eigenen Server.
+## IPv6 und Schutz bei Verbindungsabbruch
 
-## IPv6 und sichere Profile
+Neue Profile leiten IPv4 und IPv6 in den Tunnel. IPv6 funktioniert darüber nur, wenn FAV ein vom Anbieter zugewiesenes `/64`-Netz und den Rückweg geprüft hat. Andernfalls verwendet der Tunnel lokale IPv6-Adressen (ULA) und der Server weist den IPv6-Verkehr ab.
 
-FAV wählt IPv6 automatisch. Mit einem vom Provider delegierten `/64` und verifiziertem Rückweg nutzt es geroutetes IPv6. Andernfalls nutzt es eine dauerhafte ULA: Das Profil erfasst IPv6 weiterhin, aber der Server weist es zurück, statt einen direkten Fallback zuzulassen. Es gibt keine IPv6-Bypass-Option.
-
-Damit werden die Serverkonfiguration und das von FAV erzeugte Profil geprüft, nicht das Gerät, das es importiert. Export, gemeldeter Import oder Handshake beweisen weder Client-Routen noch Kill Switch oder Schutz bei gestoppter VPN. Unter Android aktiviere Always-on VPN und Verbindungen ohne VPN blockieren von WireGuard nur, falls vorhanden, und prüfe sie auf diesem Gerät. Für andere Plattformen Client-/OS-Schutz getrennt einrichten und testen. QR-Codes und .conf-Dateien enthalten private Schlüssel: teile sie nur mit dem vorgesehenen Gerät.
+Weder der Import noch ein Handshake belegen, dass der gesamte Verkehr durch das VPN läuft. Prüfe auf dem Zielgerät, welche Routen aktiv sind und was passiert, wenn der Tunnel stoppt. Unter Android kannst du, falls verfügbar, ein durchgehend aktives VPN einrichten und Verbindungen ohne VPN blockieren. Teste diese Einstellungen auf dem Gerät.

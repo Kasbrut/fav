@@ -1,39 +1,24 @@
 # 防火墙与端口开放
 
-## 什么是防火墙
+## 需要检查哪些规则
 
-防火墙就像一个门卫，决定哪些网络流量被允许到达你的服务器。几乎每家云服务商都会在你的虚拟机前面运行一个防火墙，而它默认会阻止所有入站流量。
+服务商的防火墙与服务器本机的防火墙可以同时生效。即使 FAV 已通过 SSH 成功安装 WireGuard，防火墙仍可能拦截 WireGuard 的入站流量。
 
-WireGuard 默认监听 **UDP 端口 51820**。为了让你的设备能够连接到服务器，必须在防火墙中明确放行这个端口。
+## 如何允许连接
 
-## 你需要做什么
+在服务商控制台中找到这台服务器的防火墙或安全组。检查入站规则，协议选择 **UDP**，端口填写服务器上配置的 WireGuard 端口（默认为 **51820**）。只放行 TCP 无法连接 WireGuard。
 
-在你服务商的控制台中，找到防火墙设置（也可能叫做 *security group*、*cloud firewall* 或 *networking rules*），并添加一条放行以下内容的规则：
+尽量将来源限制为设备使用的地址。手机切换网络时，公网地址可能会变化。请确认规则已应用到正确的服务器和 IP 版本。
 
-- **协议**：UDP
-- **端口**：51820（或你所选择的端口）
-- **来源**：任意（`0.0.0.0/0`——你的手机可能从多种网络发起连接）
-- **方向**：入站
-
-保存并应用。该规则通常在几秒内生效。
+FAV 会为 VPN 配置数据包转发和 NAT。如果服务器启用了 UFW 或其他防火墙，还需要在其中放行同一 UDP 端口。请保留 SSH 访问规则，然后在 FAV 中重新检查端口。
 
 ## 服务商文档
 
-每家服务商都有各自的控制台。以下是各服务商自行维护、保持更新的官方文档链接。
-
-| 服务商 | 文档 |
-|----------|---------------|
-| IONOS | https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/editing-a-firewall-policy/ |
-| Hetzner Cloud | https://docs.hetzner.com/cloud/firewalls/overview |
-| OVHcloud | https://help.ovhcloud.com （搜索 "VPS firewall"） |
-| Aruba Cloud | https://kb.arubacloud.com （搜索 "firewall"） |
-| DigitalOcean | https://docs.digitalocean.com/products/networking/firewalls/ |
-| AWS Lightsail | https://docs.aws.amazon.com/lightsail/latest/userguide/lightsail-firewall.html |
-| Google Cloud | https://cloud.google.com/firewall/docs/firewalls |
-| Oracle Cloud | https://docs.oracle.com/iaas/Content/Network/Concepts/securityrules.htm |
-
-> **注意**：某些服务商（特别是 **IONOS**）默认会阻止所有入站流量。如果你的安装成功了但仍然无法连接到 VPN，这是首先要检查的地方。
-
-## 我用的是其他服务商
-
-FAV 会配置 VPN 所需的转发和 NAT 规则，但不会修改 UFW 或其他主机防火墙来开放 WireGuard 端口。如果服务器启用了主机防火墙，请在不替换无关规则的情况下允许所选 UDP 端口。服务商控制面板中的独立防火墙仍需另行配置。
+- [IONOS](https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/editing-a-firewall-policy/)
+- [Hetzner Cloud](https://docs.hetzner.com/cloud/firewalls/overview)
+- [OVHcloud](https://help.ovhcloud.com)
+- [Aruba Cloud](https://kb.arubacloud.com)
+- [DigitalOcean](https://docs.digitalocean.com/products/networking/firewalls/)
+- [AWS Lightsail](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-editing-firewall-rules.html)
+- [Google Cloud](https://cloud.google.com/firewall/docs/firewalls)
+- [Oracle Cloud](https://docs.oracle.com/iaas/Content/Network/Concepts/securityrules.htm)

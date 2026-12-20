@@ -183,7 +183,7 @@ class _HelpMarkdownScreenState extends State<HelpMarkdownScreen> {
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         AppSearchField(
-          hintText: t.helpSearchHint,
+          hintText: t.helpFaqSearchHint,
           onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
         ),
         const SizedBox(height: AppSpacing.lg),

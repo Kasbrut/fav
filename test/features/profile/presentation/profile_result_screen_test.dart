@@ -272,7 +272,7 @@ void main() {
     );
 
     expect(find.text('IPv6 blocked inside the VPN'), findsOneWidget);
-    expect(find.text('Client protection is not verified'), findsOneWidget);
+    expect(find.text('Check protection on your device'), findsOneWidget);
   });
 
   testWidgets('Show .conf reveals the raw configuration', (tester) async {
@@ -318,7 +318,13 @@ void main() {
     expect(find.textContaining('Profile copied to clipboard'), findsOneWidget);
     // The snackbar must warn the user that the clipboard now holds a secret
     // (security review M2 follow-up).
-    expect(find.textContaining('private key'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.textContaining('private key'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Share invokes the OS share sheet with the raw .conf', (

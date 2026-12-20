@@ -1,43 +1,61 @@
 # Preguntas frecuentes
 
-## ¿Qué es una VPN, en una frase?
+## ¿Para qué sirve una VPN?
 
-Una VPN es un túnel entre tu dispositivo y un servidor: el tráfico de tu dispositivo parece provenir del servidor, y la conexión entre tu dispositivo y el servidor está cifrada.
+WireGuard cifra el tráfico entre tu dispositivo y el servidor de la VPN. Cuando navegas a través del túnel, los sitios suelen ver la dirección IP del servidor. Sigue usando HTTPS para proteger la conexión hasta el sitio web.
 
 ## ¿Por qué necesito mi propio servidor?
 
-Controlas el servidor VPN y su configuración. Aun así, debes confiar en el proveedor de alojamiento y los administradores, que pueden observar metadatos de red. Una VPN propia no te hace anónimo.
+FAV instala WireGuard en un servidor que tú administras. Tú eliges dónde alojarlo y quién puede conectarse. FAV no incluye alojamiento. El proveedor y los administradores pueden ver las IP de destino, los horarios y el volumen de tráfico. Tener tu propia VPN no garantiza el anonimato.
 
-## ¿Cuánto cuesta mantenerla?
+## ¿Cuánto cuesta mantener la VPN?
 
-FAV es gratuito. El coste del alojamiento y del tráfico depende del proveedor y del plan; consulta sus precios y límites actuales.
+FAV es gratis. Si alquilas un servidor, comprueba el precio del alojamiento, cuánto tráfico incluye y qué pagarías si superas el límite. Algunos proveedores cobran aparte la IP pública.
 
-## ¿La contraseña que escribo en la aplicación se guarda en mi dispositivo?
+## ¿FAV guarda mis contraseñas y claves?
 
-Las contraseñas de acceso y sudo se solicitan cuando son necesarias y no se guardan como datos de la aplicación. La clave SSH se genera durante la instalación, incluso sin endurecimiento, y se conserva en el almacenamiento seguro.
+FAV solo usa las contraseñas de SSH y sudo durante la operación. Guarda su clave SSH privada y los perfiles de WireGuard en el almacenamiento seguro del dispositivo. La copia de seguridad cifrada puede contener esas claves y perfiles. Protege el archivo y guarda la contraseña por separado.
 
-## ¿Puedo trasladar mi servidor a otro dispositivo?
+## ¿Cómo cambio de dispositivo sin reinstalar la VPN?
 
-Sí. Abre Ajustes → Copia de seguridad y restauración para crear un archivo `.favbackup` cifrado con contraseña. Restáuralo solo en una instalación vacía de FAV y evita gestionar los mismos servidores desde ambos dispositivos. Si perdiste el dispositivo anterior o fue comprometido, FAV puede rotar sus claves SSH y, tras dos confirmaciones, revocar todos los peers existentes en los servidores accesibles.
+En **Ajustes → Copia de seguridad y restauración**, crea un archivo `.favbackup` cifrado. Transfiérelo de forma segura y restáuralo en una instalación de FAV sin datos. Comprueba el acceso a cada servidor. A partir de entonces, adminístralos desde un único dispositivo, ya que los datos locales no se sincronizan.
 
-## ¿Puede la aplicación enrutar mi dispositivo a través de la VPN automáticamente?
+## ¿Dónde activo la VPN?
 
-Todavía no. Hoy la aplicación configura el servidor — tu dispositivo se conecta mediante la aplicación oficial de WireGuard. Integrar el cliente en esta aplicación está en la hoja de ruta a largo plazo.
+FAV prepara el perfil. Para conectarte, abre el perfil del peer en FAV y sigue las instrucciones de importación. En la aplicación WireGuard, importa el archivo `.conf` o escanea el código QR desde otro dispositivo y activa el túnel.
 
-## ¿Qué hace "Activar refuerzo"?
+## ¿Qué cambia al activar el refuerzo de SSH?
 
-El refuerzo (en Opciones avanzadas, desactivado de forma predeterminada) blinda todo el servidor tras la instalación: desactiva el inicio de sesión SSH con contraseña (solo inicio con clave), desactiva el acceso SSH como root y añade protección contra ataques de fuerza bruta. Se aplica al usuario con el que la app gestiona el servidor: el que crea para un inicio como root, o tu usuario existente para un inicio sin root con sudo. La app comprueba primero que tu inicio de sesión por clave funciona y revierte todo automáticamente si algo va mal, pero mantén siempre a mano la consola de tu proveedor como vía de regreso.
+Esta opción desactiva el acceso SSH con contraseña y el acceso SSH como root en todo el servidor. También limita los intentos fallidos repetidos. FAV prueba el acceso con clave antes del cambio. Asegúrate de que los demás administradores también tengan una clave y conserva el acceso a la consola de recuperación.
 
-## ¿Cómo elimino un servidor?
+## ¿Qué pasa si elimino un servidor?
 
-En Servidores, desliza un servidor, usa su menú o elige Eliminar servidor en sus detalles. Selecciona **Eliminar VPN y servicios** para ejecutar una limpieza remota antes de que FAV lo olvide; cuando corresponda, también puedes deshacer el refuerzo SSH. Deja esa opción desactivada y elige **Desconectar FAV y eliminar** para quitar de forma remota solo la clave SSH de FAV y dejar la VPN funcionando. **Olvidar sin contactar con el servidor** elimina solo los datos locales y deja todos los cambios remotos, incluida la clave SSH de FAV; úsalo solo si el servidor no está disponible o lo limpiarás tú. Puedes reintentar los pasos remotos fallidos antes de optar por la eliminación solo local.
+En el menú del servidor, elige **Eliminar servidor**. Para retirar la VPN, marca **Eliminar VPN y servicios del servidor**. Comprueba antes cómo volverás a conectarte por SSH. Si está disponible, también puedes deshacer el refuerzo de SSH.
 
-## Tengo problemas — ¿qué debo hacer?
+**Desconectar FAV y eliminar** retira la clave SSH de FAV y mantiene activa la VPN. **Olvidar sin contactar con el servidor** solo borra los datos locales. La clave sigue autorizada en el servidor. Ninguna de estas opciones cancela el alojamiento.
 
-Consulta la sección **Códigos de error** en esta pestaña de Ayuda si viste un error en rojo. Si aún no encuentras una solución, usa **Informar de un problema** para abrir una incidencia de GitHub ya rellenada.
+## ¿Cómo informo de un error?
 
-## IPv6 y seguridad de los perfiles
+Busca el código en **Ayuda**. Si el problema continúa, elige **Informar de un problema**. Revisa el borrador antes de abrir GitHub. Los informes son públicos. Quita los datos personales y nunca adjuntes claves, perfiles ni copias de seguridad. Para una vulnerabilidad, usa el canal privado del proyecto.
 
-Los nuevos perfiles v2 incluyen rutas predeterminadas IPv4 e IPv6; FAV no tiene un ajuste para omitir IPv6. Solo usa IPv6 enrutado tras verificar la ruta de retorno de un `/64` delegado por el proveedor. De lo contrario, el modo bloqueado captura IPv6 en un túnel ULA y lo rechaza en el servidor, en lugar de usar IPv6 directo. Un endpoint IPv6 público no es esa prueba.
+## ¿Qué ocurre con el tráfico IPv6?
 
-FAV solo verifica el resultado del servidor y el perfil generado. La exportación, una importación declarada y un handshake de WireGuard no verifican las rutas ni un interruptor de seguridad del cliente, y no protegen el tráfico cuando se detiene la VPN. Configura y valida por separado la protección del cliente/SO. En Android revisa en el dispositivo destino VPN siempre activa y Bloquear conexiones sin VPN; FAV no ha verificado su disponibilidad ni comportamiento. Usa un servidor dedicado y conserva acceso a la consola. Los códigos QR y archivos .conf contienen claves privadas: compártelos solo con el dispositivo previsto.
+Los perfiles v2 envían por defecto el tráfico IPv4 e IPv6 al túnel. Para dar salida a IPv6, FAV debe verificar que el proveedor haya delegado un prefijo `/64` y que el tráfico de vuelta llegue al servidor. En caso contrario, el servidor rechaza el tráfico IPv6 del túnel. Tener una IP pública IPv6 no basta.
+
+FAV no verifica las rutas del dispositivo. Para evitar conexiones fuera de la VPN si se interrumpe el túnel, configura y prueba el bloqueo en el dispositivo.
+
+## ¿Puedo usar un perfil en dos dispositivos?
+
+Crea un peer por dispositivo. Si dos dispositivos comparten una clave, la conexión de uno puede interrumpir la del otro. El código QR y el archivo `.conf` contienen una clave privada. Si alguien obtiene una copia, revoca el peer y crea otro.
+
+## El túnel está activo, ¿por qué no tengo internet?
+
+En WireGuard, comprueba la hora del último intercambio de claves tras intentar abrir una web. Si no hay un intercambio reciente, revisa la dirección, el puerto UDP y los cortafuegos del proveedor y del servidor. Si lo hay, comprueba el DNS del perfil y la conexión del servidor a internet.
+
+## He perdido el teléfono. ¿Cómo retiro sus accesos?
+
+Revoca el peer del teléfono. Si tenía FAV instalado, retira también su clave SSH y conserva otra vía de acceso. Al restaurar una copia puedes sustituir las claves SSH y, tras dos confirmaciones, revocar **todos** los peers de los servidores accesibles, incluso los añadidos después de la copia. Revisa por separado cada servidor que no estuviera disponible.
+
+## ¿Qué paquetes puede actualizar FAV?
+
+Puedes limitar las actualizaciones a los paquetes que usa FAV o ampliarlas a todo el sistema. Otros servicios pueden depender de esos mismos paquetes. Revisa el plan de APT antes de confirmar. Algunos paquetes pueden quedar pendientes. Si hace falta reiniciar el servidor, tendrás que hacerlo tú.

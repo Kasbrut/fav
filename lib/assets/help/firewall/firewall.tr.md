@@ -1,39 +1,24 @@
-# Firewall ve port açma
+# Güvenlik duvarı ve bağlantı noktası açma
 
-## Firewall nedir
+## Hangi kurallar gerekli?
 
-Firewall, hangi ağ trafiğinin sunucunuza ulaşmasına izin verileceğine karar veren bir bekçidir. Neredeyse her bulut sağlayıcı sanal makinenizin önünde bir tane çalıştırır ve varsayılan olarak gelen tüm trafiği engeller.
+WireGuard'ın seçtiğiniz UDP bağlantı noktasından gelen trafiği alabilmesi gerekir. Hem sağlayıcının hem sunucunun güvenlik duvarını kontrol edin. FAV yönlendirmeyi ve NAT kurallarını yapılandırır. UFW gibi ayrı bir güvenlik duvarı gelen trafiği yine de engelleyebilir.
 
-WireGuard varsayılan olarak **UDP port 51820** üzerinden dinler. Cihazlarınızın sunucuya ulaşabilmesi için bu portun firewall'da açıkça izinli olması gerekir.
+## WireGuard trafiğine izin verin
 
-## Yapmanız gerekenler
+Sağlayıcının panelinde sunucunuza bağlı güvenlik duvarını veya güvenlik grubunu açın. **51820** numaralı bağlantı noktasına veya FAV'da seçtiğiniz bağlantı noktasına gelen **UDP** trafiğine izin verin.
 
-Sağlayıcınızın kontrol panelinde firewall ayarlarını bulun (*security group*, *cloud firewall* veya *networking rules* olarak da adlandırılır) ve şunlara izin veren bir kural ekleyin:
+Mümkünse kaynağı cihazlarınızın kullandığı ağlarla sınırlayın. Sık sık ağ değiştiriyorsanız yalnızca bu UDP bağlantı noktası için tüm IPv4 adreslerine (`0.0.0.0/0`) izin verebilirsiniz. Sunucuya IPv6 üzerinden bağlanmak için ayrı bir IPv6 kuralı gerekir.
 
-- **Protokol**: UDP
-- **Port**: 51820 (ya da hangisini seçtiyseniz)
-- **Kaynak**: her yer (`0.0.0.0/0` — telefonlarınız birçok ağdan bağlanabilir)
-- **Yön**: gelen
+Kuralı kaydedin. Diğer kuralları değiştirmeyin ve SSH erişiminizi açık tutun. Ardından sunucu ayrıntılarında UDP bağlantı noktasını kontrol edin.
 
-Kaydedip uygulayın. Kural genellikle birkaç saniye içinde etkin olur.
+## Sağlayıcıların belgeleri
 
-## Sağlayıcı belgeleri
-
-Her sağlayıcının kendi kontrol paneli vardır. Aşağıda, sağlayıcıların kendileri tarafından güncel tutulan resmi belgelere bağlantılar bulunmaktadır.
-
-| Sağlayıcı | Belgeler |
-|----------|---------------|
-| IONOS | https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/editing-a-firewall-policy/ |
-| Hetzner Cloud | https://docs.hetzner.com/cloud/firewalls/overview |
-| OVHcloud | https://help.ovhcloud.com (search "VPS firewall") |
-| Aruba Cloud | https://kb.arubacloud.com (search "firewall") |
-| DigitalOcean | https://docs.digitalocean.com/products/networking/firewalls/ |
-| AWS Lightsail | https://docs.aws.amazon.com/lightsail/latest/userguide/lightsail-firewall.html |
-| Google Cloud | https://cloud.google.com/firewall/docs/firewalls |
-| Oracle Cloud | https://docs.oracle.com/iaas/Content/Network/Concepts/securityrules.htm |
-
-> **Dikkat**: bazı sağlayıcılar (özellikle **IONOS**) varsayılan olarak gelen tüm trafiği engeller. Kurulumunuz başarılı olduğu halde hâlâ VPN'e bağlanamıyorsanız, ilk kontrol etmeniz gereken şey budur.
-
-## Farklı bir sağlayıcıdayım
-
-FAV, VPN için gereken yönlendirme ve NAT kurallarını yapılandırır; ancak WireGuard portunu açmak için UFW'yi veya başka bir sunucu firewall'ını değiştirmez. Sunucuda bir firewall etkinse ilgisiz kuralları değiştirmeden seçilen UDP portuna izin verin. Sağlayıcı panelindeki ayrı firewall'ı yine de yapılandırmanız gerekir.
+- [IONOS](https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/editing-a-firewall-policy/)
+- [Hetzner Cloud](https://docs.hetzner.com/cloud/firewalls/overview)
+- [OVHcloud](https://help.ovhcloud.com)
+- [Aruba Cloud](https://kb.arubacloud.com)
+- [DigitalOcean](https://docs.digitalocean.com/products/networking/firewalls/)
+- [AWS Lightsail](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-editing-firewall-rules.html)
+- [Google Cloud](https://cloud.google.com/firewall/docs/firewalls)
+- [Oracle Cloud](https://docs.oracle.com/iaas/Content/Network/Concepts/securityrules.htm)

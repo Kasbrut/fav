@@ -73,6 +73,8 @@ void main() {
       find.byType(ListView).last,
       const Offset(0, -200),
     );
+    await tester.ensureVisible(report);
+    await tester.pumpAndSettle();
     await tester.tap(report);
     await tester.pumpAndSettle();
     expect(find.text(t.helpReportWhatDoing), findsOneWidget);

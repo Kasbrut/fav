@@ -44,7 +44,7 @@ void main() {
     await tester.ensureVisible(find.byType(Switch).first);
     await tester.pumpAndSettle();
     await _toggleHardening(tester);
-    expect(find.text('Protected against lockout'), findsOneWidget);
+    expect(find.text('Before changing SSH access'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -70,21 +70,11 @@ void main() {
   testWidgets('switch rows carry plain-language descriptions', (tester) async {
     await _pumpScreen(tester);
 
-    expect(
-      find.text(
-        'Locks down the whole server: turns off password and root SSH '
-        'sign-in (key login only) and adds brute-force protection, after '
-        'checking your login still works.',
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        'Tracks peer connection status so you can see who is '
-        'connected.',
-      ),
-      findsOneWidget,
-    );
+    final t = AppLocalizations.of(
+      tester.element(find.byType(AdvancedFormScreen)),
+    )!;
+    expect(find.text(t.fieldEnableHardeningDescription), findsOneWidget);
+    expect(find.text(t.fieldEnableMonitoringDescription), findsOneWidget);
   });
 
   testWidgets('enabling SSH hardening reveals the lockout-protection notice', (
@@ -93,11 +83,11 @@ void main() {
     await _pumpScreen(tester);
 
     // Hidden until the risky option is actually turned on.
-    expect(find.text('Protected against lockout'), findsNothing);
+    expect(find.text('Before changing SSH access'), findsNothing);
 
     await _toggleHardening(tester);
 
-    expect(find.text('Protected against lockout'), findsOneWidget);
+    expect(find.text('Before changing SSH access'), findsOneWidget);
     expect(find.text('What is SSH hardening?'), findsOneWidget);
   });
 
@@ -106,7 +96,7 @@ void main() {
   ) async {
     await _pumpScreen(tester);
     await _toggleHardening(tester);
-    expect(find.text('Protected against lockout'), findsOneWidget);
+    expect(find.text('Before changing SSH access'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Restore defaults'));
     await tester.pumpAndSettle();
@@ -119,7 +109,7 @@ void main() {
 
     // Hardening is back to its (off) default, so the notice is gone, and the
     // reset is acknowledged.
-    expect(find.text('Protected against lockout'), findsNothing);
+    expect(find.text('Before changing SSH access'), findsNothing);
     expect(find.text('Default options restored.'), findsOneWidget);
   });
 
@@ -133,6 +123,6 @@ void main() {
     await tester.pumpAndSettle();
 
     // Nothing was reset: the hardening notice is still showing.
-    expect(find.text('Protected against lockout'), findsOneWidget);
+    expect(find.text('Before changing SSH access'), findsOneWidget);
   });
 }
