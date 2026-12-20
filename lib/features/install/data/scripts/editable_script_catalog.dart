@@ -13,17 +13,28 @@ const String kPeerAddScript = 'peers/peer_add.sh';
 /// Relative path of the peer-revoke script (see [kPeerAddScript]).
 const String kPeerRevokeScript = 'peers/peer_revoke.sh';
 
-/// Every script/file the user may view and override, in display order.
-///
-/// This is the full installer bundle ([kScriptManifest]) plus the two peer
-/// scripts. The override store (`UserScriptRepository`) is keyed by these
-/// paths; an absent override means the effective content is the bundled
-/// original (see `EffectiveScriptResolver`).
-const List<String> kEditableScriptPaths = [
-  ...kScriptManifest,
-  kPeerAddScript,
-  kPeerRevokeScript,
+/// One source for the editor and all override lookups.
+const List<ScriptEntry> editableScripts = [
+  ...kInstallerEntries,
+  ScriptEntry(kPeerAddScript),
+  ScriptEntry(kPeerRevokeScript),
 ];
+
+/// Reject ambiguous identities before any override can be selected.
+Map<String, String> indexScriptIds(Iterable<ScriptEntry> entries) {
+  final ids = <String>{};
+  final byPath = <String, String>{};
+  for (final entry in entries) {
+    if (!ids.add(entry.id) || byPath.containsKey(entry.path)) {
+      throw StateError('Ambiguous script catalog');
+    }
+    byPath[entry.path] = entry.id;
+  }
+  return Map.unmodifiable(byPath);
+}
+
+/// Current upload path to stable storage ID, in editor order.
+final Map<String, String> scriptIdsByPath = indexScriptIds(editableScripts);
 
 /// Whether [relativePath] is a peer script loaded via [PeerScriptSource]
 /// rather than the installer asset bundle.
@@ -66,7 +77,7 @@ ScriptGroup scriptGroupFor(String relativePath) {
       relativePath == kDisablePasswordAuthScript) {
     return ScriptGroup.hardening;
   }
-  if (relativePath.contains('monitor')) {
+  if (kMonitorBundleAssets.contains(relativePath)) {
     return ScriptGroup.monitoring;
   }
   return ScriptGroup.installer;

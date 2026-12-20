@@ -4,7 +4,9 @@ import 'dart:math';
 
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
+import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
 import 'package:fav/features/install/data/ssh/host_key_store.dart';
+import 'package:fav/features/install/domain/user_script.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
 import 'package:fav/features/peers/data/secure_peer_secret_repository.dart';
 import 'package:fav/features/peers/domain/peer.dart';
@@ -72,6 +74,39 @@ void main() {
 
   BackupCodec codec() =>
       BackupCodec(memoryKiB: 8 * 1024, iterations: 1, random: Random(42));
+
+  test('backup preserves existing and orphaned script keys', () async {
+    final source = await database('source');
+    final scripts = HiveUserScriptRepository(source.scriptsBox);
+    for (final id in ['install_wireguard.sh', 'old/path.sh']) {
+      await scripts.save(
+        UserScript.fromContent(
+          id: id,
+          content: '# $id',
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+    }
+    const password = 'a strong backup password';
+    final bytes = await BackupService(
+      source,
+      InMemorySecureStore(),
+      codec: codec(),
+    ).create(password);
+    final target = await database('destination');
+    await BackupService(
+      target,
+      InMemorySecureStore(),
+      codec: codec(),
+    ).restore(bytes, password);
+    final restored = HiveUserScriptRepository(target.scriptsBox);
+    expect(await restored.getAll(), unorderedEquals(await scripts.getAll()));
+    await target.scriptsBox.put(
+      'install_wireguard.sh',
+      target.scriptsBox.get('old/path.sh')!,
+    );
+    expect(await restored.getById('install_wireguard.sh'), isNull);
+  });
 
   test(
     'restores server, trust anchor, SSH identity and peer profile',
