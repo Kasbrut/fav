@@ -28,6 +28,8 @@ import 'package:fav/features/peers/domain/peer.dart';
 import 'package:fav/features/peers/domain/peer_repository.dart';
 import 'package:fav/features/peers/domain/peer_secret_repository.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
+import 'package:fav/features/settings/application/locale_override_provider.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -890,6 +892,7 @@ AllowedIPs = 0.0.0.0/0, ::/0
       client: client,
       extraOverrides: [
         serverRepositoryProvider.overrideWithValue(servers),
+        localeOverrideProvider.overrideWithValue(const Locale('it')),
         peerRepositoryProvider.overrideWithValue(peers),
         peerSecretRepositoryProvider.overrideWithValue(secrets),
       ],
@@ -921,6 +924,7 @@ AllowedIPs = 0.0.0.0/0, ::/0
     );
     final savedPeers = await peers.getByServerId('srv-1');
     expect(savedPeers, hasLength(1));
+    expect(savedPeers.single.label, 'Primo client');
     expect(savedPeers.single.ipv4Address, '10.13.13.2/32');
     expect(savedPeers.single.ipv6Address, 'fd12:3456:789a::2/128');
     expect(await secrets.read(savedPeers.single.id), profile);
