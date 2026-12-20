@@ -2,6 +2,8 @@ import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
 import 'package:fav/core/widgets/responsive_content.dart';
+import 'package:fav/features/settings/application/diagnostic_export.dart';
+import 'package:fav/features/settings/presentation/widgets/diagnostic_preview.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
@@ -25,6 +27,33 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
   bool _problems = false;
   bool _recent = false;
   bool _busy = false;
+
+  Future<void> _export(List<DiagnosticRecord> rows) async {
+    final t = AppLocalizations.of(context)!;
+    final snapshot = DiagnosticExport(rows);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => DiagnosticPreview(snapshot: snapshot),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() => _busy = true);
+    try {
+      final saved = await ref.read(diagnosticSaveProvider)(snapshot);
+      if (mounted && saved) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(t.journalSaved)));
+      }
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(t.journalFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _clear() async {
     final t = AppLocalizations.of(context)!;
@@ -126,6 +155,13 @@ class _DiagnosticScreenState extends ConsumerState<DiagnosticScreen> {
                               setState(() => _problems = value),
                         ),
                       ],
+                    ),
+                    OutlinedButton.icon(
+                      label: Text(t.journalPreview),
+                      icon: const Icon(Icons.archive_outlined),
+                      onPressed: _busy || visible.isEmpty
+                          ? null
+                          : () => _export(visible),
                     ),
                     const Divider(),
                     if (snapshot.isLoading || _busy)
