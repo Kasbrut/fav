@@ -670,6 +670,22 @@
   "stepHealthCheck": "Health check",
   "stepFinalize": "Finalize",
   "scriptHashLabel": "Script SHA-256",
+  "packageVersions": "Package versions",
+  "@packageVersions": {
+    "description": "Package inventory in the installation result."
+  },
+  "packageObservationTimes": "Before → at script exit, before any rollback.",
+  "@packageObservationTimes": {
+    "description": "Package inventory in the installation result."
+  },
+  "packageAbsent": "Not installed",
+  "@packageAbsent": {
+    "description": "Package inventory in the installation result."
+  },
+  "packageUnknown": "Unavailable",
+  "@packageUnknown": {
+    "description": "Package inventory in the installation result."
+  },
   "runDetailsTitle": "Run details",
   "@runDetailsTitle": {
     "description": "Collapsible section on the install progress screen holding diagnostic info (script hash, full log)."
