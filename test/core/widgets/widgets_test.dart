@@ -31,9 +31,9 @@ void main() {
       const label = 'WireGuard-Verbindung eingerichtet';
       await pumpThemed(
         tester,
-        MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: const Align(
+        const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Align(
             child: SizedBox(
               width: 188,
               child: StatusBadge(label: label, icon: Icons.check),
