@@ -1,5 +1,8 @@
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_adaptive_dialog.dart';
+import 'package:fav/core/widgets/app_banner.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
 import 'package:fav/core/widgets/monospace_text.dart';
 import 'package:fav/features/install/data/ssh/host_key_store.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
@@ -66,29 +69,40 @@ Future<bool?> showHostKeyReplacementDialog(
   return showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (context) => AlertDialog(
-      constraints: const BoxConstraints(maxWidth: AppSizes.dialogMaxWidth),
-      title: Text(AppLocalizations.of(context)!.hostKeyReplaceTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(AppLocalizations.of(context)!.hostKeyReplaceBody),
-          const SizedBox(height: AppSpacing.lg),
-          _DialogField(
-            label: AppLocalizations.of(context)!.hostKeyReplaceCurrent,
-            value:
-                '${current.hashAlgorithm.toUpperCase()}:'
-                '${current.fingerprint}',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _DialogField(
-            label: AppLocalizations.of(context)!.hostKeyReplaceNew,
-            value:
-                '${replacement.hashAlgorithm.toUpperCase()}:'
-                '${replacement.fingerprint}',
-          ),
-        ],
+    builder: (context) => AppAdaptiveDialog(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppFeatureHeader(
+              icon: Icons.fingerprint,
+              title: AppLocalizations.of(context)!.hostKeyReplaceTitle,
+              subtitle: '${current.host}:${current.port}',
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppBanner(
+              icon: Icons.warning_amber,
+              variant: AppBannerVariant.danger,
+              message: AppLocalizations.of(context)!.hostKeyReplaceBody,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _DialogField(
+              label: AppLocalizations.of(context)!.hostKeyReplaceCurrent,
+              value:
+                  '${current.hashAlgorithm.toUpperCase()}:'
+                  '${current.fingerprint}',
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _DialogField(
+              label: AppLocalizations.of(context)!.hostKeyReplaceNew,
+              value:
+                  '${replacement.hashAlgorithm.toUpperCase()}:'
+                  '${replacement.fingerprint}',
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -133,7 +147,13 @@ class _HostKeyDialogState extends State<_HostKeyDialog> {
     final fingerprint = widget.fingerprint;
     return AlertDialog(
       constraints: const BoxConstraints(maxWidth: AppSizes.dialogMaxWidth),
-      title: Text(l10n.hostKeyTitle),
+      scrollable: true,
+      icon: const Icon(Icons.fingerprint),
+      title: Text(
+        widget.previouslyTrusted
+            ? l10n.hostKeyFieldFingerprint
+            : l10n.hostKeyTitle,
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,7 +189,7 @@ class _HostKeyDialogState extends State<_HostKeyDialog> {
           InkWell(
             onTap: _toggleDetails,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
               child: Row(
                 children: [
                   Icon(
@@ -178,10 +198,12 @@ class _HostKeyDialogState extends State<_HostKeyDialog> {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    l10n.hostKeyVerifyToggle,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      l10n.hostKeyVerifyToggle,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -242,7 +264,16 @@ class _DialogField extends StatelessWidget {
         ),
         // Left selectable (the widget's default) so the user can copy the
         // fingerprint to compare it against their provider's console.
-        MonospaceText(value),
+        const SizedBox(height: AppSpacing.xs),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(AppRadii.control),
+          ),
+          child: MonospaceText(value),
+        ),
       ],
     );
   }

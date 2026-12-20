@@ -44,6 +44,26 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a legacy identity stays readable on compact displays', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final t = await loadEn();
+    await pumpAndOpen(tester, previouslyTrusted: true);
+    expect(find.text(t.hostKeyTitle), findsNothing);
+    final key = find.text('SHA256:${fingerprint.fingerprint}');
+    await tester.ensureVisible(key);
+    await tester.pumpAndSettle();
+    expect(key.hitTestable(), findsOneWidget);
+    await tester.tap(find.text(t.actionCancel));
+    await tester.pumpAndSettle();
+    expect(key, findsNothing);
+  });
+
   testWidgets('a first connection uses the TOFU copy', (tester) async {
     final l10n = await loadEn();
     await pumpAndOpen(tester, previouslyTrusted: false);
