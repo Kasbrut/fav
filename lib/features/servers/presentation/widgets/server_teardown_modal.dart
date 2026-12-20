@@ -42,6 +42,7 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
   bool _removeServices = false;
   bool _reopenSsh = false;
   bool _isLaunching = false;
+  bool _removingLocally = false;
 
   @override
   void initState() {
@@ -84,9 +85,14 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await ref
-        .read(serverTeardownControllerProvider.notifier)
-        .removeLocally(_server);
+    setState(() => _removingLocally = true);
+    try {
+      await ref
+          .read(serverTeardownControllerProvider.notifier)
+          .removeLocally(_server);
+    } finally {
+      if (mounted) setState(() => _removingLocally = false);
+    }
   }
 
   Future<void> _confirm() async {
@@ -143,7 +149,10 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
       });
     });
 
-    return AppAdaptiveDialog(
+    // The controller can still be idle while connecting or deleting local
+    // data. Guard the full operation, including these phases, from system Back.
+    final busy = _isLaunching || _removingLocally;
+    final dialog = AppAdaptiveDialog(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
@@ -156,7 +165,9 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
               subtitle: '${_server.username}@${_server.host}',
             ),
             const SizedBox(height: AppSpacing.lg),
-            if (_isLaunching &&
+            if (_removingLocally)
+              const Center(child: CircularProgressIndicator())
+            else if (_isLaunching &&
                 (state is TeardownIdle || state is TeardownFailure))
               _LaunchingView(l10n: l10n)
             else
@@ -186,8 +197,9 @@ class _TeardownModalState extends ConsumerState<_TeardownModal> {
           ],
         ),
       ),
-      actions: _isLaunching ? const [] : _actionsFor(state, l10n),
+      actions: busy ? const [] : _actionsFor(state, l10n),
     );
+    return PopScope(canPop: !busy, child: dialog);
   }
 
   List<Widget> _actionsFor(TeardownFlowState state, AppLocalizations l10n) {
