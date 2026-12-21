@@ -1,3 +1,4 @@
+import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_text_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,8 +32,14 @@ class MonospaceText extends StatelessWidget {
           fontFamilyFallback: kMonospaceFontFallback,
         )
         .merge(style);
-    return selectable
-        ? SelectableText(data, style: base)
-        : Text(data, style: base);
+    if (!selectable) return Text(data, style: base);
+    // Keep the entire long-press target inside the selectable region.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: AppSizes.minTouchTarget,
+        minWidth: AppSizes.minTouchTarget,
+      ),
+      child: SelectableText(data, style: base),
+    );
   }
 }
