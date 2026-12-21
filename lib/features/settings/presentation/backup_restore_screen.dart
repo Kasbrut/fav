@@ -26,6 +26,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+typedef _ServerOutcome = ({String label, bool verified});
+
 /// Creates encrypted backups and restores them into an empty installation.
 class BackupRestoreScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
@@ -209,28 +211,35 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   }
 
   Future<void> _showRestoreResults(
-    List<String> outcomes, {
+    List<_ServerOutcome> outcomes, {
     BackupSummary? summary,
   }) {
-    final t = AppLocalizations.of(context)!;
     return showDialog<void>(
       context: context,
-      builder: (context) => BackupDialog(
-        title: t.backupRestoreResultTitle,
-        content: Text(
-          [
-            if (summary != null)
-              t.backupRestoreSummary(summary.serverCount, summary.peerCount),
-            ...outcomes,
-          ].join('\n'),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(t.actionDone),
+      builder: (context) {
+        // Restoring preferences can switch languages during verification.
+        final t = AppLocalizations.of(context)!;
+        return BackupDialog(
+          title: t.backupRestoreResultTitle,
+          content: Text(
+            [
+              if (summary != null)
+                t.backupRestoreSummary(summary.serverCount, summary.peerCount),
+              for (final outcome in outcomes)
+                if (outcome.verified)
+                  t.backupServerVerified(outcome.label)
+                else
+                  t.backupServerPending(outcome.label),
+            ].join('\n'),
           ),
-        ],
-      ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(t.actionDone),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -272,22 +281,19 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     }
   }
 
-  Future<List<String>> _verifyServers(
+  Future<List<_ServerOutcome>> _verifyServers(
     List<Server> servers,
     RestoreOptions options,
   ) async {
-    final l10n = AppLocalizations.of(context)!;
     final operations = ref.read(restoreServerServiceProvider);
-    final outcomes = <String>[];
+    final outcomes = <_ServerOutcome>[];
     for (var index = 0; index < servers.length; index++) {
       final server = servers[index];
       if (!mounted) break;
       setState(
-        () => _status = l10n.backupVerifyingServer(
-          server.label,
-          index + 1,
-          servers.length,
-        ),
+        () => _status = AppLocalizations.of(
+          context,
+        )!.backupVerifyingServer(server.label, index + 1, servers.length),
       );
       String? password;
       final needsLoginPassword = server.sshKeyId == null;
@@ -296,7 +302,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       if (needsLoginPassword || needsSudoPassword) {
         password = await showPasswordPrompt(context, server.label);
         if (password == null) {
-          outcomes.add(l10n.backupServerPending(server.label));
+          outcomes.add((label: server.label, verified: false));
           continue;
         }
       }
@@ -315,9 +321,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         await ref
             .read(backupServiceProvider)
             .completeOnlineRestoreFor(server.id);
-        outcomes.add(l10n.backupServerVerified(server.label));
+        outcomes.add((label: server.label, verified: true));
       } on Object {
-        outcomes.add(l10n.backupServerPending(server.label));
+        outcomes.add((label: server.label, verified: false));
       }
     }
     if (mounted) {
