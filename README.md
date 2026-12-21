@@ -36,6 +36,10 @@ then helps you manage clients and watch the VPN's live state — all from a phon
   rules, the forwarding drop-in and its fail2ban jail) and re-open SSH access (undo hardening). An anti-lockout guard refuses
   to strip your last way in, and a failed remote step lets you retry or remove the
   server locally anyway.
+- **Review server updates** — inspect package versions, refresh APT indexes and
+  review the exact upgrades before confirming. FAV defaults to the packages it
+  uses. You can opt into a system-wide plan for one operation. See the
+  [maintenance guide](docs/user-guide.md#server-updates) for prerequisites.
 - **SSH terminal** — open an interactive shell to a managed server straight from
   its detail screen, reusing the same host-key pinning and on-demand password
   prompt as every other operation.
@@ -103,7 +107,8 @@ meaningful browser equivalent.
 
 ## Server requirements
 
-Use a **dedicated Debian or Ubuntu server** with Linux kernel **5.6 or newer**,
+For new installations use a **dedicated Debian 12 or 13, or Ubuntu 24.04 or
+26.04 server** with Linux kernel **5.6 or newer**,
 `systemd`, Bash and APT, an Internet connection to its package repositories,
 and an accessible SSH account with a password. A non-root account must be able
 to use `sudo`. Keep your provider's recovery console available.

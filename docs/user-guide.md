@@ -5,8 +5,9 @@ use a WireGuard client to import and activate the profiles it generates.
 
 ## Before installation
 
-Use a dedicated Debian/Ubuntu machine with kernel 5.6+, systemd, Bash and APT.
-FAV checks the distribution ID and kernel, not a certified list of OS releases.
+For a new installation or reinstall, use Debian 12 or 13, or Ubuntu 24.04
+or 26.04. Use a dedicated machine with kernel 5.6+, systemd, Bash and APT.
+FAV checks the distribution ID and release before installation.
 Use an actively maintained distribution and validate it on a disposable server
 before relying on it. Containers without kernel WireGuard/network privileges
 and non-systemd systems are outside the supported setup.
@@ -96,6 +97,35 @@ The SSH terminal uses the same host-key verification and credentials as other
 operations. Commands run with the privileges of the connected account; changes
 made manually are not automatically tracked or reversed by FAV.
 
+## Server updates
+
+On a supported server with a managed installation, **Refresh system info**
+checks the installed versions against local APT indexes. **Preview system
+upgrades** simulates a broader update using those same indexes. Neither
+action downloads new indexes. A missing or old timestamp means the app
+cannot tell how current the information is.
+
+Plan a maintenance window, back up the server and keep independent console
+access available. Shared packages such as sudo can affect SSH and other
+services. The server needs systemd, the Python APT bindings (`python3-apt`),
+and root or sudo access.
+
+1. Open **Manage updates**. Leave **Entire system** off for the installed
+   WireGuard tools and supporting packages used by FAV. This includes
+   Fail2ban when FAV hardening is enabled. The wider scope applies once.
+2. Select **Prepare plan** to refresh the server's APT indexes and calculate
+   upgrades. Review the server, scope and version changes. Cancelling leaves
+   the indexes refreshed without installing packages. Upgrades requiring
+   new packages or removals may be held back or block the plan.
+3. Choose **Install updates** within ten minutes. FAV checks the plan again
+   under lock. If the versions or operations change, prepare a new plan.
+4. Closing the window or losing SSH leaves the server task running. Open
+   **Manage updates → Last operation** to check progress. Only the latest
+   operation is available and the record expires on server reboot. If the
+   outcome is uncertain, check APT, dpkg and service health before retrying.
+5. Verify SSH and traffic from a connected peer. Arrange a manual reboot if
+   requested. FAV does not reboot the server or roll back package upgrades.
+
 ## Removal, reset and recovery
 
 Removing a server can also remove its services and reopen SSH. Remote cleanup
@@ -134,6 +164,12 @@ do not delete an active run. Server configuration and keys are under
 `/etc/wireguard/`. Never paste their contents into public reports.
 
 ## Troubleshooting
+
+In **Settings → Event log**, filter errors and warnings or inspect installer
+steps. The encrypted journal retains up to seven days of events within a
+10 MiB budget. Raw SSH output is excluded. Preview the selected entries
+before saving a ZIP. The exported ZIP is unencrypted and can reveal timestamps
+and error codes. Clearing the log leaves exported copies on disk.
 
 Use Help → Error codes for the specific error, and review diagnostics before
 using Report a problem. For a connectivity failure check the server address,
