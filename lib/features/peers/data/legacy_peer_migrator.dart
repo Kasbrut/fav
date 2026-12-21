@@ -82,6 +82,7 @@ class LegacyPeerMigrator {
           serverId: server.id,
           label: firstClientLabel,
           address: profile.address,
+          ipv6Address: profile.ipv6Address,
           publicKey: profile.clientPublicKey,
           createdAt: _clock(),
         );

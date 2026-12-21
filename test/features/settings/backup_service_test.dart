@@ -11,6 +11,7 @@ import 'package:fav/features/install/data/scripts/hive_user_script_repository.da
 import 'package:fav/features/install/data/ssh/host_key_store.dart';
 import 'package:fav/features/install/domain/user_script.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
+import 'package:fav/features/peers/data/legacy_peer_migrator.dart';
 import 'package:fav/features/peers/data/secure_peer_secret_repository.dart';
 import 'package:fav/features/peers/domain/peer.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
@@ -255,6 +256,116 @@ void main() {
         await SecurePeerSecretRepository(destinationStore).read(peer.id),
         contains('PrivateKey'),
       );
+    },
+  );
+
+  test(
+    'a dual-stack legacy profile migrates once and survives a new backup',
+    () async {
+      // Keep the old wire format independent of today's serializers.
+      const date = '2026-10-08T00:00:00.000Z';
+      const profile = '''
+[Interface]
+PrivateKey = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+Address = 10.13.13.2/32, fd13::2/128
+DNS = 1.1.1.1
+MTU = 1420
+
+[Peer]
+PublicKey = AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+Endpoint = vpn.example.invalid:51820
+AllowedIPs = 0.0.0.0/0
+''';
+      const password = 'synthetic migration test';
+      final bytes = await codec().encrypt(
+        password: password,
+        payload: const {
+          'schemaVersion': 1,
+          'createdAt': date,
+          'boxes': {
+            'servers': [
+              {
+                'key': 's1',
+                'value': {
+                  'id': 's1',
+                  'label': 'Legacy server',
+                  'host': 'vpn.example.invalid',
+                  'sshPort': 2222,
+                  'username': 'admin',
+                  'createdAt': date,
+                },
+              },
+            ],
+            'peers': <Object?>[],
+            'runs': <Object?>[],
+            'scripts': <Object?>[],
+            'preferences': <Object?>[],
+          },
+          'secure': {
+            'hostKeys': <String, Object?>{},
+            'sshKeySeeds': <String, Object?>{},
+            'peerProfiles': <String, Object?>{},
+            'legacyProfiles': {'s1': profile},
+          },
+        },
+      );
+      final store = InMemorySecureStore();
+      final service = BackupService(
+        await database('legacy'),
+        store,
+        codec: codec(),
+      );
+      await service.restore(bytes, password);
+      await Hive.close();
+
+      Future<Peer> boot(
+        String name,
+        InMemorySecureStore storage,
+        int expected,
+      ) async {
+        final db = await database(name);
+        final backup = BackupService(db, storage, codec: codec());
+        await backup.recoverInterruptedRestore();
+        final peers = HivePeerRepository(db.peersBox);
+        final secrets = SecurePeerSecretRepository(storage);
+        final migrator = LegacyPeerMigrator(
+          serverRepository: HiveServerRepository(db.serversBox),
+          peerRepository: peers,
+          peerSecretRepository: secrets,
+          secureStore: storage,
+        );
+        expect(await migrator.migrate(firstClientLabel: 'Phone'), expected);
+        final peer = (await peers.getByServerId('s1')).single;
+        expect(peer.address, '10.13.13.2/32');
+        expect(peer.ipv6Address, 'fd13::2/128');
+        expect(await secrets.read(peer.id), profile);
+        expect(await storage.read('client_profile:s1'), isNull);
+        expect(backup.pendingRestore?.serverIds, ['s1']);
+        return peer;
+      }
+
+      final first = await boot('legacy', store, 1);
+      await Hive.close();
+      expect((await boot('legacy', store, 0)).id, first.id);
+
+      final migrated = BackupService(
+        await database('legacy'),
+        store,
+        codec: codec(),
+      );
+      final next = InMemorySecureStore();
+      final target = BackupService(
+        await database('target'),
+        next,
+        codec: codec(),
+      );
+      final summary = await target.restore(
+        await migrated.create(password),
+        password,
+      );
+      expect(summary.peerCount, 1);
+      await Hive.close();
+      expect((await boot('target', next, 0)).id, first.id);
     },
   );
 
