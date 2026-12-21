@@ -121,8 +121,8 @@ final class DiagnosticJournal extends LogOutput implements DiagnosticHistory {
         diagnosticBoxName,
         encryptionCipher: HiveAesCipher(key),
       );
-      _box = box;
       await _prune(box, scan: true);
+      _box = box;
       _timer?.cancel();
       _timer = Timer.periodic(const Duration(minutes: 15), (_) {
         unawaited(_serial(() => _prune(box)));
@@ -161,18 +161,25 @@ final class DiagnosticJournal extends LogOutput implements DiagnosticHistory {
     Box<String> box, {
     bool scan = false,
     int reserve = 0,
+    List<DiagnosticRecord>? snapshot,
   }) async {
     final now = _clock().toUtc();
     final cutoff = now.subtract(retention);
     final stale = <dynamic>[];
+    var visited = 0;
     for (final key in box.keys) {
       final entry = DiagnosticRecord.decode(box.get(key));
       if (entry == null ||
           !entry.time.isAfter(cutoff) ||
           entry.time.isAfter(now)) {
         stale.add(key);
-      } else if (!scan) {
-        break;
+      } else {
+        if (!scan) break;
+        snapshot?.add(entry);
+      }
+      // Yield to UI events without releasing the journal's serial queue.
+      if (++visited % 256 == 0) {
+        await Future<void>.delayed(Duration.zero);
       }
     }
     if (stale.isNotEmpty) await box.deleteAll(stale);
@@ -182,6 +189,7 @@ final class DiagnosticJournal extends LogOutput implements DiagnosticHistory {
     if (box.length + reserve > capacity) {
       final count = box.length + reserve - capacity + capacity ~/ 20;
       await box.deleteAll(box.keys.take(count).toList());
+      snapshot?.removeRange(0, count);
     }
     final path = box.path;
     if (stale.isNotEmpty ||
@@ -196,11 +204,9 @@ final class DiagnosticJournal extends LogOutput implements DiagnosticHistory {
   Future<List<DiagnosticRecord>> read() => _serial(() async {
     final box = _box;
     if (box == null || !box.isOpen) throw StateError('Journal unavailable');
-    await _prune(box, scan: true);
-    return [
-      for (final raw in box.values.toList().reversed)
-        ?DiagnosticRecord.decode(raw),
-    ];
+    final snapshot = <DiagnosticRecord>[];
+    await _prune(box, scan: true, snapshot: snapshot);
+    return snapshot.reversed.toList();
   });
 
   /// Delete only diagnostics. The application's server and run data survive.
