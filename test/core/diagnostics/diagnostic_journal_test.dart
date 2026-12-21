@@ -85,6 +85,34 @@ void main() {
     },
   );
 
+  test('snapshot skips invalid and excess rows before queued clear', () async {
+    final box = Hive.box<String>(diagnosticBoxName);
+    String row(int seconds) => jsonEncode(
+      DiagnosticRecord(
+        now.subtract(Duration(seconds: seconds)),
+        const DiagnosticEvent(DiagnosticKind.installRunning),
+      ).toMap(),
+    );
+    // Exceed the three-record test capacity and cross multiple scan batches.
+    await box.addAll([
+      for (var i = 520; i >= 2; i--) row(i),
+      'broken',
+      row(1),
+      row(-1),
+      row(0),
+    ]);
+    final snapshot = journal.read();
+    final cleared = journal.clear();
+    expect((await snapshot).map((record) => jsonEncode(record.toMap())), [
+      row(0),
+      row(1),
+      row(2),
+    ]);
+    await cleared;
+    expect(await journal.read(), isEmpty);
+    expect(journal.healthy, isTrue);
+  });
+
   test('an erase waits for earlier writes but accepts new events', () async {
     const DiagnosticEvent(DiagnosticKind.installIdle).record(logger);
     final cleared = journal.clear();
