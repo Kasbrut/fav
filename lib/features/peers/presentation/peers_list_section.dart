@@ -2,6 +2,7 @@ import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/primary_button.dart';
 import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
@@ -13,6 +14,7 @@ import 'package:fav/features/peers/domain/peer.dart';
 import 'package:fav/features/peers/presentation/widgets/peer_list_tile.dart';
 import 'package:fav/features/peers/presentation/widgets/peer_rename_dialog.dart';
 import 'package:fav/features/peers/presentation/widgets/peer_revoke_confirm_dialog.dart';
+import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/presentation/widgets/host_key_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
 import 'package:fav/l10n/app_localizations.dart';
@@ -26,24 +28,35 @@ const Duration _handshakeFreshWindow = Duration(minutes: 3);
 /// The peers section embedded in `ServerDetailScreen`: list with live status,
 /// rename + revoke overflow actions, and the "Add peer" CTA.
 class PeersListSection extends ConsumerWidget {
-  /// Creates a [PeersListSection] for the server identified by [serverId].
-  const PeersListSection({required this.serverId, super.key});
+  /// Creates a [PeersListSection] for the server identified by [server].
+  const PeersListSection({
+    required this.server,
+    this.showAddButton = true,
+    super.key,
+  });
 
-  /// Identifier of the server whose peers are shown.
-  final String serverId;
+  /// Omit the inline action if the server page already presents it.
+  final bool showAddButton;
+
+  /// Server whose peers are shown and whose credentials authorize revocation.
+  final Server server;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final async = ref.watch(peersControllerProvider(serverId));
-    final monitor = ref.watch(monitorPollingControllerProvider(serverId));
+    final async = ref.watch(peersControllerProvider(server.id));
+    final monitor = ref.watch(monitorPollingControllerProvider(server.id));
     final snapshot = monitor.snapshot;
 
     return Column(
       key: const Key('peers-section'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(label: l10n.peersSectionTitle),
+        SectionHeader(
+          label: async.value == null
+              ? l10n.peersSectionTitle
+              : '${l10n.peersSectionTitle} · ${async.value!.length}',
+        ),
         const SizedBox(height: AppSpacing.sm),
         SizedBox(
           width: double.infinity,
@@ -52,21 +65,18 @@ class PeersListSection extends ConsumerWidget {
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (_, _) => AppCard(child: Text(l10n.errPeerParseFailed)),
-            data: (peers) => AppCard(
-              child: _PeerList(
-                serverId: serverId,
-                peers: peers,
-                snapshot: snapshot,
-              ),
-            ),
+            data: (peers) =>
+                _PeerList(server: server, peers: peers, snapshot: snapshot),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        PrimaryButton(
-          label: l10n.actionAddPeer,
-          icon: Icons.person_add_alt_1_outlined,
-          onPressed: () => context.push(addPeerPath(serverId)),
-        ),
+        if (showAddButton) ...[
+          const SizedBox(height: AppSpacing.md),
+          PrimaryButton(
+            label: l10n.actionAddPeer,
+            icon: Icons.person_add_alt_1_outlined,
+            onPressed: () => context.push(addPeerPath(server.id)),
+          ),
+        ],
       ],
     );
   }
@@ -74,12 +84,12 @@ class PeersListSection extends ConsumerWidget {
 
 class _PeerList extends ConsumerWidget {
   const _PeerList({
-    required this.serverId,
+    required this.server,
     required this.peers,
     required this.snapshot,
   });
 
-  final String serverId;
+  final Server server;
   final List<Peer> peers;
   final PeersStateSnapshot? snapshot;
 
@@ -110,24 +120,20 @@ class _PeerList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     if (peers.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.lg,
-        ),
+      return AppCard(
         child: Text(
           l10n.peersEmptyHint,
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       );
     }
-    return Column(
+    return AppGroup(
       children: [
         for (final peer in peers)
           PeerListTile(
             peer: peer,
             status: _statusFor(peer),
-            onTap: () => context.push(peerDetailPath(serverId, peer.id)),
+            onTap: () => context.push(peerDetailPath(server.id, peer.id)),
             onRename: () => _onRename(context, ref, peer),
             onRevoke: () => _onRevoke(context, ref, peer),
           ),
@@ -145,7 +151,7 @@ class _PeerList extends ConsumerWidget {
     }
     try {
       await ref
-          .read(peersControllerProvider(serverId).notifier)
+          .read(peersControllerProvider(server.id).notifier)
           .renamePeer(peer: peer, newLabel: newLabel);
     } on AppException catch (error) {
       if (context.mounted) {
@@ -156,20 +162,23 @@ class _PeerList extends ConsumerWidget {
 
   Future<void> _onRevoke(BuildContext context, WidgetRef ref, Peer peer) async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showPeerRevokeConfirmDialog(context: context);
+    final confirmed = await showPeerRevokeConfirmDialog(
+      context: context,
+      peer: peer,
+    );
     if (!(confirmed ?? false) || !context.mounted) {
       return;
     }
     final password = await showPasswordPrompt(
       context,
-      '${peer.label} — ${peer.address}',
+      '${server.username}@${server.host}',
     );
     if (password == null || password.isEmpty || !context.mounted) {
       return;
     }
     try {
       await ref
-          .read(peersControllerProvider(serverId).notifier)
+          .read(peersControllerProvider(server.id).notifier)
           .revokePeer(peer: peer, password: password);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

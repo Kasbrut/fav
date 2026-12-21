@@ -25,6 +25,26 @@ import '../../support/widget_harness.dart';
 /// Widget tests for the shared design-system component library.
 void main() {
   group('StatusBadge', () {
+    testWidgets('long labels wrap beside icons at double text size', (
+      tester,
+    ) async {
+      const label = 'WireGuard-Verbindung eingerichtet';
+      await pumpThemed(
+        tester,
+        const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Align(
+            child: SizedBox(
+              width: 188,
+              child: StatusBadge(label: label, icon: Icons.check),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.text(label)).height, greaterThan(40));
+    });
+
     for (final brightness in Brightness.values) {
       testWidgets('renders every variant in $brightness', (tester) async {
         for (final variant in StatusBadgeVariant.values) {
@@ -191,12 +211,12 @@ void main() {
   }
 
   group('SectionHeader', () {
-    testWidgets('uppercases the label and shows the hint', (tester) async {
+    testWidgets('preserves the label and shows the hint', (tester) async {
       await pumpThemed(
         tester,
         const SectionHeader(label: 'connection', hint: 'how to connect'),
       );
-      expect(find.text('CONNECTION'), findsOneWidget);
+      expect(find.text('connection'), findsOneWidget);
       expect(find.text('how to connect'), findsOneWidget);
     });
   });
@@ -333,12 +353,12 @@ void main() {
   });
 
   group('AppTextField', () {
-    testWidgets('uppercases the label and shows the helper', (tester) async {
+    testWidgets('preserves the label and shows the helper', (tester) async {
       await pumpThemed(
         tester,
         const AppTextField(label: 'password', helper: Text('strength')),
       );
-      expect(find.text('PASSWORD'), findsOneWidget);
+      expect(find.text('password'), findsOneWidget);
       expect(find.text('strength'), findsOneWidget);
     });
 

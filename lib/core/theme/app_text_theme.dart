@@ -24,18 +24,20 @@ const List<String> kMonospaceFontFallback = <String>[
 TextTheme buildTextTheme() {
   return const TextTheme(
     headlineSmall: TextStyle(
-      fontSize: 22,
+      fontSize: 25,
+      letterSpacing: -.55,
       fontWeight: FontWeight.w700,
       height: 1.3,
     ),
     titleLarge: TextStyle(
       fontSize: 20,
+      letterSpacing: -.4,
       fontWeight: FontWeight.w700,
       height: 1.3,
     ),
     titleMedium: TextStyle(
       fontSize: 16,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       height: 1.3,
     ),
     titleSmall: TextStyle(
@@ -43,12 +45,12 @@ TextTheme buildTextTheme() {
       fontWeight: FontWeight.w600,
       height: 1.3,
     ),
-    bodyLarge: TextStyle(fontSize: 15, height: 1.45),
+    bodyLarge: TextStyle(fontSize: 16, height: 1.45),
     bodyMedium: TextStyle(fontSize: 14, height: 1.45),
-    bodySmall: TextStyle(fontSize: 12, height: 1.4),
+    bodySmall: TextStyle(fontSize: 13, height: 1.4),
     labelLarge: TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
+      fontSize: 15,
+      fontWeight: FontWeight.w500,
       height: 1.2,
     ),
     labelMedium: TextStyle(

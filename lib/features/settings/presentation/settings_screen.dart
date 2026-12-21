@@ -1,7 +1,8 @@
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/core/widgets/responsive_app_bar.dart';
+import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/domain/app_language.dart';
@@ -34,91 +35,195 @@ class SettingsScreen extends ConsumerWidget {
   /// Creates the screen.
   const SettingsScreen({super.key});
 
+  Future<void> _openDetail(
+    BuildContext context,
+    String title,
+    Widget child,
+  ) async {
+    final destination = await Navigator.of(context, rootNavigator: true)
+        .push<String>(
+          MaterialPageRoute(
+            builder: (context) => Scaffold(
+              appBar: ResponsiveAppBar(
+                title: title,
+                maxContentWidth: AppSizes.contentMaxWidth,
+              ),
+              body: child,
+            ),
+          ),
+        );
+    if (!context.mounted) return;
+    if (destination == helpRoute) context.go(helpRoute);
+    if (destination == settingsDiagnosticsRoute) {
+      await context.push<void>(settingsDiagnosticsRoute);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
+    final t = AppLocalizations.of(context)!;
     final prefs = ref.watch(preferencesControllerProvider);
-    final controller = ref.read(preferencesControllerProvider.notifier);
-    return Scaffold(
-      appBar: ResponsiveAppBar(
-        title: l10n.settingsTitle,
-        maxContentWidth: AppSizes.contentMaxWidth,
+    final themes = [
+      SectionRadioOption(
+        value: AppThemeMode.system,
+        label: t.settingsThemeSystem,
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.xxl,
-            ),
+      SectionRadioOption(
+        value: AppThemeMode.light,
+        label: t.settingsThemeLight,
+      ),
+      SectionRadioOption(value: AppThemeMode.dark, label: t.settingsThemeDark),
+    ];
+    Future<void> pickTheme() async {
+      final result = await showModalBottomSheet<AppThemeMode>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (context) => SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SectionHeader(label: l10n.settingsAppearanceSection),
-              const SizedBox(height: AppSpacing.sm),
+              SectionHeader(label: t.settingsAppearanceSection),
+              const SizedBox(height: AppSpacing.md),
               SectionRadioCard<AppThemeMode>(
+                options: themes,
                 value: prefs.themeMode,
-                onChanged: controller.setThemeMode,
-                options: [
-                  SectionRadioOption(
-                    value: AppThemeMode.system,
-                    label: l10n.settingsThemeSystem,
-                  ),
-                  SectionRadioOption(
-                    value: AppThemeMode.light,
-                    label: l10n.settingsThemeLight,
-                  ),
-                  SectionRadioOption(
-                    value: AppThemeMode.dark,
-                    label: l10n.settingsThemeDark,
-                  ),
-                ],
+                onChanged: (mode) => Navigator.pop(context, mode),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              SectionHeader(label: l10n.settingsLanguageSection),
-              const SizedBox(height: AppSpacing.sm),
-              AppCard(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_localeLabel(l10n, prefs.localeChoice)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push(settingsLanguageRoute),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              SectionHeader(label: l10n.settingsSecuritySection),
-              const SizedBox(height: AppSpacing.sm),
-              const AppLockSection(),
-              const SizedBox(height: AppSpacing.lg),
-              SectionHeader(label: l10n.backupSection),
-              const SizedBox(height: AppSpacing.sm),
-              AppCard(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.shield_outlined),
-                  title: Text(l10n.backupTitle),
-                  subtitle: Text(l10n.backupSettingsSubtitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push(settingsBackupRoute),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              SectionHeader(label: l10n.settingsAboutSection),
-              const SizedBox(height: AppSpacing.sm),
-              const AboutSection(),
-              const SizedBox(height: AppSpacing.lg),
-              SectionHeader(label: l10n.settingsDiagnosticSection),
-              const SizedBox(height: AppSpacing.sm),
-              const DiagnosticExportSection(),
-              const SizedBox(height: AppSpacing.xl),
-              SectionHeader(label: l10n.settingsDangerZoneSection),
-              const SizedBox(height: AppSpacing.sm),
-              const DangerZoneSection(),
             ],
           ),
+        ),
+      );
+      if (result != null && context.mounted) {
+        await ref
+            .read(preferencesControllerProvider.notifier)
+            .setThemeMode(result);
+      }
+    }
+
+    Widget link(
+      IconData icon,
+      String title,
+      String subtitle,
+      VoidCallback onTap,
+    ) {
+      return ListTile(
+        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      );
+    }
+
+    Widget heading(String label) => Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.md),
+      child: SectionHeader(label: label),
+    );
+
+    return Scaffold(
+      appBar: ResponsiveAppBar(
+        title: t.settingsTitle,
+        landing: true,
+        maxContentWidth: AppSizes.contentMaxWidth,
+      ),
+      body: ResponsiveContent(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.xxl,
+          ),
+          children: [
+            AppGroup(
+              children: [
+                link(
+                  Icons.light_mode_outlined,
+                  t.settingsAppearanceSection,
+                  themes
+                      .singleWhere((option) => option.value == prefs.themeMode)
+                      .label,
+                  pickTheme,
+                ),
+                link(
+                  Icons.language,
+                  t.settingsLanguageSection,
+                  _localeLabel(t, prefs.localeChoice),
+                  () => context.push(settingsLanguageRoute),
+                ),
+              ],
+            ),
+            heading(t.settingsSecuritySection),
+            AppGroup(
+              children: [
+                link(
+                  Icons.fingerprint,
+                  t.settingsAppLockTitle,
+                  prefs.appLockEnabled
+                      ? appLockTimeoutLabel(t, prefs.appLockTimeout)
+                      : t.settingsAppLockOff,
+                  () => _openDetail(
+                    context,
+                    t.settingsAppLockTitle,
+                    const AppLockSection(),
+                  ),
+                ),
+                link(
+                  Icons.lock_outline,
+                  t.backupTitle,
+                  t.backupSettingsSubtitle,
+                  () => context.push(settingsBackupRoute),
+                ),
+              ],
+            ),
+            heading(t.settingsDiagnosticSection),
+            AppGroup(
+              children: [
+                link(
+                  Icons.history,
+                  t.journalTitle,
+                  t.journalHint,
+                  () => context.push(settingsDiagnosticsRoute),
+                ),
+                link(
+                  Icons.monitor_heart_outlined,
+                  t.settingsExtendedDiagnostic,
+                  t.settingsDiagnosticReview,
+                  () => _openDetail(
+                    context,
+                    t.settingsExtendedDiagnostic,
+                    const DiagnosticExportSection(),
+                  ),
+                ),
+              ],
+            ),
+            heading(t.settingsApplication),
+            AppGroup(
+              children: [
+                link(
+                  Icons.info_outline,
+                  t.settingsAboutSection,
+                  t.settingsFullName,
+                  () => _openDetail(
+                    context,
+                    t.settingsAboutSection,
+                    const AboutSection(),
+                  ),
+                ),
+                link(
+                  Icons.code,
+                  t.scriptEditorTitle,
+                  t.settingsScriptsBody,
+                  () => context.push(settingsScriptsRoute),
+                ),
+              ],
+            ),
+            heading(t.settingsDangerZoneSection),
+            const DangerZoneSection(),
+          ],
         ),
       ),
     );

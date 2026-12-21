@@ -115,8 +115,10 @@ appropriate baseline after reviewing any script change; tests compare actual
 asset bytes. `.gitattributes` forces LF on shell assets so Windows checkouts
 produce the same hashes and executable scripts as Linux/macOS.
 
-The package module ships once under `common/modules/10_install_pkgs.sh`.
-Its upload path and original storage ID remain `modules/10_install_pkgs.sh`.
+All 15 numbered installer modules ship once under `common/modules/`.
+Each retains its `modules/<filename>` upload path and original storage ID.
+For example, the physical asset `common/modules/10_install_pkgs.sh` maps to
+`modules/10_install_pkgs.sh` for upload and existing shared overrides.
 The editor also exposes distribution and release paths. These are local
 overrides with distinct IDs, never additional executable files on the server.
 For example, Debian 13 uses its own customization, then the Debian one,

@@ -1,5 +1,9 @@
 import 'package:fav/core/errors/app_exception.dart';
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_adaptive_dialog.dart';
+import 'package:fav/core/widgets/app_banner.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/app_group.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/servers/application/apt_transaction.dart';
@@ -140,39 +144,96 @@ class _AptMaintenanceDialogState extends ConsumerState<AptMaintenanceDialog> {
       AptState.reboot => t.aptReboot,
       AptState.unknown || AptState.idle => t.aptUncertain,
     };
-    return AlertDialog(
-      title: Text(review ? '$title · ${result.changes.length}' : title),
-      content: review
+    final header = AppFeatureHeader(
+      icon: _last
+          ? Icons.history
+          : result == null
+          ? Icons.tune
+          : Icons.inventory_2_outlined,
+      title: review ? '$title · ${result.changes.length}' : title,
+      subtitle: widget.server.host,
+    );
+    final running = result?.state.running ?? false;
+    return AppAdaptiveDialog(
+      body: review
           ? PackagePlanList(
               changes: result.changes,
-              hint: '${widget.server.host}\n$message',
+              header: header,
+              hint: message,
+              approval: true,
             )
           : SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    widget.server.host,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  if (result?.state.running ?? false) ...[
-                    const LinearProgressIndicator(),
-                    const SizedBox(height: AppSpacing.sm),
-                  ],
-                  Text(message),
+                  header,
+                  const SizedBox(height: AppSpacing.lg),
                   if (result == null) ...[
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(t.aptWhole),
-                      subtitle: Text(_system ? t.aptPlanShared : t.aptFav),
-                      value: _system,
-                      onChanged: (value) => setState(() => _system = value),
+                    RadioGroup<bool>(
+                      groupValue: _system,
+                      onChanged: (value) {
+                        if (value != null) setState(() => _system = value);
+                      },
+                      child: AppGroup(
+                        children: [
+                          RadioListTile<bool>(
+                            controlAffinity: ListTileControlAffinity.trailing,
+                            title: Text(t.aptFav),
+                            value: false,
+                          ),
+                          RadioListTile<bool>(
+                            controlAffinity: ListTileControlAffinity.trailing,
+                            title: Text(t.aptWhole),
+                            subtitle: Text(t.aptPlanShared),
+                            value: true,
+                          ),
+                        ],
+                      ),
                     ),
-                    TextButton(
-                      onPressed: () => _start(last: true),
-                      child: Text(t.aptLast),
+                    const SizedBox(height: AppSpacing.md),
+                    AppBanner(
+                      message: message,
+                      icon: _system ? Icons.warning_amber : Icons.lock_outline,
+                      variant: _system
+                          ? AppBannerVariant.warning
+                          : AppBannerVariant.info,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppGroup(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.history),
+                          title: Text(t.aptLast),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _start(last: true),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    if (running) ...[
+                      const LinearProgressIndicator(),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    Semantics(
+                      liveRegion: true,
+                      child: AppBanner(
+                        message: message,
+                        variant: switch (result.state) {
+                          AptState.done => AppBannerVariant.success,
+                          AptState.health ||
+                          AptState.failed => AppBannerVariant.danger,
+                          AptState.preparing ||
+                          AptState.applying ||
+                          AptState.empty ||
+                          AptState.ready => AppBannerVariant.info,
+                          _ => AppBannerVariant.warning,
+                        },
+                        icon: result.state == AptState.done
+                            ? Icons.check_circle_outline
+                            : Icons.info_outline,
+                      ),
                     ),
                   ],
                 ],
@@ -188,14 +249,16 @@ class _AptMaintenanceDialogState extends ConsumerState<AptMaintenanceDialog> {
           ),
         ),
         if (result == null)
-          FilledButton(
+          FilledButton.icon(
             onPressed: () => _start(last: false),
-            child: Text(t.aptPrepare),
+            icon: const Icon(Icons.lock_outline),
+            label: Text(t.aptPrepare),
           ),
         if (review)
-          FilledButton(
+          FilledButton.icon(
             onPressed: () => _run(approved: result),
-            child: Text(t.aptApply),
+            icon: const Icon(Icons.download_outlined),
+            label: Text(t.aptApply),
           ),
       ],
     );

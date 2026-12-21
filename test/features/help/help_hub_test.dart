@@ -1,6 +1,5 @@
 import 'package:fav/features/help/presentation/help_hub_screen.dart';
 import 'package:fav/features/help/presentation/widgets/help_category_tile.dart';
-import 'package:fav/features/help/presentation/widgets/help_coffee_card.dart';
 import 'package:fav/features/help/presentation/widgets/help_featured_card.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,7 +43,45 @@ void main() {
     await tester.pumpWidget(_wrap(const HelpHubScreen()));
     await tester.pumpAndSettle();
     expect(find.byType(HelpFeaturedCard), findsOneWidget);
-    expect(find.byType(HelpCategoryTile), findsNWidgets(6));
-    expect(find.byType(HelpCoffeeCard), findsOneWidget);
+    expect(find.byType(HelpCategoryTile), findsNWidgets(7));
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    // A heading merged into the guide moves its accessibility target over
+    // unrelated categories lower on the screen.
+    expect(find.bySemanticsLabel('Get involved'), findsOneWidget);
+    final node = tester.getSemantics(find.byType(HelpFeaturedCard));
+    expect(node.label, contains('5-step guide'));
+    expect(
+      node.rect.height,
+      lessThanOrEqualTo(
+        tester.getSize(find.byType(HelpFeaturedCard)).height + 1,
+      ),
+    );
+  });
+  testWidgets('narrow search supports large text and clearing an empty query', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _wrap(
+        const MediaQuery(
+          data: MediaQueryData(
+            size: Size(320, 680),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: HelpHubScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'xyz-nothing');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No results'), findsOneWidget);
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    expect(find.byType(HelpFeaturedCard), findsOneWidget);
   });
 }

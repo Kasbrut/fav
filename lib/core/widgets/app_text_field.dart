@@ -1,5 +1,4 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -90,7 +89,13 @@ class _AppTextFieldState extends State<AppTextField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(label: widget.label),
+        Text(
+          widget.label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         const SizedBox(height: AppSpacing.sm),
         Semantics(
           textField: true,

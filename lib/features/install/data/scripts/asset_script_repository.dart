@@ -22,8 +22,12 @@ class ScriptEntry {
 /// Shared implementation with independently editable distribution scopes.
 const kPackageModule = 'modules/10_install_pkgs.sh';
 
-/// Modules sharing a verified original with per-release customization.
-const Set<String> scopedModules = {kPackageModule};
+/// Only the numbered installer modules have distribution and release scopes.
+/// Derive them from the deployed manifest so teardown, SSH recovery and the
+/// shared libraries stay outside target selection.
+final Set<String> scopedModules = Set.unmodifiable(
+  kScriptManifest.where((path) => path.startsWith('modules/')),
+);
 
 /// Keep the deployed layout and the historical identity independent of where
 /// the app bundles the original.

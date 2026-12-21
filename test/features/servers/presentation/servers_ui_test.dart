@@ -11,6 +11,7 @@ import 'package:fav/features/install/data/ssh/host_key_store.dart';
 import 'package:fav/features/install/domain/install_run.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/features/servers/data/server_probe.dart';
+import 'package:fav/features/servers/presentation/widgets/server_card.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../support/fake_preferences_repository.dart';
 import '../../../support/in_memory_secure_store.dart';
 import '../../../support/server_fakes.dart';
+import '../../../support/widget_harness.dart';
 
 /// A minimal interrupted run targeting [serverId], for banner tests.
 InstallRun _runFor(String serverId) => InstallRun(
@@ -83,7 +85,7 @@ void main() {
     expect(cta, findsOneWidget);
     await tester.tap(cta);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.fieldServerName.toUpperCase()), findsOneWidget);
+    expect(find.text(l10n.fieldServerName), findsOneWidget);
   });
 
   testWidgets('lists the registered servers', (tester) async {
@@ -91,6 +93,62 @@ void main() {
     await repository.save(testServer(label: 'vps-amsterdam'));
     await pumpApp(tester, repository);
     expect(find.text('vps-amsterdam'), findsOneWidget);
+  });
+
+  testWidgets('long identities wrap and history is distinct from removal', (
+    tester,
+  ) async {
+    final t = await loadEn();
+    final server = hardenedServerWithAppKey().copyWith(
+      label: 'Frankfurt – branch office and remote access',
+      host: '2001:db8:1234:5678:1234:5678:abcd:abcd',
+      metadata: testMetadata(),
+      lastSeenAt: DateTime.now(),
+    );
+    var history = 0;
+    await pumpThemed(
+      tester,
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+        child: SingleChildScrollView(
+          child: ServerCard(
+            server: server,
+            onTap: () => fail('Unexpected detail navigation'),
+            onRemove: () => fail('Unexpected removal'),
+            onHistory: () => history++,
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('wgadmin@[${server.host}]:22'), findsOneWidget);
+    expect(find.textContaining(t.metaLastSeen), findsOneWidget);
+    expect(find.text('Debian 12'), findsOneWidget);
+    await tester.ensureVisible(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text(t.actionRemoveServer), findsOneWidget);
+    await tester.tap(find.text(t.historyOpenTooltip));
+    await tester.pumpAndSettle();
+    expect(history, 1);
+  });
+
+  testWidgets('the probe timestamp remains visible with system data folded', (
+    tester,
+  ) async {
+    final t = await loadEn();
+    final repository = FakeServerRepository();
+    final data = testMetadata();
+    await repository.save(testServer().copyWith(metadata: data));
+    await pumpApp(tester, repository);
+    await tester.tap(find.text('vps-test'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2026'), findsOneWidget);
+    expect(find.text(data.kernelVersion), findsNothing);
+    await tester.tap(find.text(t.detailSectionSystem));
+    await tester.pumpAndSettle();
+    expect(find.text(data.kernelVersion), findsOneWidget);
+    expect(find.text(data.prettyName), findsOneWidget);
   });
 
   testWidgets('the card overflow menu opens the teardown modal', (
@@ -102,6 +160,7 @@ void main() {
     await pumpApp(tester, repository);
 
     // Visible, accessible alternative to the swipe gesture.
+    await tester.ensureVisible(find.byIcon(Icons.more_vert));
     await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.actionRemoveServer));
@@ -174,7 +233,7 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
-    expect(find.text(l10n.fieldServerName.toUpperCase()), findsOneWidget);
+    expect(find.text(l10n.fieldServerName), findsOneWidget);
   });
 
   testWidgets('the add form rejects an empty submission', (tester) async {
@@ -216,7 +275,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldServerName.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldServerName),
       'new-vps',
     );
     await tester.enterText(
@@ -224,11 +283,11 @@ void main() {
       '203.0.113.9',
     );
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldUsername.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldUsername),
       'deploy',
     );
     await tester.enterText(
-      find.widgetWithText(AppTextField, l10n.fieldPassword.toUpperCase()),
+      find.widgetWithText(AppTextField, l10n.fieldPassword),
       'password',
     );
     await tester.tap(find.text(l10n.actionConnectInstall));
@@ -246,7 +305,13 @@ void main() {
     await tester.tap(find.text('vps-amsterdam'));
     await tester.pumpAndSettle();
 
-    expect(find.text(l10n.detailSectionSystem.toUpperCase()), findsOneWidget);
+    expect(find.text(l10n.detailSectionSystem), findsOneWidget);
+    // SelectableText exposes the endpoint as its value. Android only reads
+    // that value when the heading and state are merged into the same node.
+    expect(find.bySemanticsLabel('vps-amsterdam'), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.statusNotInstalled), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.lastSeenNever), findsOneWidget);
+    expect(find.byType(SelectableText), findsWidgets);
   });
 
   testWidgets('re-probing a server reports success', (tester) async {
@@ -285,11 +350,18 @@ void main() {
     expect(find.text('vps-amsterdam'), findsOneWidget);
     expect(find.text('home-lab'), findsOneWidget);
 
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
     await tester.enterText(find.byType(AppSearchField), 'amsterdam');
     await tester.pumpAndSettle();
 
     expect(find.text('vps-amsterdam'), findsOneWidget);
     expect(find.text('home-lab'), findsNothing);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('home-lab'), findsOneWidget);
   });
 
   testWidgets('the search field shows an empty-result message', (tester) async {
@@ -298,6 +370,8 @@ void main() {
     await repository.save(testServer(label: 'vps-amsterdam'));
     await pumpApp(tester, repository);
 
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(AppSearchField), 'no-such-server');
     await tester.pumpAndSettle();
 

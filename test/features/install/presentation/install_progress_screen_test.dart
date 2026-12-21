@@ -119,7 +119,10 @@ void main() {
     ) async {
       final l10n = await loadEn();
       await pumpSuccess(tester, InstallRunning(hardeningRun(status)));
-      expect(find.text(l10n.stepHardening), findsOneWidget);
+      expect(
+        find.text(l10n.stepHardening),
+        findsNWidgets(status == StepStatus.running ? 2 : 1),
+      );
       expect(find.text('Apply hardening'), findsNothing);
       expect(find.text(l10n.hardeningApplied), findsNothing);
       expect(find.text(l10n.installSuccessTitle), findsNothing);

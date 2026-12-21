@@ -1,6 +1,6 @@
 # Recursos
 
-Links externos para se aprofundar. Tocar em qualquer link pede confirmação antes de abrir o seu navegador.
+O FAV pede sua confirmação antes de abrir um link no navegador. Algumas páginas estão em inglês.
 
 ## Sobre o WireGuard
 
@@ -13,12 +13,12 @@ Links externos para se aprofundar. Tocar em qualquer link pede confirmação ant
 - [SSH no wiki do Debian](https://wiki.debian.org/SSH)
 - [Manual do `ssh(1)`](https://man.openbsd.org/ssh)
 
-## Sobre firewalls
+## Firewalls
 
 - [UFW na documentação do Ubuntu Server](https://documentation.ubuntu.com/server/how-to/security/firewalls/)
 - [Tutorial de iptables](https://www.netfilter.org/documentation/HOWTO/packet-filtering-HOWTO.html)
 
-## Privacidade e self-hosting
+## Privacidade e hospedagem própria
 
-- [Privacy Guides — visão geral sobre VPN](https://www.privacyguides.org/en/vpn/)
+- [Privacy Guides · visão geral sobre VPN](https://www.privacyguides.org/en/vpn/)
 - [r/selfhosted no Reddit](https://www.reddit.com/r/selfhosted/)

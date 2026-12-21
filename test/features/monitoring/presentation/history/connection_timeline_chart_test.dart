@@ -1,6 +1,7 @@
 import 'package:fav/core/theme/app_text_theme.dart';
 import 'package:fav/features/monitoring/domain/connection_session.dart';
 import 'package:fav/features/monitoring/presentation/history/connection_timeline_chart.dart';
+import 'package:fav/features/monitoring/presentation/history/history_detail_sheet.dart';
 import 'package:fav/features/peers/application/peers_controller.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
 import 'package:fav/features/peers/domain/peer.dart';
@@ -30,6 +31,48 @@ ConnectionSession _session(String pk, DateTime start, {DateTime? end}) =>
 void main() {
   final windowEnd = DateTime.utc(2026, 5, 27, 12);
   final windowStart = windowEnd.subtract(const Duration(hours: 1));
+
+  testWidgets('adjacent short sessions remain individually accessible', (
+    tester,
+  ) async {
+    final sessions = [
+      _session(
+        'KEY_A',
+        windowStart,
+        end: windowStart.add(const Duration(seconds: 2)),
+      ),
+      _session(
+        'KEY_A',
+        windowStart.add(const Duration(seconds: 3)),
+        end: windowStart.add(const Duration(seconds: 7)),
+      ),
+    ];
+    await pumpThemed(
+      tester,
+      ProviderScope(
+        overrides: [
+          peerRepositoryProvider.overrideWithValue(
+            StaticPeerRepository([
+              _peer(id: 'p', label: 'Phone', publicKey: 'KEY_A'),
+            ]),
+          ),
+        ],
+        child: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showHistorySessions(context, 'srv', sessions),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Phone'), findsNWidgets(2));
+    await tester.tap(find.textContaining('0m 2s'));
+    await tester.pumpAndSettle();
+    expect(find.text('0m 2s'), findsOneWidget);
+    expect(find.text('0m 4s'), findsNothing);
+  });
 
   testWidgets('renders labels for known peers, short pubkey for unknown', (
     tester,

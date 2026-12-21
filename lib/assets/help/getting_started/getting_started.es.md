@@ -1,39 +1,35 @@
 # Tu primer servidor
 
-Una guía paso a paso — no se requiere experiencia previa.
+Prepara el servidor, instala WireGuard y conecta tu primer dispositivo.
 
-## 1. Consigue una máquina virtual
+## 1. Elige un servidor
 
-Una máquina virtual (a menudo llamada VPS) es un pequeño ordenador que funciona en un centro de datos y está siempre encendido. Lo alquilas por meses a un proveedor en la nube como Linode, DigitalOcean, Hetzner o Vultr. El plan más económico (normalmente 1 núcleo de CPU compartido y 1 GB de RAM) es más que suficiente para ejecutar una [VPN](glossary://vpn) personal.
+Dedica un servidor a tu [VPN](glossary://vpn), por ejemplo un servidor virtual privado (VPS). Usa Debian 12 o 13, o Ubuntu 24.04 o 26.04, con systemd, Bash, APT y acceso a los repositorios de paquetes. FAV modifica la red del servidor. Evita las máquinas que ya alojan otros servicios.
 
-Cuando pidas el servidor, elige la última versión estable de Debian o Ubuntu como sistema operativo. Anota tres cosas antes de cerrar el panel de control del proveedor: la dirección IP pública del servidor, el nombre de usuario de acceso (normalmente `root`) y la contraseña que te proporciona el proveedor.
+Comprueba la dirección pública y el puerto [SSH](glossary://ssh). Necesitas una cuenta root o con permisos sudo y una contraseña de SSH. Conserva el acceso a la consola de recuperación del proveedor.
 
-## 2. Abre el puerto de WireGuard
+## 2. Comprueba los puertos
 
-Un [firewall](glossary://firewall) es un filtro que decide qué conexiones de red se permiten entrar y salir de tu servidor. La mayoría de los proveedores en la nube aplican un firewall de forma predeterminada, y bloquea todos los puertos que no hayas abierto explícitamente. WireGuard se comunica a través de un [puerto UDP](glossary://udp-port) — el predeterminado es 51820 — así que necesitas añadir una regla de entrada que permita el tráfico UDP en ese puerto.
+Revisa el [cortafuegos](glossary://firewall) del proveedor y el del servidor. Permite conexiones SSH desde tu IP al puerto TCP elegido (22 por defecto) y tráfico de WireGuard desde los dispositivos al [puerto UDP](glossary://udp-port) elegido (51820 por defecto). Consulta **Cortafuegos y apertura de puertos** en Ayuda.
 
-Para obtener instrucciones paso a paso específicas de cada proveedor importante, consulta la entrada "Firewall y apertura de puertos" en esta sección de Ayuda. El panel de control de cada proveedor tiene un aspecto algo distinto, pero los pasos son los mismos: encuentra las reglas del firewall, añade una regla de entrada UDP para el puerto 51820 y guarda.
+## 3. Añade el servidor a FAV
 
-## 3. Añade el servidor a esta aplicación
+Elige **Añadir un servidor** e introduce los datos de conexión. Si cambiaste el puerto de WireGuard, indícalo en **Opciones avanzadas**. Pulsa **Conectar e instalar**.
 
-Abre Servidores y elige Añadir un servidor. Introduce la dirección IP pública, el puerto SSH (22 de forma predeterminada), el nombre de usuario y la contraseña del paso 1. Revisa Opciones avanzadas solo si necesitas cambiar el puerto de WireGuard, la subred, DNS, el refuerzo, la monitorización o la copia de seguridad; después elige Conectar e instalar.
+Compara la [huella](glossary://fingerprint) de la clave SSH del servidor con la de esa misma clave en la consola del proveedor. Si no coincide o tienes dudas, cancela la conexión.
 
-La aplicación se conecta a tu servidor por [SSH](glossary://ssh) — un canal cifrado — y te muestra de inmediato la [huella digital](glossary://fingerprint) del servidor. La huella digital es un código corto que identifica de forma única al servidor. Léela y confírmala solo si coincide con lo que ves en el panel de control de tu proveedor o en la salida de la consola. Una vez confirmada, la aplicación la recuerda y te avisará si alguna vez cambia — un cambio que no esperabas puede ser una señal de un problema de seguridad.
+## 4. Sigue la instalación
 
-## 4. Espera a la instalación
+FAV comprueba el servidor e inicia la instalación. Una vez en marcha, puede continuar en el servidor aunque cierres FAV. Vuelve a abrir la aplicación y comprueba el progreso antes de empezar de nuevo. Es posible que sudo vuelva a pedir la contraseña.
 
-Después de confirmar la huella digital, FAV comprueba el servidor e inicia la instalación. Esta continúa en el servidor si cierras la aplicación. Vuelve a abrir FAV para recuperar el progreso; sudo puede solicitar la contraseña de nuevo.
+## 5. Conecta un dispositivo
 
-## 5. Añade tu primer peer
+Abre el primer perfil creado durante la instalación. En el mismo dispositivo, guarda el archivo `.conf` e impórtalo en WireGuard. En otro dispositivo también puedes escanear el código QR desde WireGuard si ofrece esa opción. El archivo y el código contienen una clave privada. No los publiques.
 
-La instalación crea un primer perfil de cliente. Para crear otro, usa Añadir peer en los detalles del servidor. En el mismo dispositivo, guarda o comparte el archivo .conf y ábrelo con WireGuard. Para importarlo en otro dispositivo, abre WireGuard allí, elige la opción de importar mediante QR y escanea el código que muestra FAV.
+Activa el túnel en WireGuard y prueba la conexión. Para cada dispositivo adicional, elige **Añadir peer** en los detalles del servidor e importa su propio perfil.
 
-Revisa el túnel importado, guárdalo y actívalo. Las etiquetas exactas varían según la plataforma y la versión de WireGuard; los detalles del peer incluyen instrucciones específicas para cada plataforma.
+## IPv6 y protección de la conexión
 
-Tu tráfico ahora usa las rutas predeterminadas IPv4 e IPv6 del perfil a través de tu propio servidor.
+Los perfiles v2 dirigen IPv4 e IPv6 al túnel. Si FAV no puede comprobar la delegación de un prefijo `/64` y la ruta de retorno, usa direcciones IPv6 locales (ULA) y el servidor rechaza el tráfico IPv6 del túnel.
 
-## IPv6 y seguridad de los perfiles
-
-FAV elige IPv6 automáticamente. Con un `/64` delegado por el proveedor y una ruta de retorno verificada usa IPv6 enrutado. De lo contrario usa una ULA persistente: el perfil sigue capturando IPv6, pero el servidor lo rechaza en vez de permitir un respaldo directo. No hay opción de omitir IPv6.
-
-Esto verifica la configuración del servidor y el perfil generado por FAV, no el dispositivo que lo importa. Exportar, declarar una importación o ver un handshake no demuestra rutas del cliente, interruptor de seguridad ni protección cuando la VPN se detiene. En Android activa VPN siempre activa y Bloquear conexiones sin VPN de WireGuard solo si están disponibles y valídalas en ese dispositivo. En otras plataformas configura y prueba por separado la protección del cliente/SO. Los códigos QR y archivos .conf contienen claves privadas: compártelos solo con el dispositivo previsto.
+Incluso tras un intercambio de claves, FAV no puede comprobar las rutas del dispositivo ni bloquear conexiones fuera de la VPN. Si necesitas ese bloqueo, configúralo y pruébalo en cada dispositivo. En Android busca las opciones de VPN siempre activa y bloqueo de conexiones sin VPN para WireGuard.

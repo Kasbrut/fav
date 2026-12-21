@@ -70,9 +70,11 @@ class StatusBadge extends StatelessWidget {
             Icon(icon, size: 13, color: foreground),
             const SizedBox(width: AppSpacing.xs),
           ],
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(color: foreground),
+          Flexible(
+            child: Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(color: foreground),
+            ),
           ),
         ],
       ),

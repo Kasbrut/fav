@@ -33,9 +33,11 @@ of silently accepting a potentially different server.
   keys, pre-shared keys and server-identifying values.
 - The diagnostic journal uses a separate encrypted Hive box with the local
   database key. Only typed events, UTC timestamps, severity, canonical
-  installer steps and optional catalogue codes are eligible.
-  Text logs and SSH output are never copied
-  into this box. It is excluded from configuration backups. Entries expire
+  installer steps, APT phases and catalogue error codes are eligible.
+  Package checks and maintenance record predefined outcomes without server
+  identifiers, package names, versions, request IDs or command output.
+  Older app versions may discard unfamiliar events when opening the journal.
+  Text logs and SSH output are excluded. It is excluded from configuration backups. Entries expire
   after seven days and are pruned on open, periodically and before reads.
   A conservative 10 MiB budget evicts the oldest entries first.
 - Settings previews exactly the selected JSON lines before generating a ZIP

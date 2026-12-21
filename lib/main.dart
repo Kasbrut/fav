@@ -2,11 +2,13 @@ import 'package:fav/app.dart';
 import 'package:fav/core/diagnostics/diagnostic_journal.dart';
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/core/persistence/secure_store.dart';
+import 'package:fav/features/peers/application/first_peer_label.dart';
 import 'package:fav/features/peers/data/hive_peer_repository.dart';
 import 'package:fav/features/peers/data/legacy_peer_migrator.dart';
 import 'package:fav/features/peers/data/secure_peer_secret_repository.dart';
 import 'package:fav/features/servers/data/hive_server_repository.dart';
 import 'package:fav/features/settings/application/backup_service.dart';
+import 'package:fav/features/settings/application/preference_mappers.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/data/preferences_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,22 +18,24 @@ import 'package:material_ui/material_ui.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final AppDatabase database;
+  final PreferencesRepository preferences;
   try {
     database = await bootstrapAppDatabase();
     final secureStore = createSecureStore();
     await BackupService(database, secureStore).recoverInterruptedRestore();
-    // Multi-peer v1.1: migrate any legacy `client_profile:<serverId>` entries
-    // into the new peers box + `client_profile:<peerId>` layout. Idempotent —
-    // re-running on a fully-migrated install is a no-op. We use a stable
-    // English label "First client" so the persisted value does not depend on
-    // the OS locale at upgrade time; users can rename peers in-app.
+    preferences = PreferencesRepository(database.preferencesBox);
+    // Migrate only legacy profiles that have no matching peer yet.
     final migrator = LegacyPeerMigrator(
       serverRepository: HiveServerRepository(database.serversBox),
       peerRepository: HivePeerRepository(database.peersBox),
       peerSecretRepository: SecurePeerSecretRepository(secureStore),
       secureStore: secureStore,
     );
-    await migrator.migrate(firstClientLabel: 'First client');
+    await migrator.migrate(
+      firstClientLabel: firstPeerLabel(
+        preferences.readSync().localeChoice.toLocale(),
+      ),
+    );
     await diagnosticJournal.open(secureStore);
   } on Object catch (error) {
     // A keystore-key/Hive mismatch (e.g. an OS backup restored onto another
@@ -48,9 +52,7 @@ Future<void> main() async {
       retry: (_, _) => null,
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
-        preferencesRepositoryProvider.overrideWithValue(
-          PreferencesRepository(database.preferencesBox),
-        ),
+        preferencesRepositoryProvider.overrideWithValue(preferences),
       ],
       child: const WireguardProvisionerApp(),
     ),

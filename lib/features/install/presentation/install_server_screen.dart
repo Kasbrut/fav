@@ -1,22 +1,17 @@
 import 'dart:async';
 
-import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/utils/password_strength.dart';
-import 'package:fav/core/utils/validators.dart';
-import 'package:fav/core/widgets/app_banner.dart';
-import 'package:fav/core/widgets/app_text_field.dart';
-import 'package:fav/core/widgets/password_strength_bar.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/app_page_body.dart';
 import 'package:fav/core/widgets/primary_button.dart';
-import 'package:fav/core/widgets/responsive_content.dart';
-import 'package:fav/core/widgets/secondary_button.dart';
 import 'package:fav/features/install/application/install_form_controller.dart';
+import 'package:fav/features/install/presentation/install_credentials.dart';
 import 'package:fav/features/install/presentation/install_launch.dart';
+import 'package:fav/features/install/presentation/install_options_tile.dart';
 import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Starts the WireGuard installation on an already-registered server.
@@ -110,9 +105,7 @@ class _InstallServerScreenState extends ConsumerState<InstallServerScreen> {
       appBar: AppBar(title: Text(l10n.actionInstallWireguard)),
       body: server == null
           ? const Center(child: CircularProgressIndicator())
-          : SafeArea(
-              child: ResponsiveContent(child: _form(context, l10n, server)),
-            ),
+          : _form(context, l10n, server),
     );
   }
 
@@ -120,84 +113,32 @@ class _InstallServerScreenState extends ConsumerState<InstallServerScreen> {
     final isRootLogin = server.username == 'root';
     return Form(
       key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+      child: AppPageBody(
+        action: PrimaryButton(
+          label: l10n.actionInstallWireguard,
+          icon: Icons.download,
+          isLoading: _isLaunching,
+          onPressed: _isLaunching
+              ? null
+              : () => unawaited(_startInstall(server)),
+        ),
+
         children: [
-          Text(
-            '${server.username}@${server.host}:${server.sshPort}',
-            style: Theme.of(context).textTheme.titleMedium,
+          AppFeatureHeader(
+            icon: Icons.dns_outlined,
+            title: server.label,
+            subtitle: '${server.username}@${server.host}:${server.sshPort}',
           ),
           const SizedBox(height: AppSpacing.lg),
-          AppTextField(
-            label: l10n.fieldPassword,
-            controller: _password,
-            obscureText: true,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            validator: (value) => isValidLoginPassword(value ?? '')
-                ? null
-                : l10n.validationPassword,
+          InstallCredentials(
+            password: _password,
+            isRootLogin: isRootLogin,
+            newUsername: _newUsername,
+            newPassword: _newPassword,
+            confirmPassword: _confirmPassword,
           ),
-          if (isRootLogin) ...[
-            const SizedBox(height: AppSpacing.xl),
-            AppBanner(
-              variant: AppBannerVariant.warning,
-              icon: Icons.warning_amber,
-              title: l10n.sectionCreateUser,
-              message: l10n.sectionCreateUserHint,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppTextField(
-              label: l10n.fieldNewUsername,
-              controller: _newUsername,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              validator: (value) => isValidNewUsername(value?.trim() ?? '')
-                  ? null
-                  : l10n.validationNewUsername,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppTextField(
-              label: l10n.fieldNewPassword,
-              controller: _newPassword,
-              obscureText: true,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              validator: (value) => isValidNewPassword(value ?? '')
-                  ? null
-                  : l10n.validationNewPassword,
-              helper:
-                  _newPassword.text.isEmpty ||
-                      !isValidNewPassword(_newPassword.text)
-                  ? null
-                  : PasswordStrengthBar(
-                      strength: evaluatePasswordStrength(_newPassword.text),
-                    ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppTextField(
-              label: l10n.fieldConfirmPassword,
-              controller: _confirmPassword,
-              obscureText: true,
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              validator: (value) =>
-                  passwordsMatch(_newPassword.text, value ?? '')
-                  ? null
-                  : l10n.validationConfirmPassword,
-            ),
-          ],
           const SizedBox(height: AppSpacing.lg),
-          SecondaryButton(
-            label: l10n.actionAdvanced,
-            icon: Icons.tune,
-            onPressed: () => context.push(advancedFormRoute),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(
-            label: l10n.actionInstallWireguard,
-            icon: Icons.download,
-            isLoading: _isLaunching,
-            onPressed: _isLaunching
-                ? null
-                : () => unawaited(_startInstall(server)),
-          ),
+          const InstallOptionsTile(),
         ],
       ),
     );

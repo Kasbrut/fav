@@ -1,6 +1,6 @@
 # Ressourcen
 
-Externe Links zum tieferen Einstieg. Beim Antippen eines Links wird vor dem Öffnen deines Browsers eine Bestätigung verlangt.
+Diese Links führen zu externen Seiten. FAV fragt dich, bevor es den Browser öffnet.
 
 ## Über WireGuard
 

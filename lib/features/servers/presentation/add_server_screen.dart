@@ -2,19 +2,17 @@ import 'dart:async';
 
 import 'package:fav/core/router/app_router.dart';
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/utils/password_strength.dart';
 import 'package:fav/core/utils/validators.dart';
-import 'package:fav/core/widgets/app_banner.dart';
+import 'package:fav/core/widgets/app_page_body.dart';
 import 'package:fav/core/widgets/app_text_field.dart';
-import 'package:fav/core/widgets/password_strength_bar.dart';
 import 'package:fav/core/widgets/primary_button.dart';
-import 'package:fav/core/widgets/responsive_content.dart';
 import 'package:fav/core/widgets/secondary_button.dart';
-import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/help/presentation/error_help_link.dart';
 import 'package:fav/features/install/application/install_form_controller.dart';
 import 'package:fav/features/install/domain/ssh_client.dart';
+import 'package:fav/features/install/presentation/install_credentials.dart';
 import 'package:fav/features/install/presentation/install_launch.dart';
+import 'package:fav/features/install/presentation/install_options_tile.dart';
 import 'package:fav/features/servers/application/add_server_controller.dart';
 import 'package:fav/features/servers/domain/host_key_fingerprint.dart';
 import 'package:fav/features/servers/domain/server.dart';
@@ -186,174 +184,77 @@ class _AddServerScreenState extends ConsumerState<AddServerScreen> {
       ),
       body: AbsorbPointer(
         absorbing: busy,
-        child: ResponsiveContent(
-          child: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.xxl,
-              ),
-              children: [
-                AppTextField(
-                  label: l10n.fieldServerName,
-                  controller: _label,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (value) => isValidServerLabel(value?.trim() ?? '')
-                      ? null
-                      : l10n.validationServerName,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _hostAndPortField(l10n),
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(
-                  label: l10n.fieldUsername,
-                  controller: _username,
-                  enabled: !_connectionLocked,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (value) =>
-                      isValidLoginUsername(value?.trim() ?? '')
-                      ? null
-                      : l10n.validationUsername,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(
-                  label: l10n.fieldPassword,
-                  controller: _password,
-                  obscureText: true,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (value) => isValidLoginPassword(value ?? '')
-                      ? null
-                      : l10n.validationPassword,
-                ),
-                if (_isRootLogin) ..._nonRootSection(l10n),
-                const SizedBox(height: AppSpacing.lg),
-                if (_connectionLocked) ...[
-                  SecondaryButton(
-                    label: l10n.actionEditConnection,
-                    icon: Icons.edit_outlined,
-                    onPressed: () => setState(() => _connectionLocked = false),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
+        child: Form(
+          key: _formKey,
+          child: AppPageBody(
+            action: PrimaryButton(
+              label: l10n.actionConnectInstall,
+              icon: Icons.arrow_forward,
+              onPressed: busy ? null : _submit,
+              isLoading: busy,
+            ),
+            children: [
+              if (_connectionLocked) ...[
                 SecondaryButton(
-                  label: l10n.actionAdvanced,
-                  icon: Icons.tune,
-                  onPressed: () => context.push(advancedFormRoute),
+                  label: l10n.actionEditConnection,
+                  icon: Icons.edit_outlined,
+                  onPressed: () => setState(() => _connectionLocked = false),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                PrimaryButton(
-                  label: l10n.actionConnectInstall,
-                  onPressed: busy ? null : _submit,
-                  isLoading: busy,
-                ),
               ],
-            ),
+              AppTextField(
+                label: l10n.fieldServerName,
+                controller: _label,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: (value) => isValidServerLabel(value?.trim() ?? '')
+                    ? null
+                    : l10n.validationServerName,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppTextField(
+                label: l10n.fieldHost,
+                controller: _host,
+                enabled: !_connectionLocked,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: (value) => isValidHostOrIp(value?.trim() ?? '')
+                    ? null
+                    : l10n.validationHost,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppTextField(
+                label: l10n.fieldSshPort,
+                controller: _port,
+                enabled: !_connectionLocked,
+                keyboardType: TextInputType.number,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: (value) => isValidPort(value?.trim() ?? '')
+                    ? null
+                    : l10n.validationPort,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppTextField(
+                label: l10n.fieldUsername,
+                controller: _username,
+                enabled: !_connectionLocked,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                validator: (value) => isValidLoginUsername(value?.trim() ?? '')
+                    ? null
+                    : l10n.validationUsername,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              InstallCredentials(
+                password: _password,
+                isRootLogin: _isRootLogin,
+                newUsername: _newUsername,
+                newPassword: _newPassword,
+                confirmPassword: _confirmPassword,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const InstallOptionsTile(),
+            ],
           ),
         ),
       ),
     );
-  }
-
-  /// Host and SSH port on a single row, sharing one caption (matches design).
-  Widget _hostAndPortField(AppLocalizations l10n) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(label: l10n.fieldHostAndPort),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 3,
-              child: Semantics(
-                textField: true,
-                label: l10n.fieldHost,
-                child: TextFormField(
-                  controller: _host,
-                  enabled: !_connectionLocked,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  decoration: InputDecoration(
-                    hintText: l10n.fieldHostHint,
-                    helperText: l10n.fieldHostHelper,
-                  ),
-                  validator: (value) => isValidHostOrIp(value?.trim() ?? '')
-                      ? null
-                      : l10n.validationHost,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Semantics(
-                textField: true,
-                label: l10n.fieldSshPort,
-                child: TextFormField(
-                  controller: _port,
-                  enabled: !_connectionLocked,
-                  keyboardType: TextInputType.number,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (value) => isValidPort(value?.trim() ?? '')
-                      ? null
-                      : l10n.validationPort,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  List<Widget> _nonRootSection(AppLocalizations l10n) {
-    return [
-      const SizedBox(height: AppSpacing.xl),
-      AppBanner(
-        variant: AppBannerVariant.warning,
-        icon: Icons.warning_amber,
-        title: l10n.sectionCreateUser,
-        message: l10n.sectionCreateUserHint,
-      ),
-      const SizedBox(height: AppSpacing.md),
-      AppTextField(
-        label: l10n.fieldNewUsername,
-        controller: _newUsername,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        validator: (value) => isValidNewUsername(value?.trim() ?? '')
-            ? null
-            : l10n.validationNewUsername,
-      ),
-      const SizedBox(height: AppSpacing.md),
-      AppTextField(
-        label: l10n.fieldNewPassword,
-        controller: _newPassword,
-        obscureText: true,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        validator: (value) =>
-            isValidNewPassword(value ?? '') ? null : l10n.validationNewPassword,
-        // Until the policy is satisfied, the field's single validation
-        // message explains the requirements. Showing a green strength bar at
-        // the same time would be contradictory for short but complex values.
-        helper:
-            _newPassword.text.isEmpty || !isValidNewPassword(_newPassword.text)
-            ? null
-            : PasswordStrengthBar(
-                strength: evaluatePasswordStrength(_newPassword.text),
-              ),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      AppTextField(
-        label: l10n.fieldConfirmPassword,
-        controller: _confirmPassword,
-        obscureText: true,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        validator: (value) => passwordsMatch(_newPassword.text, value ?? '')
-            ? null
-            : l10n.validationConfirmPassword,
-      ),
-    ];
   }
 }

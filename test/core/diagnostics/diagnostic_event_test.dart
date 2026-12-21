@@ -7,8 +7,15 @@ import 'package:logger/logger.dart';
 void main() {
   test('diagnostics expose only predefined fields and stable codes', () {
     for (final kind in DiagnosticKind.values) {
-      final event = DiagnosticEvent(kind);
-      expect(event.toMap(), {'event': kind.name, 'level': kind.level.name});
+      final event = DiagnosticEvent(
+        kind,
+        phase: kind.isApt ? AptPhase.prepare : null,
+      );
+      expect(event.toMap(), {
+        'event': kind.name,
+        'level': kind.level.name,
+        if (kind.isApt) 'phase': 'prepare',
+      });
     }
     const event = DiagnosticEvent(
       DiagnosticKind.installFailed,

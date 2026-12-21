@@ -97,7 +97,7 @@ void main() {
     expect(packagesForInstall(hardening: false), common);
     expect(packagesForInstall(hardening: true), {
       ...common,
-      ...packages('modules/80_hardening.sh'),
+      ...packages('common/modules/80_hardening.sh'),
     });
   });
 

@@ -1,4 +1,5 @@
 import 'package:fav/core/errors/app_exception.dart';
+import 'package:fav/core/utils/app_logger.dart';
 import 'package:fav/features/install/application/ssh_auth_resolver.dart';
 import 'package:fav/features/install/application/wireguard_port_reachability_service.dart';
 import 'package:fav/features/install/data/keys/ssh_key_repository.dart';
@@ -132,7 +133,13 @@ class ServerListController extends AsyncNotifier<List<Server>> {
       final scope = packageScope(server.copyWith(metadata: metadata));
       if (scope != null) {
         await ref.read(packageCheckProvider(scope).notifier).check(client);
-        if (systemPreview) preview = await previewSystemUpdates(client);
+        if (systemPreview) {
+          preview = await previewSystemUpdates(client);
+          simulationEvent(
+            preview.outcome,
+            system: true,
+          ).record(ref.read(loggerProvider));
+        }
       }
       await ref
           .read(serverRepositoryProvider)

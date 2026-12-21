@@ -1,15 +1,12 @@
 import 'package:fav/core/theme/app_dimens.dart';
-import 'package:fav/core/utils/relative_time.dart';
-import 'package:fav/core/widgets/app_card.dart';
-import 'package:fav/core/widgets/monospace_text.dart';
-import 'package:fav/core/widgets/status_badge.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
 import 'package:fav/features/servers/domain/server.dart';
-import 'package:fav/features/servers/presentation/widgets/server_state_indicator.dart';
+import 'package:fav/features/servers/presentation/widgets/server_identity.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Actions offered by a [ServerCard]'s overflow menu.
-enum _ServerCardAction { install, remove }
+enum _ServerCardAction { install, history, remove }
 
 /// A card showing a registered server in the server list (spec §9.1).
 class ServerCard extends StatelessWidget {
@@ -19,6 +16,7 @@ class ServerCard extends StatelessWidget {
     required this.onTap,
     this.onRemove,
     this.onInstall,
+    this.onHistory,
     super.key,
   });
 
@@ -37,124 +35,121 @@ class ServerCard extends StatelessWidget {
   /// is installed yet (failed install, or registered without installing).
   final VoidCallback? onInstall;
 
+  /// Quick access for installed servers, identical to the detail app bar.
+  final VoidCallback? onHistory;
+
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final metadata = server.metadata;
-    final installed = server.installation != null;
-    final hardened = server.installation?.hardeningApplied ?? false;
-    return AppCard(
-      onTap: onTap,
+    final t = AppLocalizations.of(context)!;
+    final danger = Theme.of(context).colorScheme.error;
+    final hasActions = onHistory != null || onInstall != null;
+    PopupMenuItem<_ServerCardAction> entry(
+      _ServerCardAction action,
+      IconData icon,
+      String label,
+    ) {
+      final color = action == _ServerCardAction.remove ? danger : null;
+      return PopupMenuItem<_ServerCardAction>(
+        value: action,
+        child: Row(
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Text(label, style: TextStyle(color: color)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final buttonStyle = TextButton.styleFrom(
+      foregroundColor: AppHeroSurface.foreground,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+    );
+    return AppHeroSurface(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              ServerStateIndicator(server: server),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  server.label,
-                  style: theme.textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (onRemove != null || onInstall != null)
-                PopupMenuButton<_ServerCardAction>(
-                  icon: const Icon(Icons.more_vert),
-                  padding: EdgeInsets.zero,
-                  onSelected: (action) => switch (action) {
-                    _ServerCardAction.install => onInstall!(),
-                    _ServerCardAction.remove => onRemove!(),
-                  },
-                  itemBuilder: (context) => [
-                    if (onInstall != null)
-                      PopupMenuItem<_ServerCardAction>(
-                        value: _ServerCardAction.install,
-                        child: Row(
-                          children: [
-                            const Icon(Icons.download),
-                            const SizedBox(width: AppSpacing.sm),
-                            Flexible(
-                              child: Text(
-                                l10n.actionInstallWireguard,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (onRemove != null)
-                      PopupMenuItem<_ServerCardAction>(
-                        value: _ServerCardAction.remove,
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.delete_outline,
-                              color: theme.colorScheme.error,
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(l10n.actionRemoveServer),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-            ],
+          InkWell(
+            onTap: onTap,
+            child: ServerIdentity(server: server),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          MonospaceText(
-            '${server.username}@${server.host}:${server.sshPort}',
-            selectable: false,
-            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          const Divider(
+            indent: AppSpacing.lg,
+            endIndent: AppSpacing.lg,
+            color: Colors.white24,
           ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    if (metadata != null)
-                      StatusBadge(
-                        label: '${metadata.osId} ${metadata.osVersion}',
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            child: Row(
+              children: [
+                if (hasActions)
+                  Expanded(
+                    child: TextButton.icon(
+                      onPressed: onHistory ?? onInstall,
+                      icon: Icon(
+                        onHistory == null
+                            ? Icons.download_outlined
+                            : Icons.history,
+                        size: 20,
                       ),
-                    StatusBadge(
-                      // The list only knows whether WireGuard is installed,
-                      // not whether the tunnel is up; running/connected status
-                      // lives on the detail screen. Reuse the detail screen's
-                      // factual installed label for one consistent vocabulary.
-                      label: hardened
-                          ? l10n.statusHardened
-                          : installed
-                          ? l10n.statusWireguardInstalled
-                          : l10n.statusNotInstalled,
-                      variant: hardened
-                          ? StatusBadgeVariant.success
-                          : installed
-                          ? StatusBadgeVariant.info
-                          : StatusBadgeVariant.neutral,
-                      icon: hardened
-                          ? Icons.verified_user_outlined
-                          : installed
-                          ? Icons.shield_outlined
-                          : Icons.dns_outlined,
+                      label: Text(
+                        onHistory == null
+                            ? t.actionInstallWireguard
+                            : t.serverShortHistory,
+                      ),
+                      style: buttonStyle,
                     ),
-                  ],
+                  ),
+                Expanded(
+                  child: TextButton.icon(
+                    style: buttonStyle,
+                    iconAlignment: IconAlignment.end,
+                    onPressed: onTap,
+                    label: Text(t.serverOpenDetails),
+                    icon: const Icon(Icons.arrow_forward, size: 20),
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                relativeTime(l10n, server.lastSeenAt),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+                if (hasActions || onRemove != null)
+                  PopupMenuButton<_ServerCardAction>(
+                    icon: const Icon(
+                      Icons.more_vert,
+                      color: AppHeroSurface.foreground,
+                    ),
+                    onSelected: (action) => switch (action) {
+                      _ServerCardAction.install => onInstall!(),
+                      _ServerCardAction.history => onHistory!(),
+                      _ServerCardAction.remove => onRemove!(),
+                    },
+                    itemBuilder: (context) => [
+                      if (onInstall != null)
+                        entry(
+                          _ServerCardAction.install,
+                          Icons.download,
+                          t.actionInstallWireguard,
+                        ),
+                      if (onHistory != null)
+                        entry(
+                          _ServerCardAction.history,
+                          Icons.timeline,
+                          t.historyOpenTooltip,
+                        ),
+                      if (hasActions && onRemove != null)
+                        const PopupMenuDivider(),
+                      if (onRemove != null)
+                        entry(
+                          _ServerCardAction.remove,
+                          Icons.delete_outline,
+                          t.actionRemoveServer,
+                        ),
+                    ],
+                  ),
+              ],
+            ),
           ),
         ],
       ),

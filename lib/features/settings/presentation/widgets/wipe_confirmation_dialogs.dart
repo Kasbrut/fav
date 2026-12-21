@@ -1,3 +1,4 @@
+import 'package:fav/features/settings/presentation/widgets/backup_dialog.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,8 +10,8 @@ class WipeConfirmationFlow {
     final l10n = AppLocalizations.of(context)!;
     final firstOk = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.settingsWipeDialog1Title),
+      builder: (ctx) => BackupDialog(
+        title: l10n.settingsWipeDialog1Title,
         content: Text(l10n.settingsWipeDialog1Body),
         actions: [
           TextButton(
@@ -60,19 +61,25 @@ class _WipeConfirmDialogState extends State<_WipeConfirmDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final word = l10n.settingsWipeConfirmWord;
-    return AlertDialog(
-      title: Text(l10n.settingsWipeDialog2Title),
+    return BackupDialog(
+      title: l10n.settingsWipeDialog2Title,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(l10n.settingsWipeDialog2Body(word)),
           const SizedBox(height: 16),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
-            onChanged: (_) => setState(() {}),
+          Semantics(
+            label: l10n.settingsWipeDialog2Body(word),
+            textField: true,
+            child: TextField(
+              autocorrect: false,
+              enableSuggestions: false,
+              controller: _controller,
+              autofocus: true,
+              decoration: const InputDecoration(border: OutlineInputBorder()),
+              onChanged: (_) => setState(() {}),
+            ),
           ),
         ],
       ),

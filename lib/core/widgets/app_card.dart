@@ -1,7 +1,7 @@
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A flat, bordered surface card matching the mockups (12 px radius).
+/// A flat, rounded surface for related content.
 ///
 /// When [onTap] is provided the whole card becomes tappable with an ink ripple.
 class AppCard extends StatelessWidget {

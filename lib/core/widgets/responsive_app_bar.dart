@@ -8,11 +8,15 @@ class ResponsiveAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     required this.maxContentWidth,
     this.actions = const [],
+    this.landing = false,
     super.key,
   });
 
   /// Text displayed in the bar.
   final String title;
+
+  /// Use the prominent title style for the three top-level destinations.
+  final bool landing;
 
   /// Maximum width shared with the screen body.
   final double maxContentWidth;
@@ -29,7 +33,18 @@ class ResponsiveAppBar extends StatelessWidget implements PreferredSizeWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 720) {
-          return AppBar(title: Text(title), actions: actions);
+          return AppBar(
+            title: Text(
+              title,
+              style: landing
+                  ? theme.textTheme.headlineSmall?.copyWith(
+                      fontSize: 30,
+                      letterSpacing: -.9,
+                    )
+                  : null,
+            ),
+            actions: actions,
+          );
         }
         return ColoredBox(
           color: theme.scaffoldBackgroundColor,

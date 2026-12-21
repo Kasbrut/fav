@@ -76,6 +76,36 @@ void main() {
     return tx;
   }
 
+  testWidgets('large text keeps review and cancel accessible on a phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final tx = await open(tester);
+    await tester.ensureVisible(find.text('Prepare plan'));
+    await tester.tap(find.text('Prepare plan'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('1 → 2'),
+      120,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 → 2').hitTestable(), findsOneWidget);
+    await tester.ensureVisible(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(tx.calls, ['fav', 'prepare']);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('review then cancel never installs, scoped by default', (
     tester,
   ) async {
@@ -109,7 +139,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      tester.widget<RadioGroup<bool>>(find.byType(RadioGroup<bool>)).groupValue,
       isFalse,
     );
   });

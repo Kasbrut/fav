@@ -1,5 +1,8 @@
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/utils/validators.dart';
+import 'package:fav/core/widgets/app_adaptive_dialog.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/app_text_field.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +31,7 @@ class _PeerRenameDialogState extends State<_PeerRenameDialog> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.currentLabel,
   );
-  String? _error;
+  bool _invalid = false;
 
   @override
   void dispose() {
@@ -37,10 +40,9 @@ class _PeerRenameDialogState extends State<_PeerRenameDialog> {
   }
 
   void _submit() {
-    final l10n = AppLocalizations.of(context)!;
     final value = _controller.text.trim();
     if (!isValidPeerLabel(value)) {
-      setState(() => _error = l10n.errPeerLabelInvalid);
+      setState(() => _invalid = true);
       return;
     }
     Navigator.of(context).pop(value);
@@ -49,23 +51,39 @@ class _PeerRenameDialogState extends State<_PeerRenameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(l10n.peerRenameDialogTitle),
-      content: Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.sm),
-        child: TextField(
-          controller: _controller,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: l10n.addPeerLabelLabel,
-            errorText: _error,
-          ),
-          onChanged: (_) {
-            if (_error != null) {
-              setState(() => _error = null);
-            }
-          },
-          onSubmitted: (_) => _submit(),
+    return AppAdaptiveDialog(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppFeatureHeader(
+              icon: Icons.drive_file_rename_outline,
+              title: l10n.peerRenameDialogTitle,
+              subtitle: widget.currentLabel,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppTextField(
+              controller: _controller,
+              label: l10n.addPeerLabelLabel,
+              autofocus: true,
+              helper: _invalid
+                  ? Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.errPeerLabelInvalid,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    )
+                  : null,
+              onChanged: (_) {
+                if (_invalid) setState(() => _invalid = false);
+              },
+              onFieldSubmitted: (_) => _submit(),
+            ),
+          ],
         ),
       ),
       actions: [

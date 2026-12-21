@@ -3,10 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fav/core/crypto/sha256_hasher.dart';
+import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/install/data/scripts/asset_script_repository.dart';
 import 'package:fav/features/install/data/scripts/effective_script_resolver.dart';
 import 'package:fav/features/install/data/scripts/hive_user_script_repository.dart';
+import 'package:fav/features/install/data/scripts/script_integrity.dart';
 import 'package:fav/features/install/domain/script_source.dart';
 import 'package:fav/features/install/domain/user_script.dart';
 import 'package:fav/features/install/domain/user_script_repository.dart';
@@ -21,16 +23,39 @@ import '../../../support/fake_effective_scripts.dart';
 import '../../../support/in_memory_user_script_repository.dart';
 import '../../../support/peer_script_bundle.dart';
 
+class _InterruptedRead extends InMemoryUserScriptRepository {
+  _InterruptedRead(super.seed);
+
+  bool fail = true;
+
+  @override
+  Future<UserScript?> getById(String id) {
+    if (fail && id != kOrchestratorScript) {
+      throw StateError('sensitive-storage-path');
+    }
+    return super.getById(id);
+  }
+}
+
 Future<void> _pumpEditor(
   WidgetTester tester, {
   UserScriptRepository? userScripts,
+  Future<ScriptBundle> Function()? verify,
+  bool pushed = false,
 }) async {
   final repo = userScripts ?? InMemoryUserScriptRepository();
   await tester.pumpWidget(
     ProviderScope(
+      retry: (_, _) => null,
       overrides: [
-        effectiveScriptResolverProvider.overrideWith(
-          (ref) async => fakeResolver(repo),
+        bootIntegrityProvider.overrideWith(
+          (ref) => verify?.call() ?? fakeInstallerBundle(),
+        ),
+        peerScriptSourceProvider.overrideWithValue(
+          PeerScriptSource(
+            bundle: FakePeerAssetBundle(),
+            expectedHashes: const {},
+          ),
         ),
         userScriptRepositoryProvider.overrideWithValue(repo),
       ],
@@ -38,7 +63,9 @@ Future<void> _pumpEditor(
         theme: lightTheme,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const ScriptEditorScreen(),
+        home: pushed ? const Text('Settings') : const ScriptEditorScreen(),
+        initialRoute: pushed ? '/editor' : '/',
+        routes: {'/editor': (_) => const ScriptEditorScreen()},
       ),
     ),
   );
@@ -51,12 +78,110 @@ Future<void> _typeScript(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+Future<TextEditingController> _selectAll(WidgetTester tester) async {
+  final field = find.byType(EditableText).first;
+  await tester.showKeyboard(field);
+  final controller = tester.widget<EditableText>(field).controller;
+  controller.selection = TextSelection(
+    baseOffset: 0,
+    extentOffset: controller.text.length,
+  );
+  await tester.pump();
+  return controller;
+}
+
+Future<void> _selectScopedFile(
+  WidgetTester tester,
+  String folder,
+  String path,
+) async {
+  await tester.tap(find.byIcon(Icons.unfold_more));
+  await tester.pumpAndSettle();
+  final sheet = find.byType(Scrollable).last;
+  await tester.scrollUntilVisible(find.text(folder), 200, scrollable: sheet);
+  await tester.pumpAndSettle();
+  expect(find.text(path), findsNothing);
+  await tester.tap(find.text(folder));
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(find.text(path), 200, scrollable: sheet);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(path));
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('a failed read hides details and retries with a fresh catalog', (
+    tester,
+  ) async {
+    final repo = _InterruptedRead([
+      UserScript.fromContent(
+        id: kOrchestratorScript,
+        content: '# partial',
+        createdAt: DateTime.utc(2026),
+      ),
+    ]);
+    await _pumpEditor(tester, userScripts: repo);
+    final strings = AppLocalizations.of(
+      tester.element(find.byType(ScriptEditorScreen)),
+    )!;
+    expect(find.textContaining('sensitive-storage-path'), findsNothing);
+    expect(find.text(strings.scriptImportFailed), findsOneWidget);
+    expect(find.text(strings.actionRetry), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    expect(find.byIcon(Icons.more_vert), findsNothing);
+
+    // Data read before the failure must not survive the next attempt.
+    repo.fail = false;
+    await repo.delete(kOrchestratorScript);
+    await tester.tap(find.text(strings.actionRetry));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.scriptImportFailed), findsNothing);
+    expect(find.text(strings.errScriptReview), findsNothing);
+    expect(find.text(strings.scriptEditorDefault), findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .controller
+          .text,
+      '# $kOrchestratorScript\n',
+    );
+  });
+
+  testWidgets('retry rechecks the bundle after a cached integrity failure', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await _pumpEditor(
+      tester,
+      verify: () async {
+        if (++attempts == 1) throw StateError('failed verification');
+        return fakeInstallerBundle();
+      },
+    );
+    final strings = AppLocalizations.of(
+      tester.element(find.byType(ScriptEditorScreen)),
+    )!;
+    expect(find.textContaining('failed verification'), findsNothing);
+    expect(find.byType(EditableText), findsNothing);
+    await tester.tap(find.text(strings.actionRetry));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(find.text(strings.scriptEditorDefault), findsOneWidget);
+  });
+
   testWidgets('opens with a Customize action and the Default badge', (
     tester,
   ) async {
     await _pumpEditor(tester);
 
+    final verify = find.ancestor(
+      of: find.text('Verify (SHA-256)'),
+      matching: find.byType(InkWell),
+    );
+    expect(
+      tester.getSize(verify).height,
+      greaterThanOrEqualTo(AppSizes.minTouchTarget),
+    );
     expect(find.text('Customize'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
     expect(find.text('Default'), findsOneWidget);
@@ -127,6 +252,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Back keeps the script draft until discard is confirmed', (
+    tester,
+  ) async {
+    final repo = InMemoryUserScriptRepository();
+    await _pumpEditor(tester, userScripts: repo, pushed: true);
+    await tester.tap(find.text('Customize'));
+    await tester.pumpAndSettle();
+    const draft = '# draft';
+    await _selectAll(tester);
+    await _typeScript(tester, draft);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    final t = AppLocalizations.of(tester.element(find.byType(AlertDialog)))!;
+    await tester.tap(find.text(t.actionKeepEditing));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .controller
+          .text,
+      draft,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.actionDiscard));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(await repo.getById('install_wireguard.sh'), isNull);
+  });
+
   testWidgets('Save persists an override keyed by the script path', (
     tester,
   ) async {
@@ -177,15 +333,9 @@ void main() {
     await tester.tap(find.text('Customize'));
     await tester.pumpAndSettle();
     final field = find.byType(EditableText).first;
-    await tester.showKeyboard(field);
-    final controller = tester.widget<EditableText>(field).controller;
+    final controller = await _selectAll(tester);
     const replacement = '# short\n';
     expect(controller.text.length, greaterThan(replacement.length));
-    controller.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: controller.text.length,
-    );
-    await tester.pump();
     await _typeScript(tester, replacement);
     expect(controller.text, replacement);
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
@@ -215,7 +365,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Suspicious patterns detected'), findsOneWidget);
+    expect(find.text('Commands to review'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
@@ -284,6 +434,29 @@ void main() {
     }
   });
 
+  testWidgets('switching a module destination keeps its inherited bytes', (
+    tester,
+  ) async {
+    const module = 'modules/60_firewall.sh';
+    await _pumpEditor(tester);
+    await _selectScopedFile(tester, 'Debian 13', 'debian/13/$module');
+    await tester.tap(find.text('System'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Ubuntu 24.04'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ubuntu 24.04'));
+    await tester.pumpAndSettle();
+    expect(find.text('ubuntu/24.04/$module'), findsOneWidget);
+    expect(find.text('Inherited from $module'), findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).first)
+          .controller
+          .text,
+      '# $module\n',
+    );
+  });
+
   testWidgets('scope preview distinguishes masked Debian releases', (
     tester,
   ) async {
@@ -296,15 +469,7 @@ void main() {
       ),
     ]);
     await _pumpEditor(tester, userScripts: repo);
-    await tester.tap(find.byIcon(Icons.unfold_more));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text(path),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text(path));
-    await tester.pumpAndSettle();
+    await _selectScopedFile(tester, 'Debian', path);
     expect(
       find.text(
         'Edits here apply to Debian 12. '
@@ -317,26 +482,19 @@ void main() {
   testWidgets('a release inherits, overrides and restores its parent', (
     tester,
   ) async {
-    const path = 'debian/13/$kPackageModule';
-    const parent = 'debian/$kPackageModule';
+    const module = 'modules/60_firewall.sh';
+    const path = 'debian/13/$module';
+    const parent = 'debian/$module';
     final repo = InMemoryUserScriptRepository([
       UserScript.fromContent(
         id: 'scope/$parent',
         content: '# inherited\n',
-        originalHash: sha256Hex(utf8.encode('# $kPackageModule\n')),
+        originalHash: sha256Hex(utf8.encode('# $module\n')),
         createdAt: DateTime.utc(2026),
       ),
     ]);
     await _pumpEditor(tester, userScripts: repo);
-    await tester.tap(find.byIcon(Icons.unfold_more));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text(path),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text(path));
-    await tester.pumpAndSettle();
+    await _selectScopedFile(tester, 'Debian 13', path);
     String displayed() => tester
         .widget<EditableText>(find.byType(EditableText).first)
         .controller
@@ -353,7 +511,7 @@ void main() {
     expect(utf8.decode(await resolver.bytesFor(path)), displayed());
     expect(displayed(), '# Debian 13 only\n');
     expect(
-      utf8.decode(await resolver.bytesFor('debian/12/$kPackageModule')),
+      utf8.decode(await resolver.bytesFor('debian/12/$module')),
       '# inherited\n',
     );
     await tester.pump(const Duration(seconds: 5));
@@ -364,6 +522,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(displayed(), '# inherited\n');
     expect(await repo.getById('scope/$path'), isNull);
+
+    await tester.tap(find.byIcon(Icons.unfold_more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Customized only'));
+    await tester.pumpAndSettle();
+    expect(find.text('Debian'), findsNothing);
+    await tester.tap(find.text(parent));
+    await tester.pumpAndSettle();
+    expect(find.text(parent), findsOneWidget);
+    expect(displayed(), '# inherited\n');
   });
 
   testWidgets('Restore all originals clears every override', (tester) async {

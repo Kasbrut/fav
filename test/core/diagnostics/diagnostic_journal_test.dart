@@ -109,6 +109,30 @@ void main() {
     expect(DiagnosticRecord.decode(jsonEncode(fields))!.toMap(), fields);
   });
 
+  test('APT stores only canonical outcomes and phases', () async {
+    const event = DiagnosticEvent(
+      DiagnosticKind.aptUnknown,
+      phase: AptPhase.apply,
+    );
+    event.record(logger);
+    final valid = (await journal.read()).single.toMap();
+    expect(valid, {
+      'utc': now.toIso8601String(),
+      'event': 'aptUnknown',
+      'level': 'warning',
+      'phase': 'apply',
+    });
+    final box = Hive.box<String>(diagnosticBoxName);
+    await box.addAll([
+      jsonEncode({...valid, 'phase': 'user@host'}),
+      jsonEncode({...valid, 'request': 'secret'}),
+      jsonEncode({...valid, 'phase': null}),
+      jsonEncode({...valid, 'step': 'install_pkgs'}),
+      jsonEncode({...valid, 'event': 'installWarning'}),
+    ]);
+    expect((await journal.read()).single.toMap(), valid);
+  });
+
   test('untrusted rows are rejected rather than echoed to export', () async {
     final box = Hive.box<String>(diagnosticBoxName);
     final valid = DiagnosticRecord(

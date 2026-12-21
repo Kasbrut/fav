@@ -27,6 +27,7 @@ class WireguardProvisionerApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final localeOverride = ref.watch(localeOverrideProvider);
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
       theme: lightTheme,
       darkTheme: darkTheme,

@@ -12,12 +12,18 @@ final RoundedRectangleBorder _cardShape = RoundedRectangleBorder(
 );
 
 /// Builds the [AppBarTheme] — flat, surface-coloured, left-aligned title.
-AppBarTheme buildAppBarTheme(ColorScheme scheme) {
+AppBarTheme buildAppBarTheme(ColorScheme scheme, TextTheme text) {
   return AppBarTheme(
     centerTitle: false,
     elevation: 0,
     scrolledUnderElevation: 0,
-    backgroundColor: scheme.surface,
+    backgroundColor: scheme.surfaceContainerLow,
+    titleTextStyle: text.titleLarge?.copyWith(
+      color: scheme.onSurface,
+      fontSize: 19,
+      fontWeight: FontWeight.w500,
+      letterSpacing: -.35,
+    ),
     foregroundColor: scheme.onSurface,
     surfaceTintColor: Colors.transparent,
   );
@@ -31,10 +37,7 @@ CardThemeData buildCardTheme(ColorScheme scheme) {
     color: scheme.surface,
     surfaceTintColor: Colors.transparent,
     clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      side: BorderSide(color: scheme.outlineVariant),
-    ),
+    shape: _cardShape,
   );
 }
 
@@ -76,7 +79,8 @@ InputDecorationTheme buildInputDecorationTheme(ColorScheme scheme) {
       vertical: AppSpacing.md,
     ),
     border: border(scheme.outline),
-    enabledBorder: border(scheme.outline),
+    enabledBorder: border(scheme.outlineVariant),
+    hintStyle: TextStyle(color: scheme.onSurfaceVariant),
     focusedBorder: border(scheme.primary, 1.5),
     errorBorder: border(scheme.error),
     focusedErrorBorder: border(scheme.error, 1.5),
@@ -100,7 +104,9 @@ OutlinedButtonThemeData buildOutlinedButtonTheme(ColorScheme scheme) {
     style: OutlinedButton.styleFrom(
       minimumSize: const Size(0, AppSizes.minTouchTarget),
       shape: _controlShape,
-      side: BorderSide(color: scheme.outline),
+      side: BorderSide.none,
+      backgroundColor: scheme.surfaceContainerHighest,
+      foregroundColor: scheme.onSurface,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
     ),
   );
@@ -122,7 +128,24 @@ NavigationBarThemeData buildNavigationBarTheme(ColorScheme scheme) {
     backgroundColor: scheme.surface,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
-    height: 64,
+    height: 70,
+    iconTheme: WidgetStateProperty.resolveWith(
+      (states) => IconThemeData(
+        color: states.contains(WidgetState.selected)
+            ? scheme.primary
+            : scheme.onSurfaceVariant,
+        size: 22,
+      ),
+    ),
+    labelTextStyle: WidgetStateProperty.resolveWith(
+      (states) => TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: states.contains(WidgetState.selected)
+            ? scheme.primary
+            : scheme.onSurfaceVariant,
+      ),
+    ),
     indicatorColor: scheme.primary.withValues(alpha: 0.12),
     labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
   );

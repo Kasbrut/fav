@@ -1,12 +1,18 @@
 {
   "@@locale": "en",
+  "backupRemotePeersUnknown": "The backup lists profiles saved on this device. Servers may have other peers, even if the backup contains no profiles.",
+  "backupSingleDevice": "Manage your servers from one device",
+  "backupSecurityOptions": "Security options",
+  "backupRestoreAndRevoke": "Restore and revoke peers",
+  "backupRecoveryFailed": "Local recovery failed. Reopen FAV before trying again.",
+  "backupMissingServer": "Some pending servers are missing from local data. FAV cannot verify them.",
   "appTitle": "FAV",
   "@appTitle": {
     "description": "Application title shown in the OS task switcher."
   },
   "serverListTitle": "My servers",
   "serverListErrorTitle": "Couldn't load your servers",
-  "serverListErrorBody": "Something went wrong while reading your saved servers.",
+  "serverListErrorBody": "FAV couldn’t read the servers saved on this device. Try again.",
   "@serverListTitle": {
     "description": "Title of the server list screen."
   },
@@ -14,7 +20,7 @@
   "@serverListEmptyTitle": {
     "description": "Empty-state heading on the server list screen."
   },
-  "serverListEmptyBody": "Connect a Debian or Ubuntu server over SSH and set it up as your own WireGuard VPN.",
+  "serverListEmptyBody": "Connect a dedicated Debian or Ubuntu server. FAV will set up your WireGuard VPN over SSH.",
   "actionAddServer": "Add a server",
   "@serverListEmptyBody": {
     "description": "Empty-state body text on the server list screen."
@@ -42,11 +48,11 @@
   "@aptWhole": { "description": "Privileged APT maintenance. Entire system" },
   "aptLast": "Last operation",
   "@aptLast": { "description": "Privileged APT maintenance. Last operation" },
-  "aptPrepareHint": "Refresh APT indexes as administrator and prepare a plan. No packages will be installed until you confirm.",
+  "aptPrepareHint": "FAV will refresh the APT indexes with administrator privileges. Review the plan before you approve installation.",
   "@aptPrepareHint": { "description": "Privileged APT maintenance. Refresh APT indexes as administrator and prepare a plan. No packages will be installed until you confirm." },
   "aptPrepare": "Prepare plan",
   "@aptPrepare": { "description": "Privileged APT maintenance. Prepare plan" },
-  "aptConfirmHint": "Review the versions. SSH and other services may be interrupted. The server will not reboot automatically. The plan expires after 10 minutes.",
+  "aptConfirmHint": "Review the versions before the plan expires in 10 minutes. SSH and other services may be interrupted. FAV won’t reboot the server.",
   "@aptConfirmHint": { "description": "Privileged APT maintenance. Review the versions. SSH and other services may be interrupted. The server will not reboot automatically. The plan expires after 10 minutes." },
   "aptApply": "Install updates",
   "@aptApply": { "description": "Privileged APT maintenance. Install updates" },
@@ -62,7 +68,7 @@
   "@aptHealth": { "description": "Privileged APT maintenance. Check WireGuard, SSH and server services. Some changes may already have been applied." },
   "aptSystemPreview": "Preview system upgrades",
   "@aptSystemPreview": { "description": "Optional system upgrade simulation — Preview system upgrades" },
-  "aptSystemHint": "Local APT indexes include services outside FAV. Some packages may be kept back. No changes applied.",
+  "aptSystemHint": "This preview uses local APT indexes and includes packages outside FAV. Some packages may be held back. No updates will be installed.",
   "@aptSystemHint": { "description": "Optional system upgrade simulation — Local APT indexes include services outside FAV. Some packages may be kept back. No changes applied." },
   "aptSystemEmpty": "APT proposes no upgrades with current local indexes and constraints.",
   "@aptSystemEmpty": { "description": "Optional system upgrade simulation — APT proposes no upgrades with current local indexes and constraints." },
@@ -82,7 +88,7 @@
   "@aptPlanUnavailable": { "description": "Read-only APT simulation — Unavailable." },
   "aptPlanShared": "Other services may use these packages.",
   "@aptPlanShared": { "description": "Read-only APT simulation — Shared." },
-  "aptLegend": "Installed → APT candidate",
+  "aptLegend": "Installed version → APT candidate",
   "@aptLegend": { "description": "Server package check — Legend." },
   "aptNewer": "Newer candidates",
   "@aptNewer": { "description": "Server package check — Newer." },
@@ -94,7 +100,7 @@
   "@aptUnknown": { "description": "Server package check — Unknown." },
   "aptOld": "APT data over 24 hours old",
   "@aptOld": { "description": "Server package check — Old." },
-  "aptHint": "Read only. Uses local indexes at most every 15 minutes.",
+  "aptHint": "FAV reads the local APT indexes at most once every 15 minutes without changing them.",
   "@aptHint": { "description": "Server package check — Hint." },
   "aptNone": "No newer candidates in these indexes",
   "@aptNone": { "description": "Server package check — None." },
@@ -166,8 +172,8 @@
   "addServerProbing": "Reading system information…",
   "addServerSuccess": "Server added.",
   "hostKeyTitle": "First connection to this server",
-  "hostKeyBody": "You're connecting to {host} for the first time. The app will remember this server's identity and warn you if it ever changes. A change can mean someone is impersonating the server.",
-  "hostKeyBodyRepin": "You've connected to {host} before, but the stored fingerprint uses an older format and cannot be compared. Verify the fingerprint below before continuing — if it does not match what your server shows, do not connect.",
+  "hostKeyBody": "This is your first connection to {host}. Check the SSH fingerprint in your provider’s console before confirming. FAV will save it and warn you if it changes.",
+  "hostKeyBodyRepin": "The saved fingerprint for {host} uses an older format that FAV can’t compare. Check the current fingerprint in your provider’s console before confirming.",
   "@hostKeyBodyRepin": { "placeholders": { "host": {} }, "description": "Host key dialog body when an MD5-era pin must be re-confirmed after the SHA-256 migration (audit M1)." },
   "@hostKeyBody": {
     "description": "Body of the host key confirmation dialog.",
@@ -177,11 +183,11 @@
       }
     }
   },
-  "hostKeyVerifyToggle": "Verify its identity (advanced)",
+  "hostKeyVerifyToggle": "Check the SSH fingerprint",
   "@hostKeyVerifyToggle": {
     "description": "Label for the collapsible section that reveals the raw host-key fingerprint for manual verification."
   },
-  "hostKeyVerifyHint": "If your server provider shows a fingerprint in its console, check that it matches the one below.",
+  "hostKeyVerifyHint": "Compare this fingerprint with the one for the same key in your provider’s console. Cancel if they differ.",
   "@hostKeyVerifyHint": {
     "description": "Instruction shown inside the advanced host-key verification section."
   },
@@ -194,7 +200,7 @@
   "hostKeyReplaceAction": "Replace trusted fingerprint",
   "hostKeyChangedTitle": "Server identity changed",
   "hostKeyReplaceTitle": "Replace trusted server identity?",
-  "hostKeyReplaceBody": "Only continue if you intentionally changed the server's SSH host key. Verify the new fingerprint through your provider console or another trusted channel before replacing it.",
+  "hostKeyReplaceBody": "Only continue if you know why the server’s SSH host key changed. Verify the new fingerprint through your provider’s console or another trusted channel.",
   "hostKeyReplaceCurrent": "Currently trusted",
   "hostKeyReplaceNew": "New fingerprint",
   "hostKeyReplaceConfirm": "Replace fingerprint",
@@ -225,6 +231,15 @@
   "metaPublicIp": "Public IP",
   "metaInterfaces": "Network interfaces",
   "metaHostname": "Hostname",
+  "serverInfoChecked": "Checked · {date}",
+  "@serverInfoChecked": {
+    "description": "Time of the last successful system information probe, in the device time zone.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "metaLastSeen": "Last seen",
   "metaAddedOn": "Added on",
   "detailNotProbed": "System information is not available yet.",
@@ -249,11 +264,11 @@
   "@errConnHostUnreachable": {
     "description": "User message for error ERR-CONN-01."
   },
-  "errConnHostUnreachableCause": "Your device can reach the Internet, but it cannot reach the server's address. The address may be wrong, the server may be powered off, or a firewall between you and the server may be blocking traffic.",
+  "errConnHostUnreachableCause": "FAV received no response. The server may be offline, the address may be wrong or a firewall may be blocking the connection.",
   "@errConnHostUnreachableCause": {
     "description": "Cause text for ERR-CONN-01 on the troubleshooting card."
   },
-  "errConnHostUnreachableFix": "Double-check the IP address or hostname of the server. Make sure the server is running, and if it is hosted on a cloud provider, verify that the provider's firewall allows incoming connections from your IP.",
+  "errConnHostUnreachableFix": "Check your connection and the server address. In the provider console, check that the server is running and the firewall allows SSH from your IP address.",
   "@errConnHostUnreachableFix": {
     "description": "Fix text for ERR-CONN-01 on the troubleshooting card."
   },
@@ -261,35 +276,35 @@
   "@errConnSshPortClosed": {
     "description": "User message for error ERR-CONN-02."
   },
-  "errConnSshPortClosedCause": "The server is reachable, but the SSH port does not respond. SSH may be turned off on the server, or a firewall is blocking that specific port.",
+  "errConnSshPortClosedCause": "SSH may be stopped or listening on a different port. A firewall could also be blocking the connection.",
   "@errConnSshPortClosedCause": {
     "description": "Cause text for ERR-CONN-02 on the troubleshooting card."
   },
-  "errConnSshPortClosedFix": "Make sure the SSH service is running on the server. Most cloud providers leave it on by default. Then check your firewall rules and confirm that the SSH port is allowed for inbound connections.",
+  "errConnSshPortClosedFix": "Use the provider console to check the SSH service and its port. Make sure the firewall allows TCP connections to that port from your network.",
   "@errConnSshPortClosedFix": {
     "description": "Fix text for ERR-CONN-02 on the troubleshooting card."
   },
-  "errConnAddressNotFound": "No server found at that address.",
+  "errConnAddressNotFound": "Couldn’t resolve the server address.",
   "@errConnAddressNotFound": {
     "description": "User message for error ERR-CONN-03."
   },
-  "errConnAddressNotFoundCause": "The address you entered could not be looked up, so it points to no server. The IP address or domain name is most likely mistyped, or the domain no longer resolves.",
+  "errConnAddressNotFoundCause": "FAV couldn’t find an IP address for that name. There may be a typo or a DNS problem.",
   "@errConnAddressNotFoundCause": {
     "description": "Cause text for ERR-CONN-03 on the troubleshooting card."
   },
-  "errConnAddressNotFoundFix": "Check the address for typos. Use the server's IP address (for example 192.168.1.10) or its full domain name (for example vpn.example.com). If you use a dynamic-DNS name, confirm it still points to the server.",
+  "errConnAddressNotFoundFix": "Check the domain name or try the server’s IP address. If you use dynamic DNS, check that the record is up to date.",
   "@errConnAddressNotFoundFix": {
     "description": "Fix text for ERR-CONN-03 on the troubleshooting card."
   },
-  "errAuthInvalidCredentials": "Incorrect username or password.",
+  "errAuthInvalidCredentials": "SSH sign-in failed.",
   "@errAuthInvalidCredentials": {
     "description": "User message for error ERR-AUTH-01."
   },
-  "errAuthInvalidCredentialsCause": "The username or password you entered was refused by the server. This can also happen if the account is temporarily locked after too many failed attempts.",
+  "errAuthInvalidCredentialsCause": "The server rejected the credentials. The account may also be locked or configured for key-based access only.",
   "@errAuthInvalidCredentialsCause": {
     "description": "Cause text for ERR-AUTH-01 on the troubleshooting card."
   },
-  "errAuthInvalidCredentialsFix": "Re-enter the credentials carefully — passwords are case-sensitive. If you keep getting this error, wait a few minutes (some servers lock an account after repeated failures) and try again.",
+  "errAuthInvalidCredentialsFix": "Check the username and password. If sign-in still fails, check the allowed sign-in methods in the provider console.",
   "@errAuthInvalidCredentialsFix": {
     "description": "Fix text for ERR-AUTH-01 on the troubleshooting card."
   },
@@ -297,23 +312,23 @@
   "@errAuthNoSudo": {
     "description": "User message for error ERR-AUTH-02."
   },
-  "errAuthNoSudoCause": "The account you used to log in exists on the server but does not have permission to run commands as administrator (sudo). The installer needs those elevated permissions to configure the system.",
+  "errAuthNoSudoCause": "FAV needs administrator privileges to install packages and configure networking. This account couldn’t run the required commands with sudo.",
   "@errAuthNoSudoCause": {
     "description": "Cause text for ERR-AUTH-02 on the troubleshooting card."
   },
-  "errAuthNoSudoFix": "Log in to the server with an account that has sudo access, or ask the server administrator to grant sudo permissions to this account. Then try connecting again.",
+  "errAuthNoSudoFix": "Use an account with the required sudo privileges or ask the administrator to check your permissions.",
   "@errAuthNoSudoFix": {
     "description": "Fix text for ERR-AUTH-02 on the troubleshooting card."
   },
-  "errHostKeyMismatch": "The server identity has changed. Possible MITM attack.",
+  "errHostKeyMismatch": "The server’s SSH fingerprint has changed.",
   "@errHostKeyMismatch": {
     "description": "User message for error ERR-HOST-01."
   },
-  "errHostKeyMismatchCause": "The cryptographic fingerprint stored for this server no longer matches what the server is presenting. This can happen after a server rebuild or OS reinstall, but it is also a sign of a potential man-in-the-middle attack.",
+  "errHostKeyMismatchCause": "The key presented by the server doesn’t match the saved key. This can happen after a reinstall or if someone is intercepting the connection.",
   "@errHostKeyMismatchCause": {
     "description": "Cause text for ERR-HOST-01 on the troubleshooting card."
   },
-  "errHostKeyMismatchFix": "If the change was unexpected, do not reconnect. If you changed the server intentionally, verify the new fingerprint through your provider console. In the server details, refresh the system information if needed, then use Replace fingerprint and authenticate to update the pinned identity.",
+  "errHostKeyMismatchFix": "If the change was unexpected, stop connecting. Otherwise, check the new fingerprint in your provider’s console. Replace the saved fingerprint only if the new one matches.",
   "@errHostKeyMismatchFix": {
     "description": "Fix text for ERR-HOST-01 on the troubleshooting card."
   },
@@ -325,7 +340,7 @@
   "@errSysUnsupportedDistroCause": {
     "description": "Cause text for ERR-SYS-01 on the troubleshooting card."
   },
-  "errSysUnsupportedDistroFix": "Use a server running Debian 12 / 13, Ubuntu 24.04 / 26.04.",
+  "errSysUnsupportedDistroFix": "Use Debian 12 or 13, or Ubuntu 24.04 or 26.04.",
   "@errSysUnsupportedDistroFix": {
     "description": "Fix text for ERR-SYS-01 on the troubleshooting card."
   },
@@ -345,23 +360,23 @@
   "@errSysKernelTooOld": {
     "description": "User message for error ERR-SYS-02."
   },
-  "errSysKernelTooOldCause": "WireGuard requires a Linux kernel version that includes the WireGuard module. The server's current kernel is older than that minimum and cannot run WireGuard natively.",
+  "errSysKernelTooOldCause": "FAV requires Linux kernel 5.6 or later with WireGuard support.",
   "@errSysKernelTooOldCause": {
     "description": "Cause text for ERR-SYS-02 on the troubleshooting card."
   },
-  "errSysKernelTooOldFix": "Update the server to a newer version of Debian or Ubuntu that ships with a compatible kernel. After the upgrade, try provisioning again.",
+  "errSysKernelTooOldFix": "Check the running kernel version and WireGuard support on the server before trying again.",
   "@errSysKernelTooOldFix": {
     "description": "Fix text for ERR-SYS-02 on the troubleshooting card."
   },
-  "errRunLost": "The run was lost (reboot or cleanup). Start a new installation.",
+  "errRunLost": "FAV can no longer find the installation records on the server.",
   "@errRunLost": {
     "description": "User message for error ERR-RUN-01."
   },
-  "errRunLostCause": "The installation was running on the server in the background, but the files tracking its progress are no longer there. This usually means the server was rebooted or the temporary files were cleaned up before the run finished.",
+  "errRunLostCause": "The progress files may have been removed, for example when the server restarted.",
   "@errRunLostCause": {
     "description": "Cause text for ERR-RUN-01 on the troubleshooting card."
   },
-  "errRunLostFix": "The installer can be run multiple times safely — steps that already completed will be skipped automatically. Reopen the server detail and start a new installation; it will pick up from a safe point.",
+  "errRunLostFix": "Check WireGuard and the server logs before starting another installation.",
   "@errRunLostFix": {
     "description": "Fix text for ERR-RUN-01 on the troubleshooting card."
   },
@@ -374,23 +389,23 @@
       }
     }
   },
-  "errRunStepFailedCause": "One of the installation steps encountered an error on the server. This can be caused by a package manager issue, a transient network hiccup while downloading packages, or a configuration conflict left from a previous partial install.",
+  "errRunStepFailedCause": "The server reported an error. Possible causes include a network issue, unavailable packages or a conflict with the existing configuration.",
   "@errRunStepFailedCause": {
     "description": "Cause text for ERR-RUN-02 on the troubleshooting card."
   },
-  "errRunStepFailedFix": "Review the technical details below for the specific step and error message. If the problem looks like a temporary network issue, starting the installation again is safe. If the error persists, look at the installer log on the server for more context.",
+  "errRunStepFailedFix": "Find the failed step in the technical details. Check the server logs and resolve the problem before retrying.",
   "@errRunStepFailedFix": {
     "description": "Fix text for ERR-RUN-02 on the troubleshooting card."
   },
-  "errLockoutAborted": "Root SSH disabling was cancelled to avoid a lockout. The server is intact.",
+  "errLockoutAborted": "FAV stopped changing SSH settings to avoid locking you out.",
   "@errLockoutAborted": {
     "description": "User message for error ERR-LCK-01."
   },
-  "errLockoutAbortedCause": "The app tried to disable direct root SSH access as a security step, but the safety checks did not pass — the new admin account could not be verified, or the SSH configuration test failed. To protect you from losing access to the server, the change was cancelled.",
+  "errLockoutAbortedCause": "FAV couldn’t verify the new administrator login or the SSH configuration.",
   "@errLockoutAbortedCause": {
     "description": "Cause text for ERR-LCK-01 on the troubleshooting card."
   },
-  "errLockoutAbortedFix": "Check that the admin account created during hardening can log in successfully before retrying. The server remains accessible with its current credentials — no access has been lost.",
+  "errLockoutAbortedFix": "Keep a working session open. Check the SSH configuration from your provider’s console and test key-based access before trying again.",
   "@errLockoutAbortedFix": {
     "description": "Fix text for ERR-LCK-01 on the troubleshooting card."
   },
@@ -398,23 +413,23 @@
   "@errPasswordTooWeak": {
     "description": "User message for error ERR-PWD-01."
   },
-  "errPasswordTooWeakCause": "The password you entered is too simple and could be guessed easily. Strong passwords protect the server from unauthorised access.",
+  "errPasswordTooWeakCause": "The password is too short or uses too few character types.",
   "@errPasswordTooWeakCause": {
     "description": "Cause text for ERR-PWD-01 on the troubleshooting card."
   },
-  "errPasswordTooWeakFix": "Choose a longer password that mixes letters, numbers and symbols, and avoid common words or predictable patterns. A passphrase made of several random words also works well.",
+  "errPasswordTooWeakFix": "Use at least 12 characters. Include at least three types of character from lowercase letters, uppercase letters, digits and symbols.",
   "@errPasswordTooWeakFix": {
     "description": "Fix text for ERR-PWD-01 on the troubleshooting card."
   },
-  "errNetNoInternet": "The server has no Internet access.",
+  "errNetNoInternet": "The server’s Internet connectivity check failed.",
   "@errNetNoInternet": {
     "description": "User message for error ERR-NET-01."
   },
-  "errNetNoInternetCause": "The server can be reached over SSH, but it cannot connect to the Internet. The installer needs to download WireGuard packages during setup, so this blocks the installation.",
+  "errNetNoInternetCause": "FAV reached the server over SSH. The server needs its own Internet connection to download packages.",
   "@errNetNoInternetCause": {
     "description": "Cause text for ERR-NET-01 on the troubleshooting card."
   },
-  "errNetNoInternetFix": "Check the server's network configuration and make sure outbound Internet access is allowed. If the server is behind a firewall, verify that outbound traffic on standard ports is permitted. Once connectivity is restored, try the installation again.",
+  "errNetNoInternetFix": "Check IPv4 connectivity, DNS and access to APT repositories from the server. Review outbound firewall rules too.",
   "@errNetNoInternetFix": {
     "description": "Fix text for ERR-NET-01 on the troubleshooting card."
   },
@@ -426,35 +441,35 @@
   "@errScriptInvalid": {
     "description": "User message for error ERR-SCRIPT-01."
   },
-  "errScriptInvalidCause": "The custom script you provided contains syntax errors. The app checks scripts before sending them to the server, and this one did not pass the check.",
+  "errScriptInvalidCause": "The edited script didn’t pass the syntax check.",
   "@errScriptInvalidCause": {
     "description": "Cause text for ERR-SCRIPT-01 on the troubleshooting card."
   },
-  "errScriptInvalidFix": "Open the script editor and look for the lines highlighted as problematic. Fix the syntax errors and save the script before trying again.",
+  "errScriptInvalidFix": "Review the reported lines in the editor. Correct the script or restore the original before retrying.",
   "@errScriptInvalidFix": {
     "description": "Fix text for ERR-SCRIPT-01 on the troubleshooting card."
   },
-  "errPollingTimeout": "No response from the server for too long.",
+  "errPollingTimeout": "Timed out waiting for an update.",
   "@errPollingTimeout": {
     "description": "User message for error ERR-TMO-01."
   },
-  "errPollingTimeoutCause": "The app was waiting for a progress update from the server, but none arrived within the allowed time. The installation may still be running — the server could be under heavy load, or the connection may have been lost.",
+  "errPollingTimeoutCause": "The connection may have dropped or the server may be busy. Installation can continue even if FAV receives no updates.",
   "@errPollingTimeoutCause": {
     "description": "Cause text for ERR-TMO-01 on the troubleshooting card."
   },
-  "errPollingTimeoutFix": "Reopen the server detail screen. If the installation is still in progress, the app will reconnect and resume tracking it. If the server appears stuck, you can start a new installation — it is safe to run again.",
+  "errPollingTimeoutFix": "Reopen FAV and check installation progress. Before starting over, make sure an installation isn’t already running on the server.",
   "@errPollingTimeoutFix": {
     "description": "Fix text for ERR-TMO-01 on the troubleshooting card."
   },
-  "errSshKeyUnavailable": "The SSH key for this server is missing from the device keychain. Password login has been disabled on the server, so manual recovery on the server is required.",
+  "errSshKeyUnavailable": "FAV’s SSH key is unavailable on this device.",
   "@errSshKeyUnavailable": {
     "description": "User message for error ERR-KEY-01 — stored SSH key missing after hardening."
   },
-  "errSshKeyUnavailableCause": "During server hardening, this app generated an SSH key pair and disabled password login on the server. The private key was saved in this device's secure keychain, but it is no longer there — possibly because the app data was cleared or the device was restored from a backup.",
+  "errSshKeyUnavailableCause": "FAV can’t read the saved private key. This can happen after clearing local data or moving to a new device.",
   "@errSshKeyUnavailableCause": {
     "description": "Cause text for ERR-KEY-01 on the troubleshooting card."
   },
-  "errSshKeyUnavailableFix": "Because password login is disabled and the app's SSH key is gone, you cannot log in remotely anymore. You will need direct access to the server (such as your cloud provider's web console or a VNC session) to reset the configuration. As a quick rescue, your provider's recovery mode or a snapshot from before the hardening step can also restore access.",
+  "errSshKeyUnavailableFix": "Try another authorized key or your provider’s recovery console. A password alone won’t work if password login is disabled.",
   "@errSshKeyUnavailableFix": {
     "description": "Fix text for ERR-KEY-01 on the troubleshooting card."
   },
@@ -462,7 +477,7 @@
   "@errSshKeyDeployFailed": {
     "description": "User message for error ERR-KEY-02 — writing to authorized_keys failed."
   },
-  "errSshKeyDeployFailedCause": "The app connected to the server but the command that adds the key to the account's authorized_keys file returned an error — for example the home directory is not writable or the disk is full.",
+  "errSshKeyDeployFailedCause": "FAV connected to the server but couldn’t update the account’s authorized_keys file.",
   "@errSshKeyDeployFailedCause": {
     "description": "Cause text for ERR-KEY-02 on the troubleshooting card."
   },
@@ -470,15 +485,15 @@
   "@errSshKeyDeployFailedFix": {
     "description": "Fix text for ERR-KEY-02 on the troubleshooting card."
   },
-  "errMonitorSnapshotInvalid": "The monitor snapshot could not be parsed.",
+  "errMonitorSnapshotInvalid": "Couldn’t read the monitoring data.",
   "@errMonitorSnapshotInvalid": {
     "description": "User message for error ERR-MON-01 — peers-state.json failed to parse."
   },
-  "errMonitorSnapshotInvalidCause": "The monitoring agent on the server wrote a status file that the app could not read. This can happen if the file was partially written during a write cycle or if the agent encountered an unexpected error.",
+  "errMonitorSnapshotInvalidCause": "The status file on the server is incomplete or has an unexpected format.",
   "@errMonitorSnapshotInvalidCause": {
     "description": "Cause text for ERR-MON-01 on the troubleshooting card."
   },
-  "errMonitorSnapshotInvalidFix": "Wait a moment and refresh — the agent writes a new snapshot every minute and the next one should be valid. If the problem continues, try reinstalling the monitoring agent from the server settings.",
+  "errMonitorSnapshotInvalidFix": "Wait a minute and refresh. If the problem persists, check the wg-monitor service and its logs on the server.",
   "@errMonitorSnapshotInvalidFix": {
     "description": "Fix text for ERR-MON-01 on the troubleshooting card."
   },
@@ -486,11 +501,11 @@
   "@errMonitorAgentNotInstalled": {
     "description": "User message for error ERR-MON-02 — snapshot file missing on the server."
   },
-  "errMonitorAgentNotInstalledCause": "Live peer status requires a small monitoring agent running on the server, but it has not been set up yet on this server.",
+  "errMonitorAgentNotInstalledCause": "FAV needs the monitoring service on the server to show peer activity.",
   "@errMonitorAgentNotInstalledCause": {
     "description": "Cause text for ERR-MON-02 on the troubleshooting card."
   },
-  "errMonitorAgentNotInstalledFix": "The VPN still works without monitoring. If monitoring is required, check the installation log and the monitor service on the server, or remove and provision the server again with monitoring enabled.",
+  "errMonitorAgentNotInstalledFix": "The VPN can work without monitoring. If you enabled monitoring, check the installation log and the status of wg-monitor on the server.",
   "@errMonitorAgentNotInstalledFix": {
     "description": "Fix text for ERR-MON-02 on the troubleshooting card."
   },
@@ -498,11 +513,11 @@
   "@errMonitorPullFailed": {
     "description": "User message for error ERR-MON-03 — SSH pull failure during polling."
   },
-  "errMonitorPullFailedCause": "The app connects to the server over SSH to read the latest monitoring data, but this connection attempt failed. The server may be temporarily unreachable, or the SSH session may have been interrupted.",
+  "errMonitorPullFailedCause": "The SSH connection failed or dropped while FAV was reading the data.",
   "@errMonitorPullFailedCause": {
     "description": "Cause text for ERR-MON-03 on the troubleshooting card."
   },
-  "errMonitorPullFailedFix": "Check your network connection and make sure the server is reachable. The app will retry automatically — if the error persists, check the server connectivity from the detail screen.",
+  "errMonitorPullFailedFix": "Check your network and SSH access to the server, then refresh.",
   "@errMonitorPullFailedFix": {
     "description": "Fix text for ERR-MON-03 on the troubleshooting card."
   },
@@ -510,11 +525,11 @@
   "@errMonitorAgentStale": {
     "description": "User message for error ERR-MON-04 — agent snapshot older than 90s."
   },
-  "errMonitorAgentStaleCause": "The monitoring agent is installed and was working, but its last status report is older than expected. The agent's timer task may have stopped or the system could be under very high load.",
+  "errMonitorAgentStaleCause": "The service may have stopped or the server may be overloaded.",
   "@errMonitorAgentStaleCause": {
     "description": "Cause text for ERR-MON-04 on the troubleshooting card."
   },
-  "errMonitorAgentStaleFix": "Wait a minute and refresh. If the status remains stale, check the FAV monitor service and timer on the server. The VPN itself can remain usable while monitoring is unavailable.",
+  "errMonitorAgentStaleFix": "Wait a minute and refresh. If the data is still stale, check the wg-monitor service and timer on the server.",
   "@errMonitorAgentStaleFix": {
     "description": "Fix text for ERR-MON-04 on the troubleshooting card."
   },
@@ -526,7 +541,7 @@
   "@errPeerLabelInvalidCause": {
     "description": "Cause text for ERR-PEER-01 on the troubleshooting card."
   },
-  "errPeerLabelInvalidFix": "Enter a label using only letters, numbers, spaces, dots, underscores and hyphens, keeping it between 1 and 32 characters long.",
+  "errPeerLabelInvalidFix": "Shorten the label or remove unsupported characters. For example, try “Work phone”.",
   "@errPeerLabelInvalidFix": {
     "description": "Fix text for ERR-PEER-01 on the troubleshooting card."
   },
@@ -534,7 +549,7 @@
   "@errPeerSubnetExhausted": {
     "description": "User message for error ERR-PEER-02 — VPN /24 is full."
   },
-  "errPeerSubnetExhaustedCause": "The VPN subnet used by this server has run out of available IP addresses. Every address in the range is already assigned to an existing peer.",
+  "errPeerSubnetExhaustedCause": "There are no IP addresses left to assign to new peers.",
   "@errPeerSubnetExhaustedCause": {
     "description": "Cause text for ERR-PEER-02 on the troubleshooting card."
   },
@@ -542,15 +557,15 @@
   "@errPeerSubnetExhaustedFix": {
     "description": "Fix text for ERR-PEER-02 on the troubleshooting card."
   },
-  "errPeerApplyFailed": "The server accepted the configuration but the peer didn't come up. The change was rolled back. Try again, or check the server's WireGuard service.",
+  "errPeerApplyFailed": "WireGuard didn’t activate the new peer.",
   "@errPeerApplyFailed": {
     "description": "User message for error ERR-PEER-03 — wg set did not take effect."
   },
-  "errPeerApplyFailedCause": "The configuration for the new peer was written successfully, but when the server applied it to the running WireGuard interface the peer did not appear as expected. The server automatically rolled back the change to keep the VPN consistent.",
+  "errPeerApplyFailedCause": "The peer didn’t appear on the running WireGuard interface after the change.",
   "@errPeerApplyFailedCause": {
     "description": "Cause text for ERR-PEER-03 on the troubleshooting card."
   },
-  "errPeerApplyFailedFix": "Try adding the peer again — the rollback means the server is in a clean state. If the error repeats, the WireGuard service on the server may need attention; check the server's system logs for more detail.",
+  "errPeerApplyFailedFix": "Check the WireGuard configuration and service status on the server before adding the peer again.",
   "@errPeerApplyFailedFix": {
     "description": "Fix text for ERR-PEER-03 on the troubleshooting card."
   },
@@ -562,19 +577,19 @@
   "@errPeerNotFoundCause": {
     "description": "Cause text for ERR-PEER-04 on the troubleshooting card."
   },
-  "errPeerNotFoundFix": "No action is needed — the peer is gone from the server and the app has cleaned up the local record. Everything is consistent.",
+  "errPeerNotFoundFix": "The peer was already absent on the server. Remove any unused copies of its profile from your devices.",
   "@errPeerNotFoundFix": {
     "description": "Fix text for ERR-PEER-04 on the troubleshooting card."
   },
-  "errPeerParseFailed": "Unexpected response from the server. The peer may or may not have been created — re-open the server to refresh.",
+  "errPeerParseFailed": "Unexpected response. FAV couldn’t confirm whether the peer was created.",
   "@errPeerParseFailed": {
     "description": "User message for error ERR-PEER-05 — server stdout did not match the envelope shape."
   },
-  "errPeerParseFailedCause": "The server ran the script to add the peer, but the response it sent back was not in the expected format. This is unusual and may point to a script error or unexpected output from another process on the server.",
+  "errPeerParseFailedCause": "The script didn’t return the expected information about the new peer.",
   "@errPeerParseFailedCause": {
     "description": "Cause text for ERR-PEER-05 on the troubleshooting card."
   },
-  "errPeerParseFailedFix": "Reopen the server detail screen to see the current list of peers. If the peer appears in the list, it was created successfully and no further action is needed. If it is missing, try adding it again.",
+  "errPeerParseFailedFix": "Check the peers on the server before trying again. The list stored in FAV may be incomplete.",
   "@errPeerParseFailedFix": {
     "description": "Fix text for ERR-PEER-05 on the troubleshooting card."
   },
@@ -586,13 +601,13 @@
   "@errTeardownFailedCause": {
     "description": "Cause text for the teardown-failed error help card."
   },
-  "errTeardownFailedFix": "Retry the removal, or remove the server from the app and clean the machine up manually.",
+  "errTeardownFailedFix": "Check what remains on the server and try again. If you forget it locally, you’ll need to finish removing the remote changes yourself.",
   "@errTeardownFailedFix": {
     "description": "Fix text for the teardown-failed error help card."
   },
   "teardownTitle": "Remove server",
   "@teardownTitle": { "description": "Title of the server removal / teardown modal." },
-  "teardownMessage": "Remove {label} from the app. Optionally clean up what FAV installed on the server.",
+  "teardownMessage": "Choose what to remove from {label} before deleting it from FAV.",
   "@teardownMessage": {
     "description": "Body of the teardown modal.",
     "placeholders": { "label": { "type": "String" } }
@@ -655,13 +670,13 @@
   "addPeerSubmitting": "Adding peer…",
   "peerRevokedSnack": "{label} revoked",
   "wireguardPortBlockedTitle": "WireGuard port may be blocked",
-  "wireguardPortBlockedMessage": "The server did not receive the test packet on UDP port {port}. Allow this port in your provider or cloud firewall before connecting a device.",
+  "wireguardPortBlockedMessage": "The server didn’t receive the test packet on UDP port {port}. Check incoming rules on the server and in the provider dashboard.",
   "@wireguardPortBlockedMessage": {"placeholders": {"port": {"type": "int"}}},
   "actionOpenFirewallGuide": "Open firewall guide",
   "actionCheckPortAgain": "Check again",
   "detailWgPortStatus": "UDP port status",
   "wireguardPortReachable": "Reachable",
-  "wireguardPortBlocked": "Blocked",
+  "wireguardPortBlocked": "Not reached",
   "wireguardPortNotChecked": "Not checked",
   "wireguardPortStatusChecked": "{status} · checked {date}",
   "@wireguardPortStatusChecked": {"placeholders": {"status": {"type": "String"}, "date": {"type": "String"}}},
@@ -673,14 +688,14 @@
   "addPeerSuccessSnack": "Peer added",
   "peerRenameDialogTitle": "Rename peer",
   "peerRevokeConfirmTitle": "Revoke this peer?",
-  "peerRevokeConfirmBody": "This will immediately disconnect the peer and delete its profile from this device. It cannot be undone.",
+  "peerRevokeConfirmBody": "This peer will lose VPN access. FAV will delete its saved profile from this device. Revocation is permanent.",
   "peerRevokeConfirmAction": "Revoke",
   "installProgressTitle": "Installing WireGuard",
   "installPreparing": "Connecting to your server…",
-  "installCancelTitle": "Cancel installation?",
-  "installCancelMessage": "The installation in progress will be stopped.",
+  "installCancelTitle": "Stop tracking installation?",
+  "installCancelMessage": "FAV will stop checking progress. Scripts that have already started may keep running on the server.",
   "installSuccessTitle": "WireGuard installed",
-  "installSuccessBody": "The server is now a WireGuard endpoint.",
+  "installSuccessBody": "Open a profile in WireGuard to connect your first device.",
   "installFailedTitle": "Installation failed",
   "installProgressHeader": "Step {current} of {total} · {elapsed} elapsed",
   "@installProgressHeader": {
@@ -740,7 +755,7 @@
   "@packageVersions": {
     "description": "Package inventory in the installation result."
   },
-  "packageObservationTimes": "Before → at script exit, before any rollback.",
+  "packageObservationTimes": "Version before the script → version after the script, before any rollback.",
   "@packageObservationTimes": {
     "description": "Package inventory in the installation result."
   },
@@ -758,7 +773,7 @@
   },
   "scriptModifiedBanner": "This run uses a customized installation script.",
   "scriptEditorTitle": "Installation script",
-  "advancedScriptTileSubtitle": "The exact commands that run on your server.",
+  "advancedScriptTileSubtitle": "Review the commands FAV can run on your server.",
   "scriptScopeApplies": "Edits here apply to {systems}.",
   "@scriptScopeApplies": {
     "description": "Scope of a proposed script edit in the advanced editor.",
@@ -914,9 +929,9 @@
   "actionDone": "Done",
   "antiLockoutInProgress": "Disabling root SSH access…",
   "antiLockoutDisabled": "Root SSH access disabled.",
-  "antiLockoutWarning": "Root SSH was left enabled to prevent a lockout. The server is still reachable as root.",
+  "antiLockoutWarning": "FAV didn’t disable root SSH login. Check that you can still access the server.",
   "hardeningInProgress": "Applying SSH hardening…",
-  "hardeningApplied": "SSH password authentication disabled; key-only login is enforced.",
+  "hardeningApplied": "SSH now requires a key. Password login is disabled.",
   "hardeningIncompleteTitle": "SSH hardening was not fully applied",
   "hardeningWarning": "SSH hardening was not verified. Password login may still be available. Check the server's SSH configuration before relying on key-only access.",
   "configBackupDone": "Existing configuration backed up to {path}.",
@@ -926,7 +941,7 @@
   },
   "configBackupNone": "No previous configuration was found.",
   "secondInstallTitle": "WireGuard already installed",
-  "secondInstallMessage": "{label} already has a WireGuard installation. Reinstalling overwrites it. Continue?",
+  "secondInstallMessage": "Reinstalling will overwrite the WireGuard configuration on {label}. Existing profiles may stop working. Continue?",
   "@secondInstallMessage": {
     "description": "Confirmation body before a second installation.",
     "placeholders": {"label": {"type": "String"}}
@@ -944,8 +959,8 @@
     "placeholders": {"count": {"type": "int"}}
   },
   "actionResume": "Resume",
-  "recoveryOrphanedTitle": "Run lost",
-  "recoveryOrphanedMessage": "The run is no longer on the server. Start a new installation.",
+  "recoveryOrphanedTitle": "Installation records missing",
+  "recoveryOrphanedMessage": "FAV can’t find the progress files on the server. Check the installation status before starting over.",
   "recoveryCompletedMessage": "The interrupted installation had already completed.",
   "actionStartNewInstall": "Start a new installation",
   "advancedFormTitle": "Advanced options",
@@ -956,7 +971,7 @@
   "fieldInterfaceName": "Interface name",
   "fieldPublicEndpoint": "Public endpoint",
   "fieldEnableHardening": "Enable SSH hardening",
-  "fieldEnableHardeningDescription": "Locks down the whole server: turns off password and root SSH sign-in (key login only) and adds brute-force protection, after checking your login still works.",
+  "fieldEnableHardeningDescription": "Disables SSH password login and direct root login for the whole server. Sets up fail2ban to limit repeated login attempts.",
   "@fieldEnableHardeningDescription": {
     "description": "Plain-language subtitle under the SSH hardening toggle on the advanced form."
   },
@@ -964,11 +979,11 @@
   "@fieldEnableMonitoring": {
     "description": "Advanced form toggle that installs the WireGuard peer monitoring agent (M15-T7)."
   },
-  "fieldEnableMonitoringDescription": "Tracks peer connection status so you can see who is connected.",
+  "fieldEnableMonitoringDescription": "Estimates which peers are active from recent WireGuard handshakes.",
   "fieldBackupConfig": "Back up existing configuration",
-  "fieldBackupConfigDescription": "Saves a copy of any existing setup before changes are applied, so it can be restored.",
-  "advancedHardeningNoticeTitle": "Protected against lockout",
-  "advancedHardeningNoticeBody": "Before it turns off password and root SSH sign-in, the installer verifies your key-based login, backs up the SSH configuration, runs a dry-run check, and rolls back automatically if anything fails.",
+  "fieldBackupConfigDescription": "Saves a copy of the current WireGuard configuration on the server before making changes.",
+  "advancedHardeningNoticeTitle": "Before changing SSH access",
+  "advancedHardeningNoticeBody": "FAV tests key-based login and backs up the SSH configuration before applying restrictions. Check that other users have working keys and keep the recovery console handy.",
   "advancedHardeningLearnMore": "What is SSH hardening?",
   "advancedOptionsSaved": "Advanced options saved.",
   "sshKeysSectionTitle": "SSH keys",
@@ -1031,7 +1046,7 @@
   "@sshKeyRemoveTitle": {
     "description": "Title of the confirm dialog when removing an SSH key."
   },
-  "sshKeyRemoveMessage": "This key will no longer be able to log in to this server.",
+  "sshKeyRemoveMessage": "Anyone using this key may lose access to the server. Check that you have another way to sign in before removing it.",
   "@sshKeyRemoveMessage": {
     "description": "Body of the confirm dialog when removing an SSH key."
   },
@@ -1044,7 +1059,7 @@
   "restoreDefaultsDone": "Default options restored.",
   "valueNotSet": "Not set",
   "validationSubnet": "Enter an IPv4 network address ending in .0 (for example, 10.13.13.0).",
-  "validationMtu": "Enter an MTU between 576 and 1500.",
+  "validationMtu": "Enter an MTU between 1280 and 1500.",
   "validationDns": "Enter a comma-separated list of valid IP addresses.",
   "validationInterfaceName": "Enter a valid interface name.",
   "validationPublicEndpoint": "Enter a valid host or IP address.",
@@ -1058,7 +1073,7 @@
   "fieldNewPassword": "New password",
   "fieldConfirmPassword": "Confirm password",
   "validationNewUsername": "Enter a valid username, different from root.",
-  "validationNewPassword": "At least 12 characters with 3 of: lowercase, uppercase, digit, symbol.",
+  "validationNewPassword": "Use at least 12 characters. Include at least three types of character from lowercase letters, uppercase letters, digits and symbols.",
   "validationConfirmPassword": "The passwords do not match.",
   "passwordStrengthWeak": "Weak",
   "passwordStrengthFair": "Fair",
@@ -1081,9 +1096,55 @@
   "@settingsAppearanceSection": { "description": "Settings section header — theme." },
   "settingsLanguageSection": "Language",
   "@settingsLanguageSection": { "description": "Settings section header — locale." },
+  "journalAppErrors": "App errors",
+  "@journalAppErrors": { "description": "Local diagnostic log — App errors" },
+  "journalAptCheck": "APT checks",
+  "@journalAptCheck": { "description": "Local diagnostic log — APT checks" },
+  "journalAptMaintenance": "APT maintenance",
+  "@journalAptMaintenance": { "description": "Local diagnostic log — APT maintenance" },
+  "journalOneHour": "1 h",
+  "@journalOneHour": { "description": "Local diagnostic log — 1 h" },
+  "journalDay": "24 h",
+  "@journalDay": { "description": "Local diagnostic log — 24 h" },
+  "journalInfo": "Info",
+  "@journalInfo": { "description": "Local diagnostic log — Info" },
+  "journalCaution": "Warning",
+  "@journalCaution": { "description": "Local diagnostic log — Warning" },
+  "journalError": "Error",
+  "@journalError": { "description": "Local diagnostic log — Error" },
+  "journalRemoteWarning": "The server installer reported a warning",
+  "@journalRemoteWarning": { "description": "Local diagnostic log — The server installer reported a warning" },
+  "journalTarget": "Server OS verified",
+  "@journalTarget": { "description": "Local diagnostic log — Server OS verified" },
+  "journalScripts": "Installation scripts verified",
+  "@journalScripts": { "description": "Local diagnostic log — Installation scripts verified" },
+  "journalConfirmation": "Waiting for reinstallation approval",
+  "@journalConfirmation": { "description": "Local diagnostic log — Waiting for reinstallation approval" },
+  "journalResuming": "Resuming installation",
+  "@journalResuming": { "description": "Local diagnostic log — Resuming installation" },
+  "journalAccess": "Checking SSH access",
+  "@journalAccess": { "description": "Local diagnostic log — Checking SSH access" },
+  "journalHardening": "Securing SSH access",
+  "@journalHardening": { "description": "Local diagnostic log — Securing SSH access" },
+  "journalCancelled": "Installation cancelled",
+  "@journalCancelled": { "description": "Local diagnostic log — Installation cancelled" },
+  "journalInstallWarning": "Installation completed with a warning",
+  "@journalInstallWarning": { "description": "Local diagnostic log — Installation completed with a warning" },
+  "journalBaselineMissing": "Package data unavailable before installation",
+  "@journalBaselineMissing": { "description": "Local diagnostic log — Package data unavailable before installation" },
+  "journalResultMissing": "Package data unavailable after installation",
+  "@journalResultMissing": { "description": "Local diagnostic log — Package data unavailable after installation" },
+  "journalAptReady": "Update plan prepared",
+  "@journalAptReady": { "description": "Local diagnostic log — Update plan prepared" },
+  "journalAptFailed": "APT operation failed",
+  "@journalAptFailed": { "description": "Local diagnostic log — APT operation failed" },
+  "journalAptPrepare": "Update planning",
+  "@journalAptPrepare": { "description": "Local diagnostic log — Update planning" },
+  "journalAptApply": "Update installation",
+  "@journalAptApply": { "description": "Local diagnostic log — Update installation" },
   "journalTitle": "Event log",
   "@journalTitle": { "description": "Local diagnostic journal — Title." },
-  "journalHint": "Encrypted on this device for up to 7 days or 10 MiB. Excluded from backups.",
+  "journalHint": "Encrypted on this device. FAV keeps up to 7 days of events within 10 MiB. Backups exclude the log.",
   "@journalHint": { "description": "Local diagnostic journal — Hint." },
   "journalProblems": "Warnings and errors",
   "@journalProblems": { "description": "Local diagnostic journal — Problems." },
@@ -1093,7 +1154,7 @@
   "@journalUnavailable": { "description": "Local diagnostic journal — Unavailable." },
   "journalClear": "Clear log",
   "@journalClear": { "description": "Local diagnostic journal — Clear." },
-  "journalConfirm": "Delete all events, including hidden ones? Saved files and help history will remain.",
+  "journalConfirm": "Delete every event, including those hidden by filters? Saved files and the error history in Help will remain available.",
   "@journalConfirm": { "description": "Local diagnostic journal — Confirm." },
   "journalPreview": "Preview ZIP",
   "@journalPreview": { "description": "Local diagnostic journal — Preview." },
@@ -1103,9 +1164,14 @@
   "@journalSaved": { "description": "Local diagnostic journal — Saved." },
   "journalFailed": "Unable to save ZIP",
   "@journalFailed": { "description": "Local diagnostic journal — Failed." },
+  "settingsExtendedDiagnostic": "Extended diagnostics",
+  "settingsDiagnosticReview": "Review the data before copying",
+  "settingsAppLockOff": "Off",
+  "settingsApplication": "Application",
+  "journalFilters": "Filters",
   "settingsDiagnosticSection": "Diagnostic",
   "@settingsDiagnosticSection": { "description": "Settings section header — diagnostic bundle." },
-  "settingsDangerZoneSection": "Danger zone",
+  "settingsDangerZoneSection": "Irreversible actions",
   "@settingsDangerZoneSection": { "description": "Settings section header — destructive actions." },
   "settingsSecuritySection": "Security",
   "@settingsSecuritySection": { "description": "Settings section header — app lock." },
@@ -1147,15 +1213,15 @@
   "@settingsPrivacyDialogClose": { "description": "Privacy AlertDialog dismiss button." },
   "settingsSourceTile": "Source code (GitHub)",
   "@settingsSourceTile": { "description": "About row — opens external GitHub repo." },
-  "settingsDiagnosticContentsHeader": "What's in the bundle",
+  "settingsDiagnosticContentsHeader": "What the diagnostic report includes",
   "@settingsDiagnosticContentsHeader": { "description": "ExpansionTile header above the included/excluded lists." },
   "settingsDiagnosticIncludedHeader": "Included",
   "@settingsDiagnosticIncludedHeader": { "description": "Subheading inside the diagnostic expansion — included fields." },
-  "settingsDiagnosticIncludedList": "App version, platform, locale, theme. Server count, OS family, SSH port, install state, peer count, truncated host key fingerprint. Last 20 error codes with timestamp. Last 5 install outcomes. Whether custom installer scripts are present.",
+  "settingsDiagnosticIncludedList": "FAV version, platform, language, theme and preferences version. Each server’s OS, SSH port, installation status and peer count. Recent error codes and times. IDs, times, results and last steps for up to five recent installations. Whether scripts have been customized.",
   "@settingsDiagnosticIncludedList": { "description": "Comma-separated list of fields the bundle contains." },
   "settingsDiagnosticExcludedHeader": "Not included",
   "@settingsDiagnosticExcludedHeader": { "description": "Subheading inside the diagnostic expansion — excluded fields." },
-  "settingsDiagnosticExcludedList": "Server IPs and hostnames, usernames, passwords, full key fingerprints, private keys, peer labels, peer addresses, .conf contents, installer log text.",
+  "settingsDiagnosticExcludedList": "Server addresses and names, usernames, passwords, SSH fingerprints, private keys, peer labels and addresses, profile contents and installation logs.",
   "@settingsDiagnosticExcludedList": { "description": "Comma-separated list of fields the bundle never contains." },
   "settingsDiagnosticCopyButton": "Copy diagnostic to clipboard",
   "@settingsDiagnosticCopyButton": { "description": "Primary button in the Diagnostic section." },
@@ -1173,7 +1239,7 @@
   },
   "settingsWipeDialog1Title": "Erase all local data?",
   "@settingsWipeDialog1Title": { "description": "Wipe confirmation dialog #1 title." },
-  "settingsWipeDialog1Body": "Servers, peers, scripts and all preferences will be removed. Your servers will keep running — this only erases data on this device.",
+  "settingsWipeDialog1Body": "This deletes local data, including FAV’s SSH keys, peer profiles, scripts and preferences. Your servers stay configured. Make sure you can still sign in without FAV.",
   "@settingsWipeDialog1Body": { "description": "Wipe confirmation dialog #1 body." },
   "settingsWipeDialog1Cancel": "Cancel",
   "@settingsWipeDialog1Cancel": { "description": "Wipe dialog #1 cancel button." },
@@ -1203,99 +1269,99 @@
   "@settingsPostWipeBody": { "description": "iOS post-wipe screen body." },
   "bootFailureTitle": "The app could not start",
   "@bootFailureTitle": { "description": "Boot-failure fallback app title (M10)." },
-  "bootFailureBody": "The local data could not be opened. This can happen when the app's data was restored from a backup made on another device, so it no longer matches this device's security key. You can erase the local data to start fresh — your servers keep running; only the data on this device is removed.",
+  "bootFailureBody": "FAV couldn’t open its local data. If you moved it from another device, the key on this device may not match. Erasing local data also removes local keys. Check that you have another way to reach your servers first.",
   "@bootFailureBody": { "description": "Boot-failure fallback app body: why the data could not open and what erasing does." },
   "settingsWipeFailedTitle": "The data could not be erased",
   "@settingsWipeFailedTitle": { "description": "Post-wipe failure view title (H3)." },
   "settingsWipeFailedBody": "Some data may still be on this device. Try again; if the error persists, close and re-open the app and repeat the erase.",
   "@settingsWipeFailedBody": { "description": "Post-wipe failure view body: some data may remain, retry guidance." },
-  "helpReportExtendedDiagCheckbox": "Include extended diagnostic (recommended)",
+  "helpReportExtendedDiagCheckbox": "Include extended diagnostics",
   "@helpReportExtendedDiagCheckbox": { "description": "Report Issue opt-in checkbox label." },
-  "helpReportExtendedDiagSubtitle": "Adds about 1 KB to the report body.",
-  "helpReportAttachLogs": "Attach recent app logs",
+  "helpReportExtendedDiagSubtitle": "Adds server details, installation history and recent errors. Review them before opening GitHub.",
+  "helpReportAttachLogs": "Copy recent logs for the report",
   "@helpReportAttachLogs": { "description": "Bug report checkbox: opt-in to attach the scrubbed app logs." },
   "helpReportLogsPreviewTitle": "Review the logs",
   "@helpReportLogsPreviewTitle": { "description": "Title of the editable log preview dialog." },
-  "helpReportLogsPreviewBody": "Server addresses and usernames are masked. Edit freely — only the text below is copied to the clipboard; paste it into the GitHub issue once it opens.",
+  "helpReportLogsPreviewBody": "Review the logs and remove private information. You can copy the edited text and paste it into your GitHub issue.",
   "@helpReportLogsPreviewBody": { "description": "Body of the log preview dialog: masking note + paste instruction." },
   "helpReportLogsCopyContinue": "Copy logs & continue",
   "helpReportLogsContinueWithout": "Continue without logs",
   "@helpReportLogsContinueWithout": { "description": "Log preview dialog: proceed with the report without attaching logs." },
   "@helpReportLogsCopyContinue": { "description": "Confirming action of the log preview dialog." },
   "@helpReportExtendedDiagSubtitle": { "description": "Report Issue opt-in checkbox subtitle." },
-  "helpReportExtendedDiagTruncated": "[diagnostic truncated — use Settings → Copy diagnostic for the full bundle]",
+  "helpReportExtendedDiagTruncated": "[Diagnostics shortened. For the full report, open Settings → Extended diagnostics.]",
   "@helpReportExtendedDiagTruncated": { "description": "Placeholder inserted when the bundle would push the URL past the GitHub cap." },
   "helpTitle": "Help",
   "helpIntro": "Quick guidance for provisioning a server.",
   "helpAddServerTitle": "Adding a server",
   "helpAddServerBody": "Enter the SSH host, port and credentials. The password is used only for this session and never stored.",
   "helpInstallTitle": "Installation",
-  "helpInstallBody": "The installer runs on the server and survives connection loss. Reopen the app to resume an interrupted run.",
+  "helpInstallBody": "Installation can continue on the server if you lose the connection. Reopen FAV to check progress.",
   "helpSecurityTitle": "Security",
-  "helpSecurityBody": "Host keys are pinned on first use. Disabling root SSH access is protected by an anti-lockout check.",
+  "helpSecurityBody": "FAV saves the SSH fingerprint after you confirm it and warns you about changes. Check that you can use the provider console before changing SSH access.",
   "glossaryAllowedIpsTitle": "Allowed IPs",
   "@glossaryAllowedIpsTitle": { "description": "Glossary title — Allowed IPs." },
-  "glossaryAllowedIpsBody": "The list of addresses that a peer is allowed to send traffic to through the VPN tunnel. For a typical client, this includes the VPN server's internal network and, often, the entire Internet (0.0.0.0/0). For a peer entry on the server side, it normally contains only the peer's own VPN address.",
+  "glossaryAllowedIpsBody": "AllowedIPs tells WireGuard which destinations to route to a peer and which source addresses to accept from it. In new FAV client profiles, 0.0.0.0/0 and ::/0 cover all IPv4 and IPv6 destinations.",
   "@glossaryAllowedIpsBody": { "description": "Glossary body — Allowed IPs." },
   "glossaryDnsTitle": "DNS",
   "@glossaryDnsTitle": { "description": "Glossary title — DNS." },
-  "glossaryDnsBody": "The system that turns names like example.com into IP addresses your device can connect to. WireGuard lets each peer use a custom DNS server, which is useful when you want all DNS queries to go through the VPN instead of your local network.",
+  "glossaryDnsBody": "DNS translates website names into IP addresses. If you can reach IP addresses through the VPN but website names don’t work, check DNS in the profile and on the device.",
   "@glossaryDnsBody": { "description": "Glossary body — DNS." },
   "glossaryFingerprintTitle": "Fingerprint",
   "@glossaryFingerprintTitle": { "description": "Glossary title — fingerprint." },
-  "glossaryFingerprintBody": "A short summary of a server's identity key. The first time you connect, the app shows the fingerprint and locks it in. On every later connection, the app refuses to talk to the server if its fingerprint has changed — a change can indicate someone is impersonating it.",
+  "glossaryFingerprintBody": "A short identifier for the server’s public SSH key. Compare it with the fingerprint in the provider console. FAV saves it after you confirm it and warns you if it changes.",
   "@glossaryFingerprintBody": { "description": "Glossary body — fingerprint." },
   "glossaryFirewallTitle": "Firewall",
   "@glossaryFirewallTitle": { "description": "Glossary title — firewall." },
-  "glossaryFirewallBody": "A set of rules that controls which network traffic is allowed in and out of a system. On a VPN server, the firewall is configured to allow incoming connections on the WireGuard port and to forward traffic between the VPN tunnel and the public Internet. Without the right firewall rules, clients cannot reach the server or browse the web through the VPN.",
+  "glossaryFirewallBody": "A firewall filters traffic according to its rules. Check that the WireGuard UDP port is allowed both on the server and in the provider dashboard.",
   "@glossaryFirewallBody": { "description": "Glossary body — firewall." },
   "glossaryHandshakeTitle": "Handshake",
   "@glossaryHandshakeTitle": { "description": "Glossary title — handshake." },
-  "glossaryHandshakeBody": "The brief exchange of cryptographic data that two WireGuard peers perform to agree on a shared session key. A successful handshake means both sides have verified each other's identity and are ready to encrypt traffic. The most recent handshake timestamp is a reliable indicator of whether a peer is currently reachable.",
+  "glossaryHandshakeBody": "An exchange in which WireGuard peers authenticate each other and establish session keys. The timestamp shows when they last did this. It can’t tell you if the peer is still reachable or has Internet access.",
   "@glossaryHandshakeBody": { "description": "Glossary body — handshake." },
   "glossaryMtuTitle": "MTU",
   "@glossaryMtuTitle": { "description": "Glossary title — MTU." },
-  "glossaryMtuBody": "Maximum Transmission Unit — the largest packet size, in bytes, that a network link will carry in a single chunk. WireGuard adds a small amount of overhead to each packet, so the MTU of the VPN tunnel is usually set a little lower than your regular network's MTU. Setting it too high causes packets to be fragmented and slows down the connection; setting it too low wastes bandwidth.",
+  "glossaryMtuBody": "The MTU is the largest packet size in bytes a link can carry. If it’s too high for the path, some pages may load only partially.",
   "@glossaryMtuBody": { "description": "Glossary body — MTU." },
   "glossaryPeerTitle": "Peer",
   "@glossaryPeerTitle": { "description": "Glossary title — peer." },
-  "glossaryPeerBody": "Any device that participates in a WireGuard VPN — both the server and each client are called peers. Every peer has a unique public key that identifies it, and a list of Allowed IPs that tells other peers what traffic to send its way. Adding a peer to the server creates a configuration entry for that device and generates a client profile it can import.",
+  "glossaryPeerBody": "Each participant in a WireGuard tunnel is a peer. In FAV, add one peer per device. Each has its own public key and profile.",
   "@glossaryPeerBody": { "description": "Glossary body — peer." },
   "glossaryPublicPrivateKeyTitle": "Public and private keys",
   "@glossaryPublicPrivateKeyTitle": { "description": "Glossary title — public and private keys." },
-  "glossaryPublicPrivateKeyBody": "WireGuard uses a pair of mathematically linked keys for each peer. The private key is a secret kept only on the peer's own device and is never shared with anyone. The public key is derived from the private key and can be shared freely — it tells other peers how to encrypt data so that only the holder of the matching private key can read it. This app generates and stores the key pair for you automatically.",
+  "glossaryPublicPrivateKeyBody": "A public key identifies a peer to others. The private key lets its holder act as that peer. The WireGuard profile and QR code contain the private key. Protect them like a password.",
   "@glossaryPublicPrivateKeyBody": { "description": "Glossary body — public and private keys." },
   "glossaryHardeningTitle": "SSH hardening",
-  "glossaryHardeningBody": "Optional steps that make a server harder to break into: blocking repeated failed logins (fail2ban) and turning off password sign-in in favour of keys. Because turning off passwords changes how you log in, getting it wrong can lock you out. This app applies it only after it has created and tested your new key-based login, backed up the existing SSH configuration, and run a dry-run check, and it rolls everything back automatically if a step fails.",
+  "glossaryHardeningBody": "FAV can disable SSH password login and direct root login and use fail2ban to limit repeated attempts. This affects all users. Check that you have a backup way to sign in first.",
   "glossarySshTitle": "SSH",
   "@glossarySshTitle": { "description": "Glossary title — SSH." },
-  "glossarySshBody": "Secure Shell — an encrypted protocol used to log in to and run commands on a remote server over any network. This app uses SSH to reach your server, run the WireGuard installer, and retrieve peer status. Your SSH credentials are used only for the duration of each operation and are never stored on the device.",
+  "glossarySshBody": "Secure Shell is the encrypted protocol FAV uses to set up and manage the server. FAV doesn’t store passwords. It keeps a private SSH key in secure device storage for later connections.",
   "@glossarySshBody": { "description": "Glossary body — SSH." },
   "glossarySubnetTitle": "Subnet",
   "@glossarySubnetTitle": { "description": "Glossary title — subnet." },
-  "glossarySubnetBody": "A range of IP addresses that belong to the same logical network, written in CIDR notation (for example, 10.0.0.0/24). Inside a WireGuard VPN, the subnet defines the pool of addresses available to the server and its peers. A /24 subnet provides up to 254 usable addresses, which is enough for most personal or small-team deployments.",
+  "glossarySubnetBody": "A subnet is a range of IP addresses, such as 10.13.13.0/24. FAV assigns addresses from this range to the server and its peers. Avoid overlapping your home or office network.",
   "@glossarySubnetBody": { "description": "Glossary body — subnet." },
   "glossarySudoTitle": "Sudo",
   "@glossarySudoTitle": { "description": "Glossary title — sudo." },
-  "glossarySudoBody": "A command on Linux systems that lets a regular user run specific commands with administrator (root) privileges. The WireGuard installer needs sudo to install packages, configure network interfaces and modify system files. The account you use to connect must have sudo access; otherwise the installation cannot proceed.",
+  "glossarySudoBody": "The sudo command runs commands with another account’s privileges, usually root’s. If you don’t sign in as root, FAV needs sudo to install packages and configure networking.",
   "@glossarySudoBody": { "description": "Glossary body — sudo." },
   "glossaryUdpPortTitle": "UDP port",
   "@glossaryUdpPortTitle": { "description": "Glossary title — UDP port." },
-  "glossaryUdpPortBody": "The numbered \"door\" on the server through which WireGuard listens for incoming connections. WireGuard uses the UDP protocol rather than TCP, so this port must be open in the server's firewall for UDP traffic. The default port is 51820, but you can change it to any unused port number if needed.",
+  "glossaryUdpPortBody": "WireGuard listens on a UDP port. FAV defaults to 51820. If you change it, use the same port in the profile and firewall rules. A TCP rule won’t allow UDP traffic.",
   "@glossaryUdpPortBody": { "description": "Glossary body — UDP port." },
   "glossaryVpnTitle": "VPN",
   "@glossaryVpnTitle": { "description": "Glossary title — VPN." },
-  "glossaryVpnBody": "Virtual Private Network — a technology that creates an encrypted tunnel between your device and a server, making it appear as though your device is on the same local network as that server. All traffic sent through the tunnel is hidden from anyone on the path between you and the server. WireGuard is one of the simplest and fastest ways to set up a VPN.",
+  "glossaryVpnBody": "A virtual private network connects your device to a server through an encrypted tunnel. Sites reached through the VPN see the server’s IP address and may still recognize you when you sign in.",
   "@glossaryVpnBody": { "description": "Glossary body — VPN." },
   "glossaryWireguardTitle": "WireGuard",
   "@glossaryWireguardTitle": { "description": "Glossary title — WireGuard." },
-  "glossaryWireguardBody": "A modern, open-source VPN protocol built directly into the Linux kernel. Compared to older VPN solutions, WireGuard has a much smaller codebase, is easier to audit for security, and typically offers faster connection speeds and lower battery use on mobile devices. This app sets up WireGuard on your server automatically so you do not need to configure it by hand.",
+  "glossaryWireguardBody": "The VPN protocol FAV uses. FAV configures the server and creates profiles. Use the WireGuard app on your device to import a profile and turn on the tunnel.",
   "@glossaryWireguardBody": { "description": "Glossary body — WireGuard." },
   "actionImport": "Import",
   "actionExport": "Export",
   "actionImportAnyway": "Import anyway",
-  "scriptImportSuspiciousTitle": "Suspicious patterns detected",
-  "scriptImportSuspiciousBody": "The imported script contains patterns that fetch and run code from the network without verification. Review the lines below before importing.",
+  "scriptImportSuspiciousTitle": "Commands to review",
+  "scriptImportSuspiciousBody": "This script contains commands that could download or run external code. Check the highlighted lines and the script’s source before importing.",
   "scriptImportLine": "Line {line}",
   "@scriptImportLine": {
     "description": "Label preceding a suspicious line excerpt in the warning dialog.",
@@ -1344,6 +1410,10 @@
   "@historyTitle": {
     "description": "AppBar title of the per-server connection history screen."
   },
+  "serverOpenDetails": "Details",
+  "serverShortHistory": "History",
+  "helpIssuePreview": "Issue preview",
+  "helpViewDraft": "Review draft",
   "historyOpenTooltip": "Open connection history",
   "@historyOpenTooltip": {
     "description": "Tooltip of the AppBar action that opens the history screen."
@@ -1443,9 +1513,9 @@
   },
   "historyLegendBytes": "RX = received, TX = sent",
   "historyEmptyTitle": "No activity yet",
-  "historyEmptyBody": "Connections will appear here once your clients start using the VPN.",
+  "historyEmptyBody": "Sessions will appear here when the monitoring service detects peer activity.",
   "historyMonitorMissingTitle": "Monitoring isn't set up",
-  "historyMonitorMissingBody": "This server has no monitoring agent, so connection history can't be collected. Turn on monitoring the next time you install or update the server.",
+  "historyMonitorMissingBody": "Connection history requires the monitoring service on the server. You can enable it in Advanced options during installation.",
   "historySectionChart": "Sessions",
   "historySectionLog": "Event log",
   "historyFilterEventTypeLabel": "Event type",
@@ -1494,7 +1564,7 @@
       "seconds": {"type": "int"}
     }
   },
-  "profileScanToImport": "Scan with the WireGuard app to import the tunnel.",
+  "profileScanToImport": "Scan with WireGuard. Keep this code private because it contains the peer’s private key.",
   "profileSectionDetails": "Profile details",
   "profileEndpoint": "Endpoint",
   "profileAddress": "Address",
@@ -1512,7 +1582,7 @@
   "profileHideConf": "Hide .conf",
   "profileViewProfileAction": "View client profile",
   "profileNoneSavedTitle": "No client profile saved",
-  "profileNoneSavedBody": "The first client profile is saved at the end of an installation. Reinstall or contact the administrator to recover it.",
+  "profileNoneSavedBody": "Look for a copy on a trusted device. If you have none, create a new peer and revoke the old one when you no longer need it.",
   "profileCopied": "Profile copied to clipboard — contains the client private key.",
   "profileLoadFailed": "Could not load the saved profile.",
   "profileShareSubject": "WireGuard client profile",
@@ -1530,7 +1600,7 @@
   "@instructionsTabThisPhoneIos": {
     "description": "Label of the first tab when the user's device is iOS."
   },
-  "instructionsTabThisPhoneAndroid": "On this Android",
+  "instructionsTabThisPhoneAndroid": "On this device",
   "@instructionsTabThisPhoneAndroid": {
     "description": "Label of the first tab when the user's device is Android."
   },
@@ -1551,42 +1621,49 @@
     "description": "Button label on the install step that opens the official WireGuard app on Google Play."
   },
   "instructionsAndroidStep1Title": "Install the WireGuard app",
-  "instructionsAndroidStep1Body": "Open Google Play, search for WireGuard, then install it. You only need to do this the first time.",
-  "instructionsAndroidStep2Title": "Choose based on the device",
-  "instructionsAndroidStep2Body": "• Configuring this device: return to the profile in FAV, tap Save and use the file.\n• Configuring another phone or tablet: leave the QR code visible on this device and scan it from the other one.",
+  "instructionsAndroidStep1Body": "Find WireGuard on Google Play. If it’s already installed, go to the next step.",
+  "instructionsAndroidStep2Title": "Save the profile",
+  "instructionsAndroidStep2Body": "Return to the profile in FAV and tap Save. Note where you save the .conf file. It contains the peer’s private key.",
   "instructionsAndroidStep3Title": "Open the WireGuard app",
-  "instructionsAndroidStep3Body": "Find the WireGuard icon on your phone and open the app.",
-  "instructionsAndroidStep4Title": "Choose the same method in WireGuard",
-  "instructionsAndroidStep4Body": "Tap the blue + button, then:\n• File: choose Import from file or archive.\n• QR: choose Scan from QR code.",
+  "instructionsAndroidStep3Body": "Open WireGuard and tap + to add a tunnel.",
+  "instructionsAndroidStep4Title": "Import from a file",
+  "instructionsAndroidStep4Body": "Choose the option to import a tunnel from a file or archive.",
   "instructionsAndroidStep5Title": "Complete the import",
-  "instructionsAndroidStep5Body": "On the device being configured, select the .conf file or scan the QR code visible on the device running FAV. Do not rename the file: WireGuard uses its name as the tunnel name and accepts only a strict format; FAV's name is already compatible.",
+  "instructionsAndroidStep5Body": "Select the .conf file you saved from FAV. Keep the original file name because WireGuard uses it for the tunnel.",
   "instructionsAndroidStep6Title": "Turn on the VPN",
-  "instructionsAndroidStep6Body": "Tap the switch next to the profile name to turn the VPN on or off whenever you want.",
+  "instructionsAndroidStep6Body": "Turn on the switch next to the tunnel. If Android asks to allow a VPN connection, check that the request comes from WireGuard.",
   "instructionsIosStep1Title": "Install the WireGuard app",
-  "instructionsIosStep1Body": "Open the App Store, search for WireGuard, then install it. You only need to do this the first time.",
-  "instructionsIosStep2Title": "Choose based on the device",
-  "instructionsIosStep2Body": "• Configuring this iPhone or iPad: return to the profile in FAV, tap Save and use the file.\n• Configuring another iPhone or iPad: leave the QR code visible on the device running FAV and scan it from the other one.",
+  "instructionsIosStep1Body": "Find WireGuard in the App Store. If it’s already installed, go to the next step.",
+  "instructionsIosStep2Title": "Save the profile",
+  "instructionsIosStep2Body": "Return to the profile in FAV and save the .conf file in a private location in Files. It contains the peer’s private key.",
   "instructionsIosStep3Title": "Open WireGuard",
-  "instructionsIosStep3Body": "Open WireGuard and tap + or Add a tunnel, then:\n• File: choose Create from file or archive.\n• QR: choose Create from QR code.",
+  "instructionsIosStep3Body": "Tap + or Add a tunnel and choose the option to create a tunnel from a file or archive.",
   "instructionsIosStep4Title": "Import the profile",
-  "instructionsIosStep4Body": "On the device being configured, select the .conf file or scan the QR code visible on the device running FAV. Do not rename the file: WireGuard uses its name as the tunnel name and accepts only a strict format; FAV's name is already compatible.",
+  "instructionsIosStep4Body": "Select the .conf file you saved from FAV. If prompted, confirm that WireGuard can add a VPN configuration.",
   "instructionsIosStep5Title": "Turn on the VPN",
-  "instructionsIosStep5Body": "Tap the switch next to the profile name to turn the VPN on or off whenever you want.",
+  "instructionsIosStep5Body": "Turn on the switch next to the tunnel name.",
   "instructionsQrStep1Title": "Install WireGuard on the other phone",
   "instructionsQrStep1Body": "On the other phone install WireGuard from Google Play (Android) or from the App Store (iPhone).",
   "instructionsQrStep2Title": "Open the WireGuard app",
   "instructionsQrStep2Body": "Open the WireGuard app on the other phone.",
   "instructionsQrStep3Title": "Choose Scan from QR code",
   "instructionsQrStep3Body": "Tap the + button and choose Scan from QR code. Allow camera access if you are asked.",
-  "instructionsQrStep4Title": "Point the camera",
-  "instructionsQrStep4Body": "Point the camera at the QR code shown on this app's profile screen. Hold the phone steady until the code is read.",
+  "instructionsQrStep4Title": "Scan the code in FAV",
+  "instructionsQrStep4Body": "Return to the profile in FAV and point the other phone’s camera at the QR code. Avoid taking a photo. The code contains the peer’s private key.",
   "instructionsQrStep5Title": "Name and save",
   "instructionsQrStep5Body": "Give the profile a name (if asked) and tap Save.",
   "instructionsQrStep6Title": "Turn on the VPN",
   "instructionsQrStep6Body": "Tap the switch next to the profile name to activate the VPN on the other phone.",
+  "helpGlossarySearchHint": "Search the glossary",
+  "helpFaqSearchHint": "Search questions and answers",
+  "helpSearchHint": "Search for a word or error code",
+  "helpNoMatches": "No results. Try a different term.",
+  "helpParticipate": "Get involved",
+  "helpQuickGuide": "5-step guide",
+  "helpStepLabel": "Step",
   "helpHubQuickStartTitle": "Your first server",
   "@helpHubQuickStartTitle": { "description": "Featured card title on the Help hub." },
-  "helpHubQuickStartBody": "A step-by-step walkthrough — from buying a virtual machine to connecting your first peer.",
+  "helpHubQuickStartBody": "From choosing a server to connecting with WireGuard.",
   "@helpHubQuickStartBody": { "description": "Featured card body on the Help hub." },
   "helpHubQuickStartCta": "Start",
   "@helpHubQuickStartCta": { "description": "Featured card CTA on the Help hub." },
@@ -1596,7 +1673,7 @@
   "@helpHubGlossarySubtitle": { "description": "Hub row subtitle." },
   "helpHubErrors": "Error codes",
   "@helpHubErrors": { "description": "Hub row title." },
-  "helpHubErrorsSubtitle": "What each ERR-xx means and how to fix it",
+  "helpHubErrorsSubtitle": "Possible causes and fixes for each code",
   "@helpHubErrorsSubtitle": { "description": "Hub row subtitle." },
   "helpHubFirewall": "Firewall and port opening",
   "@helpHubFirewall": { "description": "Hub row title." },
@@ -1604,7 +1681,7 @@
   "@helpHubFirewallSubtitle": { "description": "Hub row subtitle." },
   "helpHubFaq": "FAQ",
   "@helpHubFaq": { "description": "Hub row title." },
-  "helpHubFaqSubtitle": "Common questions answered in plain words",
+  "helpHubFaqSubtitle": "Servers, profiles and VPN connections",
   "@helpHubFaqSubtitle": { "description": "Hub row subtitle." },
   "helpHubResources": "Resources",
   "@helpHubResources": { "description": "Hub row title." },
@@ -1612,7 +1689,7 @@
   "@helpHubResourcesSubtitle": { "description": "Hub row subtitle." },
   "helpHubReportIssue": "Report a problem",
   "@helpHubReportIssue": { "description": "Hub row title." },
-  "helpHubReportIssueSubtitle": "Open a prefilled issue on GitHub",
+  "helpHubReportIssueSubtitle": "Prepare a GitHub issue",
   "@helpHubReportIssueSubtitle": { "description": "Hub row subtitle." },
   "helpHubDonate": "Would you like to buy me a coffee?",
   "@helpHubDonate": { "description": "Hub row title." },
@@ -1620,7 +1697,7 @@
   "@helpHubDonateSubtitle": { "description": "Hub row subtitle." },
   "helpExternalLinkConfirmTitle": "Open external website?",
   "@helpExternalLinkConfirmTitle": { "description": "Confirmation dialog title before opening an HTTPS link from Help." },
-  "helpExternalLinkConfirmBody": "You are about to leave the app and open this URL in your browser:",
+  "helpExternalLinkConfirmBody": "FAV will open this address in your browser.",
   "@helpExternalLinkConfirmBody": { "description": "Confirmation dialog body." },
   "helpExternalLinkConfirmContinue": "Open",
   "@helpExternalLinkConfirmContinue": { "description": "Confirmation dialog confirm button." },
@@ -1650,7 +1727,7 @@
   "@helpDonateTitle": { "description": "AppBar title of the donate screen." },
   "helpReportTitle": "Report a problem",
   "@helpReportTitle": { "description": "AppBar title for the report-a-problem screen." },
-  "helpReportIntro": "Help us fix the issue. The information below will be attached automatically.",
+  "helpReportIntro": "Describe the problem and review the technical details in the draft before opening GitHub. Issues are public.",
   "@helpReportIntro": { "description": "Intro paragraph on the report screen." },
   "helpReportWhatDoing": "What were you doing?",
   "@helpReportWhatDoing": { "description": "First text field label." },
@@ -1668,11 +1745,11 @@
   "@helpReportErrorCode": { "description": "Dropdown label for selecting an ERR-xx code." },
   "helpReportErrorCodeNone": "Not selected",
   "@helpReportErrorCodeNone": { "description": "Null option in the error-code dropdown." },
-  "helpReportSecurityWarning": "Never share QR codes or .conf files: they contain the keys of your VPN.",
+  "helpReportSecurityWarning": "Remove personal details. Keep passwords, keys, QR codes, .conf files and backups out of public reports.",
   "@helpReportSecurityWarning": { "description": "Security advisory shown above the submit button." },
   "helpReportTechnicalDataHeader": "Technical data attached",
   "@helpReportTechnicalDataHeader": { "description": "ExpansionTile header revealing the diagnostic payload." },
-  "helpReportOpenGithub": "Open GitHub to send",
+  "helpReportOpenGithub": "Open in GitHub",
   "@helpReportOpenGithub": { "description": "Primary submit button." },
   "helpReportCancel": "Cancel",
   "@helpReportCancel": { "description": "Secondary action on the report screen." },
@@ -1722,33 +1799,33 @@
   "ipv6StatusRoutedTitle": "IPv6 routed through the VPN",
   "ipv6StatusRoutedBody": "FAV verified native IPv6 routing on the server for this profile.",
   "ipv6StatusBlockedTitle": "IPv6 blocked inside the VPN",
-  "ipv6StatusBlockedBody": "The server has no verified IPv6 route. This profile captures IPv6 and the server rejects it instead of allowing a direct fallback.",
+  "ipv6StatusBlockedBody": "The profile routes IPv6 through the tunnel. The server blocks this traffic because FAV couldn’t verify an IPv6 route to the Internet.",
   "ipv6StatusUnavailableTitle": "IPv6 status unavailable",
-  "ipv6StatusUnavailableBody": "FAV cannot verify IPv6 protection for this saved profile. Do not treat it as a protected v2 export.",
+  "ipv6StatusUnavailableBody": "FAV can’t confirm how this saved profile handles IPv6. Check the routes on the device before relying on it.",
   "ipv6EvidenceServerVerified": "Server configuration verified by FAV",
   "ipv6EvidenceServerUnavailable": "Server verification unavailable",
-  "ipv6EvidenceProfileReady": "Profile validated in FAV; not exported in this session",
+  "ipv6EvidenceProfileReady": "Profile checked. No export in this session.",
   "ipv6EvidenceProfileExported": "Profile exported from FAV in this session",
   "ipv6EvidenceImportUnknown": "Import on the destination client not verified",
-  "ipv6EvidenceImportDeclared": "Import declared by the user; not technically verified by FAV",
-  "ipv6ClientWarningTitle": "Client protection is not verified",
-  "ipv6ClientWarningBody": "A profile and a handshake do not prove the destination device is protected when the VPN stops. Follow the instructions for that client and configure any required OS-level protection.",
-  "instructionsClientPlatformLabel": "Destination client platform",
-  "instructionsClientPlatformHint": "Choose the device that will import the profile, not necessarily this device.",
+  "ipv6EvidenceImportDeclared": "You marked the profile as imported. FAV can’t verify the import.",
+  "ipv6ClientWarningTitle": "Check protection on your device",
+  "ipv6ClientWarningBody": "A handshake shows the peers communicated. Check how your device routes traffic and what happens if the tunnel drops.",
+  "instructionsClientPlatformLabel": "Where will you use WireGuard?",
+  "instructionsClientPlatformHint": "Choose the operating system of the device that will import this profile.",
   "instructionsDeclareImported": "I imported this profile",
-  "instructionsAndroidProtectionTitle": "Optional: configure Android VPN blocking",
-  "instructionsAndroidProtectionBody": "In Android VPN settings, select WireGuard, enable Always-on VPN, then enable Block connections without VPN. Availability and behaviour must still be checked on this Android version.",
+  "instructionsAndroidProtectionTitle": "Block traffic without the VPN (optional)",
+  "instructionsAndroidProtectionBody": "Find WireGuard in Android’s VPN settings. If available, enable Always-on VPN, then Block connections without VPN. Test both settings on this device.",
   "instructionsDesktopStep1Title": "Install WireGuard on {platform}",
   "@instructionsDesktopStep1Title": {"placeholders": {"platform": {"type": "String"}}},
   "instructionsDesktopStep1Body": "Install the official WireGuard client for the destination device.",
   "instructionsDesktopStep2Title": "Import the saved profile",
   "instructionsDesktopStep2Body": "Save or share the .conf from FAV, then import that file in WireGuard and activate the tunnel.",
-  "instructionsExternalMeasureTitle": "Check protection outside the profile",
-  "instructionsExternalMeasureBody": "FAV has not verified a portable kill switch for {platform}. If protection while the tunnel is stopped is required, configure and validate the client or OS firewall separately.",
+  "instructionsExternalMeasureTitle": "Check what happens if the VPN stops",
+  "instructionsExternalMeasureBody": "To block traffic when the tunnel stops, check WireGuard or firewall settings on {platform}. FAV can’t verify this protection.",
   "@instructionsExternalMeasureBody": {"placeholders": {"platform": {"type": "String"}}},
   "actionContinue": "Continue",
   "settingsAppLockTimeoutTitle": "Lock again",
-  "settingsAppLockTimeoutSubtitle": "Choose how long FAV waits after the app loses focus.",
+  "settingsAppLockTimeoutSubtitle": "Choose when FAV locks after you switch away from the app.",
   "settingsAppLockTimeout1m": "After 1 minute",
   "settingsAppLockTimeout2m": "After 2 minutes",
   "settingsAppLockTimeout5m": "After 5 minutes",
@@ -1758,15 +1835,15 @@
   "backupSettingsSubtitle": "Create an encrypted recovery file or restore one on a new device",
   "backupCreateSection": "Create backup",
   "backupCreateBody": "Save an encrypted copy of your servers, pinned fingerprints, FAV SSH keys, peer profiles, custom scripts and transferable settings. SSH passwords, app lock, diagnostics and monitoring history are not included.",
-  "backupMultiDeviceWarning": "Avoid using the same backup on multiple active devices. Some information is stored locally, so changes made on one device may not appear on the others and can leave server or peer records inconsistent.",
+  "backupMultiDeviceWarning": "After restoring, manage your servers from one device. Local changes don’t sync, so server and peer lists can get out of step.",
   "backupCreateAction": "Create encrypted backup",
   "backupRestoreSection": "Restore backup",
   "backupRestoreBody": "Restore a .favbackup file into an empty FAV installation. Existing local data is never merged or replaced.",
-  "backupInternetWarning": "An Internet connection is required to verify restored servers and to rotate SSH keys or revoke peers. Interrupted checks can be retried later.",
+  "backupInternetWarning": "Servers must be reachable to verify them, replace SSH keys or revoke peers. You can resume interrupted checks later.",
   "backupEmptyAppRequired": "Restore is available only when FAV contains no servers, peers, installation history or custom scripts.",
   "backupRestoreAction": "Restore backup",
   "backupResumeAction": "Resume verification",
-  "backupResumeBody": "Some restored servers still need an online connection check or selected recovery action.",
+  "backupResumeBody": "Some servers still need verification or the security actions you selected.",
   "backupPendingServersTitle": "Waiting for verification",
   "backupCreating": "Encrypting backup…",
   "backupCreated": "Encrypted backup saved.",
@@ -1784,12 +1861,12 @@
   "backupPasswordTooShort": "Use at least 12 characters.",
   "backupPasswordMismatch": "The passwords do not match.",
   "backupRestoreConfirmTitle": "Review restore options",
-  "backupRestoreSummary": "This backup contains {servers} servers and {peers} peer profiles.",
+  "backupRestoreSummary": "Servers in backup {servers}  ·  Peer profiles {peers}",
   "@backupRestoreSummary": {"placeholders": {"servers": {"type": "int"}, "peers": {"type": "int"}}},
-  "backupRotateKeysTitle": "Previous device lost, stolen or compromised?",
-  "backupRotateKeysBody": "Generate a new FAV SSH key on every reachable hardened server, verify it, then remove the restored key. Create a new backup afterwards.",
+  "backupRotateKeysTitle": "Replace SSH keys",
+  "backupRotateKeysBody": "On reachable servers with a FAV SSH key, FAV creates and tests a new key, then removes the restored one. Create a fresh backup afterwards.",
   "backupRevokePeersTitle": "Revoke all existing peers",
-  "backupRevokePeersBody": "Permanently disconnect and delete every existing WireGuard peer from each reachable server. This cannot be undone.",
+  "backupRevokePeersBody": "Permanently revokes all WireGuard peers on every reachable server. Other devices will lose VPN access too.",
   "backupRevokeConfirmTitle": "Revoke every existing peer?",
   "backupRevokeConfirmBody": "Every WireGuard profile on each reachable server will stop working. This includes peers created after this backup and profiles used by devices that are not compromised.",
   "backupRevokeFinalTitle": "Final confirmation",
@@ -1803,6 +1880,6 @@
   "backupRestoreResultTitle": "Restore results",
   "backupServerVerified": "✓ {label}: verified",
   "@backupServerVerified": {"placeholders": {"label": {"type": "String"}}},
-  "backupServerPending": "• {label}: could not be verified; no changes were made. Retry when the server is reachable",
+  "backupServerPending": "• {label} — Incomplete. Check the server before retrying.",
   "@backupServerPending": {"placeholders": {"label": {"type": "String"}}}
 }

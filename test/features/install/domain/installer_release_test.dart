@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('the remote probe and the app allow exactly the same releases', () {
     final probe = File(
-      'lib/assets/scripts/modules/00_probe.sh',
+      'lib/assets/scripts/common/modules/00_probe.sh',
     ).readAsLinesSync();
     final arm = probe.singleWhere((line) => line.trim().endsWith(') ;;'));
     final patterns = arm.trim().split(')').first.split(' | ');

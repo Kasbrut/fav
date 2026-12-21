@@ -15,6 +15,12 @@ extension PackagePolicy on PackageUpdates {
   /// Conservative freshness threshold, independent of check frequency.
   static const maxAge = Duration(days: 1);
 
+  /// Both simulation and diagnostics need a complete, fresh observation.
+  bool get reliable {
+    final age = indexAge;
+    return age != null && !age.isNegative && age <= maxAge && !partial;
+  }
+
   /// Every installed target needs an index-backed version.
   bool get partial =>
       candidates.isEmpty ||

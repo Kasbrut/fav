@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fav/core/persistence/app_database.dart';
 import 'package:fav/core/persistence/secure_store.dart';
+import 'package:fav/core/theme/app_theme.dart';
 import 'package:fav/features/settings/presentation/backup_restore_screen.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,10 +49,11 @@ void main() {
           appDatabaseProvider.overrideWithValue(database),
           secureStoreProvider.overrideWithValue(secureStore),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          theme: darkTheme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: BackupRestoreScreen(),
+          home: const BackupRestoreScreen(),
         ),
       ),
     );
@@ -76,6 +78,70 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a populated installation explains why restore is disabled', (
+    tester,
+  ) async {
+    await tester.runAsync(() => database.runsBox.put('existing', {}));
+    await pump(tester, const Size(390, 844));
+    final t = AppLocalizations.of(
+      tester.element(find.byType(BackupRestoreScreen)),
+    )!;
+    expect(find.text(t.backupEmptyAppRequired), findsOneWidget);
+    expect(find.text(t.backupRecoveryFailed), findsNothing);
+    expect(
+      tester.widget<OutlinedButton>(find.bySubtype<OutlinedButton>()).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('recovery failure is distinct from an existing installation', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => database.preferencesBox.put('backup_restore_journal', {
+        'phase': 'writing',
+      }),
+    );
+    await pump(tester, const Size(390, 844));
+    final t = AppLocalizations.of(
+      tester.element(find.byType(BackupRestoreScreen)),
+    )!;
+    expect(find.text(t.backupRecoveryFailed), findsOneWidget);
+    expect(find.text(t.backupEmptyAppRequired), findsNothing);
+    expect(
+      tester.widget<OutlinedButton>(find.bySubtype<OutlinedButton>()).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('a damaged pending server blocks both operations safely', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await database.serversBox.put('broken', {'invalid': true});
+      await database.preferencesBox.put('pending_backup_restore', {
+        'serverIds': ['broken'],
+        'rotateSshKeys': true,
+        'revokePeers': true,
+      });
+    });
+    await pump(tester, const Size(390, 844));
+    final t = AppLocalizations.of(
+      tester.element(find.byType(BackupRestoreScreen)),
+    )!;
+    expect(find.text(t.backupRecoveryFailed), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.bySubtype<FilledButton>()).onPressed,
+      isNull,
+    );
+    expect(
+      tester.widget<OutlinedButton>(find.bySubtype<OutlinedButton>()).onPressed,
+      isNull,
+    );
+    expect(database.preferencesBox.get('pending_backup_restore'), isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'missing server does not silently complete pending security work',
     (tester) async {
@@ -87,6 +153,23 @@ void main() {
         }),
       );
       await pump(tester, const Size(390, 844));
+      final t = AppLocalizations.of(
+        tester.element(find.byType(BackupRestoreScreen)),
+      )!;
+      expect(find.text(t.backupMissingServer), findsOneWidget);
+      expect(find.text(t.backupRotateKeysTitle), findsOneWidget);
+      expect(find.text(t.backupRevokePeersBody), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.ancestor(
+                of: find.text(t.backupResumeAction),
+                matching: find.bySubtype<FilledButton>(),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
       expect(database.preferencesBox.get('pending_backup_restore'), isNotNull);
       expect(tester.takeException(), isNull);
     },

@@ -11,14 +11,15 @@ import '../../../../support/fake_effective_scripts.dart';
 import '../../../../support/in_memory_user_script_repository.dart';
 
 void main() {
-  UserScript override(String id, String content) => UserScript.fromContent(
-    id: id,
-    content: content,
-    originalHash: sha256Hex(
-      utf8.encode('# ${id.startsWith('scope/') ? kPackageModule : id}\n'),
-    ),
-    createdAt: DateTime(2026),
-  );
+  UserScript override(String id, String content, {String? path}) =>
+      UserScript.fromContent(
+        id: id,
+        content: content,
+        originalHash: sha256Hex(
+          utf8.encode('# ${scriptCandidates(path ?? id).last}\n'),
+        ),
+        createdAt: DateTime(2026),
+      );
 
   test('bytesFor returns the override when one exists', () async {
     final repo = InMemoryUserScriptRepository([
@@ -192,7 +193,7 @@ void main() {
   test('every editor selection matches the effective upload', () async {
     final repo = InMemoryUserScriptRepository([
       for (final entry in editableScripts)
-        override(entry.id, '# custom ${entry.id}'),
+        override(entry.id, '# custom ${entry.id}', path: entry.path),
     ]);
     final resolver = fakeResolver(repo);
     final bundle = await resolver.effectiveBundle();

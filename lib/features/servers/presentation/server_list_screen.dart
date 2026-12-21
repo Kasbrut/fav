@@ -17,6 +17,7 @@ import 'package:fav/features/servers/application/server_list_controller.dart';
 import 'package:fav/features/servers/domain/server.dart';
 import 'package:fav/features/servers/presentation/widgets/password_prompt_dialog.dart';
 import 'package:fav/features/servers/presentation/widgets/server_card.dart';
+import 'package:fav/features/servers/presentation/widgets/server_illustration.dart';
 import 'package:fav/features/servers/presentation/widgets/server_teardown_modal.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +36,7 @@ class ServerListScreen extends ConsumerStatefulWidget {
 class _ServerListScreenState extends ConsumerState<ServerListScreen> {
   final _searchController = TextEditingController();
   String _query = '';
+  bool _searching = false;
 
   @override
   void dispose() {
@@ -53,6 +55,21 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen> {
     return Scaffold(
       appBar: ResponsiveAppBar(
         title: l10n.serverListTitle,
+        landing: true,
+        actions: [
+          if (hasServers)
+            IconButton(
+              tooltip: _searching
+                  ? MaterialLocalizations.of(context).closeButtonTooltip
+                  : l10n.serverSearchHint,
+              icon: Icon(_searching ? Icons.close : Icons.search),
+              onPressed: () => setState(() {
+                _searching = !_searching;
+                _searchController.clear();
+                _query = '';
+              }),
+            ),
+        ],
         maxContentWidth: AppSizes.contentMaxWidth,
       ),
       floatingActionButton: hasServers
@@ -84,17 +101,50 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen> {
 
   Widget _buildData(AppLocalizations l10n, List<Server> servers) {
     if (servers.isEmpty) {
-      return EmptyState(
-        icon: Icons.dns_outlined,
-        title: l10n.serverListEmptyTitle,
-        message: l10n.serverListEmptyBody,
-        // First-run focal action: the home screen's whole job at zero-state
-        // is to invite the first server, so the CTA lives here, not only in
-        // the app bar.
-        action: FilledButton.icon(
-          onPressed: () => context.push(addServerRoute),
-          icon: const Icon(Icons.add),
-          label: Text(l10n.actionAddServer),
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Center(
+                  child: CustomPaint(
+                    size: Size.square(184),
+                    painter: ServerIllustration(),
+                  ),
+                ),
+                Text(
+                  l10n.serverListEmptyTitle,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.serverListEmptyBody,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                FilledButton.icon(
+                  onPressed: () => context.push(addServerRoute),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.actionAddServer),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: () => context.go(settingsBackupRoute),
+                  icon: const Icon(Icons.lock_outline),
+                  label: Text(l10n.backupTitle),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/help/getting-started'),
+                  child: Text(l10n.helpHubQuickStartTitle),
+                ),
+              ],
+            ),
+          ),
         ),
       );
     }
@@ -103,15 +153,17 @@ class _ServerListScreenState extends ConsumerState<ServerListScreen> {
         : servers.where(_matchesQuery).toList();
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: AppSearchField(
-            hintText: l10n.serverSearchHint,
-            controller: _searchController,
-            onChanged: (value) =>
-                setState(() => _query = value.trim().toLowerCase()),
+        if (_searching)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: AppSearchField(
+              autofocus: true,
+              hintText: l10n.serverSearchHint,
+              controller: _searchController,
+              onChanged: (value) =>
+                  setState(() => _query = value.trim().toLowerCase()),
+            ),
           ),
-        ),
         Expanded(
           child: filtered.isEmpty
               ? EmptyState(title: l10n.serverSearchEmpty)
@@ -398,7 +450,12 @@ class _ServerList extends ConsumerWidget {
       onRefresh: controller.refresh,
       child: ListView.builder(
         // Extra bottom padding so the extended FAB never covers the last card.
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, 80),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          90,
+        ),
         itemCount: servers.length,
         itemBuilder: (context, index) {
           final server = servers[index];
@@ -418,6 +475,9 @@ class _ServerList extends ConsumerWidget {
                 server: server,
                 onTap: () => context.push(serverDetailPath(server.id)),
                 onRemove: () => showTeardownModal(context, server),
+                onHistory: server.installation == null
+                    ? null
+                    : () => context.push(serverHistoryPath(server.id)),
                 onInstall: server.installation == null
                     ? () => context.push(installServerPath(server.id))
                     : null,

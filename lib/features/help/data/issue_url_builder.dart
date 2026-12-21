@@ -181,7 +181,7 @@ class IssueUrlBuilder {
       code ?? 'not reported',
       '',
       '---',
-      '### Diagnostic data (auto-attached, no secrets)',
+      '### Diagnostic data',
       '- App: ${diagnostic.appVersion}',
       '- Platform: ${diagnostic.platform} ${diagnostic.osVersion}',
       '- Locale: ${diagnostic.locale}',

@@ -25,6 +25,9 @@ void main() {
     // Title appears in the AppBar AND in the markdown H1.
     expect(find.text('Buy me a coffee'), findsAtLeastNWidgets(1));
     // A fragment of the markdown body — confirms rootBundle loaded the asset.
-    expect(find.textContaining('99'), findsAtLeastNWidgets(1));
+    expect(
+      find.textContaining('free and open source'),
+      findsAtLeastNWidgets(1),
+    );
   });
 }

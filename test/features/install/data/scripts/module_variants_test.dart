@@ -22,12 +22,10 @@ void main() {
         content: '# custom $path',
         originalHash: stale
             ? null
-            : sha256Hex(utf8.encode('# $kPackageModule\n')),
+            : sha256Hex(utf8.encode('# ${scriptCandidates(path).last}\n')),
         createdAt: DateTime.utc(2026),
       );
 
-  const distro = 'debian/$kPackageModule';
-  const exact = 'debian/13/$kPackageModule';
   test('scope preview matches actual selection across all overrides', () async {
     final scopes = [
       kPackageModule,
@@ -64,26 +62,26 @@ void main() {
     expect(scriptEditImpact(kReopenSshScript, (_) => true), isNull);
   });
 
-  for (final (target, expected) in [
-    ((id: 'debian', version: '12'), distro),
-    ((id: 'debian', version: '13'), exact),
-    ((id: 'ubuntu', version: '24.04'), kPackageModule),
-    ((id: 'ubuntu', version: '26.04'), kPackageModule),
+  final modules = kScriptManifest.where((path) => path.startsWith('modules/'));
+  for (final (target, prefix) in [
+    ((id: 'debian', version: '12'), 'debian/'),
+    ((id: 'debian', version: '13'), 'debian/13/'),
+    ((id: 'ubuntu', version: '24.04'), 'ubuntu/24.04/'),
+    ((id: 'ubuntu', version: '26.04'), ''),
   ]) {
     test(
-      'preview matches the only package module uploaded for $target',
+      'each module uploads once using its preview bytes for $target',
       () async {
         final resolver = fakeResolver(
           InMemoryUserScriptRepository([
-            custom(kPackageModule),
-            custom(distro),
-            custom(exact),
+            for (final module in modules) ...[
+              custom(module),
+              custom('debian/$module'),
+              custom('debian/13/$module'),
+              custom('ubuntu/24.04/$module'),
+            ],
           ]),
         );
-        final preview = await resolver.bytesFor(
-          scriptForTarget(kPackageModule, target),
-        );
-        expect(utf8.decode(preview), '# custom $expected');
         final client = RecordingSshClient(
           onRun: (cmd) => SshCommandResult(
             stdout: cmd.contains("stat -c '%a'") ? '600\n' : '',
@@ -103,17 +101,53 @@ void main() {
           operationId: 'operation-1',
           ipv6UlaSubnet: 'fd12:3456:789a::/64',
         );
-        final upload = client.uploads.singleWhere(
-          (file) => file.remotePath.endsWith('10_install_pkgs.sh'),
-        );
-        expect(upload.remotePath, '${paths.runDir}/$kPackageModule');
-        expect(upload.data, preview);
+        for (final module in modules) {
+          final preview = await resolver.bytesFor(
+            scriptForTarget(module, target),
+          );
+          expect(utf8.decode(preview), '# custom $prefix$module');
+          final upload = client.uploads.singleWhere(
+            (file) => file.remotePath.endsWith('/$module'),
+          );
+          expect(upload.remotePath, '${paths.runDir}/$module');
+          expect(upload.data, preview);
+        }
         expect(bundle.bundleHash, canonicalBundleHash(bundle.assets));
       },
     );
   }
 
+  test(
+    'legacy runs resolve the shared bundle without guessing a release',
+    () async {
+      const module = 'modules/60_firewall.sh';
+      const target = (id: 'debian', version: '13');
+      final shared = custom(module);
+      final oldBundle = await fakeResolver(
+        InMemoryUserScriptRepository([shared]),
+      ).effectiveBundle();
+      final resolver = fakeResolver(
+        InMemoryUserScriptRepository([shared, custom('debian/13/$module')]),
+      );
+      final legacy = await resolver.effectiveBundle();
+      final selected = await resolver.effectiveBundle(target: target);
+      expect(legacy.bundleHash, oldBundle.bundleHash);
+      expect(selected.bundleHash, isNot(legacy.bundleHash));
+      for (final path in kTeardownBundleAssets) {
+        expect(scriptForTarget(path, target), path);
+        expect(scriptIdsByPath, isNot(contains('debian/13/$path')));
+      }
+      await expectLater(
+        resolver.effectiveBundle(target: (id: 'debian', version: '99')),
+        throwsArgumentError,
+      );
+    },
+  );
+
   test('unreviewed variants block only the selected target', () async {
+    const module = 'modules/60_firewall.sh';
+    const distro = 'debian/$module';
+    const exact = 'debian/13/$module';
     final resolver = fakeResolver(
       InMemoryUserScriptRepository([
         custom(distro),
@@ -127,7 +161,7 @@ void main() {
     await expectLater(resolver.bytesFor(exact), review);
     await expectLater(resolver.effectiveBundle(target: target), review);
     expect(
-      utf8.decode(await resolver.bytesFor('debian/12/$kPackageModule')),
+      utf8.decode(await resolver.bytesFor('debian/12/$module')),
       '# custom $distro',
     );
     expect(

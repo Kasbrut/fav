@@ -40,9 +40,12 @@ class HistoryPeerFilter extends ConsumerWidget {
     return DropdownButtonFormField<String?>(
       decoration: InputDecoration(
         labelText: l10n.historyFilterPeerLabel,
-        border: const OutlineInputBorder(),
-        isDense: true,
+        prefixIcon: const Icon(Icons.tune),
+        fillColor: Theme.of(context).colorScheme.surface,
+        filled: true,
       ),
+      isExpanded: true,
+      icon: const Icon(Icons.expand_more),
       initialValue: filter.peerPublicKey,
       items: [
         DropdownMenuItem<String?>(child: Text(l10n.historyFilterPeerAll)),
@@ -51,6 +54,8 @@ class HistoryPeerFilter extends ConsumerWidget {
             value: peer,
             child: Text(
               peerDisplayLabel(peer, labels),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontFamily: monoFamilyFor(
                   isFallback: isPubkeyFallback(peer, labels),

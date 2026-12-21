@@ -17,8 +17,11 @@ final class DiagnosticExport {
   /// Number of JSON lines in the archive.
   int get count => _records.length;
 
+  /// Human-readable previews use the same immutable record as [line].
+  DiagnosticRecord recordAt(int index) => _records[index];
+
   /// Exact line shown in the preview.
-  String line(int index) => jsonEncode(_records[index].toMap());
+  String line(int index) => jsonEncode(recordAt(index).toMap());
 
   /// No filenames, timestamps or comments derived from the device or server.
   Uint8List zip() {

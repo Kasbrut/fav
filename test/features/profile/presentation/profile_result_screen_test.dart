@@ -101,10 +101,7 @@ Future<void> _pumpScreen(
   String serverLabel = 'vps-test',
   Ipv6Mode ipv6Mode = Ipv6Mode.routed,
 }) async {
-  // The screen is a single ListView whose Copy/Share/Save buttons sit below
-  // the default 800x600 test viewport; ListView only materializes children
-  // in the viewport, so the buttons would not exist in the element tree.
-  // Grow the surface so the whole screen is rendered.
+  // Keep the configuration and copy action visible for interaction tests.
   await tester.binding.setSurfaceSize(const Size(800, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -200,6 +197,35 @@ Future<void> _pumpScreen(
 }
 
 void main() {
+  testWidgets('compact large-text profile keeps save and share reachable', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final share = _RecordingShareService();
+    await _pumpScreen(
+      tester,
+      serverId: 'srv-1',
+      share: share,
+      seedRawConf: _validConf,
+    );
+    await tester.binding.setSurfaceSize(const Size(320, 480));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('PrivateKey'), findsNothing);
+    await tester.ensureVisible(find.text('Share'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share'));
+    await tester.pumpAndSettle();
+    expect(share.lastSharedContent, _validConf);
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(share.lastSavedContent, _validConf);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('renders QR, parsed details and the live status banner', (
     tester,
   ) async {
@@ -221,7 +247,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('vpn.example.com:51820'), findsOneWidget);
-    expect(find.text('10.13.13.2/32'), findsOneWidget);
+    expect(find.text('10.13.13.2/32'), findsNWidgets(2));
     expect(find.textContaining('0.0.0.0/0'), findsOneWidget);
     expect(find.textContaining('::/0'), findsOneWidget);
     expect(find.text('1420'), findsOneWidget);
@@ -246,7 +272,7 @@ void main() {
     );
 
     expect(find.text('IPv6 blocked inside the VPN'), findsOneWidget);
-    expect(find.text('Client protection is not verified'), findsOneWidget);
+    expect(find.text('Check protection on your device'), findsOneWidget);
   });
 
   testWidgets('Show .conf reveals the raw configuration', (tester) async {
@@ -292,7 +318,13 @@ void main() {
     expect(find.textContaining('Profile copied to clipboard'), findsOneWidget);
     // The snackbar must warn the user that the clipboard now holds a secret
     // (security review M2 follow-up).
-    expect(find.textContaining('private key'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.textContaining('private key'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Share invokes the OS share sheet with the raw .conf', (

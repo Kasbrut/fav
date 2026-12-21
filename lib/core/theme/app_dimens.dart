@@ -30,14 +30,14 @@ abstract final class AppRadii {
   /// Radius for small pills and badges — 6 px.
   static const double badge = 6;
 
-  /// Radius for banners, buttons and input fields — 8 px.
-  static const double control = 8;
+  /// Radius for banners, buttons and input fields — 15 px.
+  static const double control = 15;
 
-  /// Radius for cards and dialogs — 12 px.
-  static const double card = 12;
+  /// Radius for cards and dialogs — 18 px.
+  static const double card = 18;
 
-  /// Radius for large containers, such as the QR frame — 16 px.
-  static const double large = 16;
+  /// Radius for large containers, such as the QR frame — 24 px.
+  static const double large = 24;
 }
 
 /// Fixed sizes (logical pixels) used across the app.

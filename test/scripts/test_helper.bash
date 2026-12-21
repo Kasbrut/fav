@@ -31,11 +31,16 @@ install_mocks() {
 # orchestrator does — set -euo pipefail, common.sh and the module sourced —
 # capturing status and output through BATS `run`.
 run_module() {
+  # Module tests use deployed paths, just like teardown and the orchestrator.
+  local module=$1
+  if [[ $module == modules/* ]]; then
+    module=common/$module
+  fi
   run bash -euo pipefail -c '
     source "$1"
     source "$2"
     "$3"
-  ' _ "$SCRIPTS_DIR/lib/common.sh" "$SCRIPTS_DIR/$1" "$2"
+  ' _ "$SCRIPTS_DIR/lib/common.sh" "$SCRIPTS_DIR/$module" "$2"
 }
 
 # mock_called <command>: succeed if <command> was invoked at least once.

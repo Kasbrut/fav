@@ -2,9 +2,13 @@ import 'dart:async';
 
 import 'package:fav/core/theme/app_dimens.dart';
 import 'package:fav/core/widgets/app_card.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
+import 'package:fav/core/widgets/responsive_content.dart';
+import 'package:fav/core/widgets/section_header.dart';
 import 'package:fav/features/settings/application/preferences_controller.dart';
 import 'package:fav/features/settings/data/device_auth_service.dart';
 import 'package:fav/features/settings/domain/app_lock_timeout.dart';
+import 'package:fav/features/settings/presentation/widgets/section_radio_card.dart';
 import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,72 +53,66 @@ class AppLockSection extends ConsumerWidget {
     final timeout = ref.watch(
       preferencesControllerProvider.select((p) => p.appLockTimeout),
     );
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.settingsAppLockTitle),
-            subtitle: Text(
-              available
-                  ? l10n.settingsAppLockSubtitle
-                  : l10n.settingsAppLockUnavailable,
+    return SafeArea(
+      child: ResponsiveContent(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            AppFeatureHeader(
+              icon: Icons.fingerprint,
+              title: l10n.appTitle,
+              subtitle: l10n.settingsAppLockSubtitle,
             ),
-            value: enabled,
-            onChanged: available
-                ? (value) => unawaited(_toggle(ref, l10n, enabled: value))
-                : null,
-          ),
-          if (enabled) ...[
-            const Divider(),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.settingsAppLockTimeoutTitle,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              l10n.settingsAppLockTimeoutSubtitle,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+            const SizedBox(height: AppSpacing.xl),
+            SectionHeader(label: l10n.settingsSecuritySection),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: SwitchListTile(
+                title: Text(l10n.settingsAppLockTitle),
+                subtitle: available
+                    ? null
+                    : Text(l10n.settingsAppLockUnavailable),
+                value: enabled,
+                onChanged: available
+                    ? (value) => unawaited(_toggle(ref, l10n, enabled: value))
+                    : null,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            DropdownButtonFormField<AppLockTimeout>(
-              initialValue: timeout,
-              items: AppLockTimeout.values
-                  .map(
-                    (option) => DropdownMenuItem(
+            if (enabled) ...[
+              const SizedBox(height: AppSpacing.xl),
+              SectionHeader(
+                label: l10n.settingsAppLockTimeoutTitle,
+                hint: l10n.settingsAppLockTimeoutSubtitle,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SectionRadioCard<AppLockTimeout>(
+                value: timeout,
+                options: [
+                  for (final option in AppLockTimeout.values)
+                    SectionRadioOption(
                       value: option,
-                      child: Text(_timeoutLabel(l10n, option)),
+                      label: appLockTimeoutLabel(l10n, option),
                     ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  unawaited(
-                    ref
-                        .read(preferencesControllerProvider.notifier)
-                        .setAppLockTimeout(value),
-                  );
-                }
-              },
-            ),
-            const SizedBox(height: AppSpacing.md),
+                ],
+                onChanged: ref
+                    .read(preferencesControllerProvider.notifier)
+                    .setAppLockTimeout,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
+}
 
-  String _timeoutLabel(AppLocalizations l10n, AppLockTimeout timeout) {
-    return switch (timeout) {
-      AppLockTimeout.oneMinute => l10n.settingsAppLockTimeout1m,
-      AppLockTimeout.twoMinutes => l10n.settingsAppLockTimeout2m,
-      AppLockTimeout.fiveMinutes => l10n.settingsAppLockTimeout5m,
-      AppLockTimeout.onlyOnLaunch => l10n.settingsAppLockTimeoutLaunch,
-    };
-  }
+/// Shared summary for the current lock delay and the timeout picker.
+String appLockTimeoutLabel(AppLocalizations l10n, AppLockTimeout timeout) {
+  return switch (timeout) {
+    AppLockTimeout.oneMinute => l10n.settingsAppLockTimeout1m,
+    AppLockTimeout.twoMinutes => l10n.settingsAppLockTimeout2m,
+    AppLockTimeout.fiveMinutes => l10n.settingsAppLockTimeout5m,
+    AppLockTimeout.onlyOnLaunch => l10n.settingsAppLockTimeoutLaunch,
+  };
 }

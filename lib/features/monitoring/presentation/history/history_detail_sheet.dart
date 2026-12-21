@@ -1,4 +1,5 @@
 import 'package:fav/core/theme/app_dimens.dart';
+import 'package:fav/core/widgets/app_feature_header.dart';
 import 'package:fav/core/widgets/detail_row.dart';
 import 'package:fav/features/monitoring/application/peer_display_labels_provider.dart';
 import 'package:fav/features/monitoring/domain/connection_session.dart';
@@ -8,6 +9,72 @@ import 'package:fav/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Keyboard-accessible alternative to targeting short or adjacent bars.
+void showHistorySessions(
+  BuildContext context,
+  String serverId,
+  List<ConnectionSession> sessions,
+) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final ordered = sessions.toList()..sort((a, b) => b.start.compareTo(a.start));
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => UncontrolledProviderScope(
+      container: container,
+      child: Consumer(
+        builder: (context, ref, _) {
+          final labels = ref.watch(peerDisplayLabelsProvider(serverId));
+          final t = AppLocalizations.of(context)!;
+          final fmt = DateFormat.MMMd(t.localeName).add_Hm();
+          return SafeArea(
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: ordered.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        t.historySectionChart,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                  );
+                }
+                final session = ordered[index - 1];
+                final key = session.peerPublicKey;
+                final end = session.end;
+                return ListTile(
+                  leading: Icon(end == null ? Icons.wifi : Icons.history),
+                  title: Text(peerDisplayLabel(key, labels)),
+                  subtitle: Text(
+                    [
+                      fmt.format(session.start.toLocal()),
+                      if (end == null)
+                        t.historySessionInProgress
+                      else
+                        formatDuration(t, session.durationUntil(end)),
+                    ].join(' · '),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showSessionDetails(context, session, serverId),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}
 
 /// Shows one event, omitting traffic when neither counter has a value.
 void showEventDetails(BuildContext context, PeerEvent event) {
@@ -99,15 +166,34 @@ void _showHistoryDetails(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    peerDisplayLabel(peerKey, labels),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontFamily: monoFamilyFor(isFallback: fallback),
-                      fontFamilyFallback: monoFallbackFor(isFallback: fallback),
+                  AppHeroSurface(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.timeline,
+                            color: AppHeroSurface.muted,
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Text(
+                              peerDisplayLabel(peerKey, labels),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: AppHeroSurface.foreground,
+                                fontFamily: monoFamilyFor(isFallback: fallback),
+                                fontFamilyFallback: monoFallbackFor(
+                                  isFallback: fallback,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  ...rows(l10n, DateFormat.yMMMd().add_Hms()),
+                  ...rows(l10n, DateFormat.yMMMd(l10n.localeName).add_Hms()),
                   if (traffic != null) ...[
                     const SizedBox(height: AppSpacing.sm),
                     HistoryTraffic(rx: traffic.rx, tx: traffic.tx),

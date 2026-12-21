@@ -7,6 +7,7 @@ import 'package:fav/features/install/domain/ssh_client.dart';
 import 'package:fav/features/servers/application/apt_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/capturing_logger.dart';
 import '../../../support/in_memory_secure_store.dart';
 import '../../../support/recording_ssh_client.dart';
 import '../../../support/server_fakes.dart';
@@ -107,9 +108,13 @@ void main() {
           metadata: testMetadata(),
           installation: hardenedServerWithAppKey().installation,
         );
+        final logs = CapturingLogOutput();
+        final logger = capturingLogger(logs);
+        addTearDown(logger.close);
         final tx = AptTransaction(
           server,
           system: false,
+          logger: logger,
           resolve: SshAuthResolver(
             SecureSshKeyRepository(InMemorySecureStore()),
           ),
@@ -130,6 +135,12 @@ void main() {
         }
         expect((await tx.apply(reviewed, password)).state, AptState.changed);
         expect(calls, ['prepare', 'apply', if (!drop) 'status']);
+        expect(logs.lines, [
+          '[I]  aptReady prepare',
+          if (drop) '[W]  aptUnknown apply' else '[I]  aptDone apply',
+        ]);
+        expect((await tx.latest(password)).state, AptState.done);
+        expect(logs.lines.last, '[I]  aptDone status');
         expect(client.connectCount, client.closeCount);
         for (final cmd in client.runCommands) {
           expect(cmd, isNot(contains(password)));

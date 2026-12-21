@@ -120,10 +120,7 @@ void main() {
       expect(find.text('What did you expect?'), findsOneWidget);
       expect(find.text('What happened instead?'), findsOneWidget);
       expect(find.byIcon(Icons.warning_amber), findsOneWidget);
-      expect(
-        find.text('Open GitHub to send', skipOffstage: false),
-        findsOneWidget,
-      );
+      expect(find.text('Review draft', skipOffstage: false), findsOneWidget);
       // Diagnostic block — scroll to the ExpansionTile (it lives below the
       // visible area in the test viewport), expand it, then assert content.
       // package_info channel is stubbed so appVersion is '1.0.0+1'.
@@ -152,10 +149,13 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(
-      find.text('Include extended diagnostic (recommended)'),
-      findsOneWidget,
+    final checkbox = find.text('Include extended diagnostics');
+    await tester.scrollUntilVisible(
+      checkbox,
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
+    expect(checkbox, findsOneWidget);
   });
 
   testWidgets('renders the attach-logs checkbox', (tester) async {
@@ -172,7 +172,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Attach recent app logs'), findsOneWidget);
+    expect(find.text('Copy recent logs for the report'), findsOneWidget);
   });
 
   testWidgets(
@@ -217,11 +217,11 @@ void main() {
       );
       await tester.pump();
 
-      await tester.ensureVisible(find.text('Attach recent app logs'));
-      await tester.tap(find.text('Attach recent app logs'));
+      await tester.ensureVisible(find.text('Copy recent logs for the report'));
+      await tester.tap(find.text('Copy recent logs for the report'));
       await tester.pump();
-      await tester.ensureVisible(find.text('Open GitHub to send'));
-      await tester.tap(find.text('Open GitHub to send'));
+      await tester.ensureVisible(find.text('Review draft'));
+      await tester.tap(find.text('Review draft'));
       await tester.pumpAndSettle();
 
       // The editable preview shows the SCRUBBED lines: identifying values
@@ -277,15 +277,20 @@ void main() {
       );
       await tester.pump();
 
-      await tester.ensureVisible(find.text('Attach recent app logs'));
-      await tester.tap(find.text('Attach recent app logs'));
+      await tester.ensureVisible(find.text('Copy recent logs for the report'));
+      await tester.tap(find.text('Copy recent logs for the report'));
       await tester.pump();
-      await tester.ensureVisible(find.text('Open GitHub to send'));
-      await tester.tap(find.text('Open GitHub to send'));
+      await tester.ensureVisible(find.text('Review draft'));
+      await tester.tap(find.text('Review draft'));
       await tester.pumpAndSettle();
 
       // Changing one's mind about the logs must not abort the whole report.
       await tester.tap(find.text('Continue without logs'));
+      await tester.pumpAndSettle();
+
+      expect(launches, 0);
+      expect(find.text('Issue preview'), findsOneWidget);
+      await tester.tap(find.text('Open in GitHub'));
       await tester.pumpAndSettle();
 
       // Nothing was copied, and the submission still proceeded to the
@@ -294,7 +299,7 @@ void main() {
       expect(launches, 1);
 
       // A dismissal (Cancel), by contrast, aborts without launching.
-      await tester.tap(find.text('Open GitHub to send'));
+      await tester.tap(find.text('Review draft'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel').last);
       await tester.pumpAndSettle();
