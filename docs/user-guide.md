@@ -3,6 +3,17 @@
 FAV provisions a server over SSH. It does not run a VPN tunnel on your device;
 use a WireGuard client to import and activate the profiles it generates.
 
+## Updating FAV
+
+Create an [encrypted backup](#backup-and-restore) before updating. Keep it
+outside the app and make sure you have the password. For an ordinary update,
+use the same distribution channel and leave the installed app in place.
+
+Google Play and GitHub APKs use different signing keys. If you have to switch
+channels, save your backup **before** uninstalling. Install the other build,
+then restore into the empty app. A development build with the `.dev` suffix
+keeps separate data and cannot test an in-place Play update.
+
 ## Before installation
 
 For a new installation or reinstall, use Debian 12 or 13, or Ubuntu 24.04
@@ -49,6 +60,22 @@ network configuration.
 The IPv4 subnet must be a canonical `/24` ending in `.0/24`; `.1` belongs to
 the server and `.2`–`.254` to peers. Avoid overlap with the server or client
 LAN. IPv6 literals are accepted as public endpoints.
+
+## Custom installer scripts
+
+Open **Settings → Edit installer scripts** to inspect a module before running
+it. Leave the defaults in place unless you need to change what runs on the
+server. A customization can run with administrator privileges.
+
+For example, on Debian 13 the installer first looks for a Debian 13 override,
+then a Debian override, then a shared override. If none exists it uses the
+bundled script. Removing a scoped override restores inheritance, so check the
+source shown in the editor before running the installer again.
+
+After an app update or restore, compare any flagged changes with the current
+original. Approve only changes you understand or discard the override.
+**Restore all originals** removes every script customization. Export a backup
+first if you may want to keep them.
 
 ## IPv6 policy and client limits
 
@@ -147,15 +174,27 @@ A factory reset deletes all local servers, profiles, keys, preferences and run
 history. It does not revoke peers, restore remote SSH configuration or stop the
 server.
 
-Settings → Backup and restore creates a password-encrypted `.favbackup` file
-containing server records, pinned fingerprints, FAV SSH keys, peer profiles,
-custom scripts and transferable settings. Passwords, app lock, diagnostics and
-monitoring history are excluded. Restore requires an empty FAV installation
-and verifies each server online. If the old device was lost or compromised,
-restore can rotate FAV's SSH keys and, after two confirmations, revoke every
-existing peer on reachable servers. Offline servers remain pending. Avoid
-using restored data concurrently on multiple devices, keep the backup private,
-and retain your own SSH key and provider console.
+## Backup and restore
+
+1. Open **Settings → Backup and restore → Create encrypted backup**. Choose
+   a password and save the `.favbackup` file somewhere you can access from
+   another device. Store the password separately.
+2. On the destination, open **Backup and restore** in an empty installation.
+   Choose the file, enter its password and review the restore options. FAV
+   cannot merge two installations.
+3. For an ordinary move, keep existing keys and peers. If a device was lost,
+   consider replacing the FAV SSH keys. Revoking all peers also disconnects
+   your other devices. You will need to create and import new profiles.
+4. Check the results for each server. An offline server stays pending. Return
+   to **Backup and restore** when it is reachable to finish verification.
+   Keep the original backup until you have tested access from the new device.
+
+The file contains server records, pinned fingerprints, FAV SSH keys, peer
+profiles, custom scripts and transferable settings. Login passwords, app lock,
+diagnostics and monitoring history are excluded. Re-enable app lock on the new
+device if needed. Avoid managing the same installation from two copies of FAV.
+
+## Interrupted installations
 
 Installation can leave protected run files after a connection failure. These
 live under `/opt/wg-installer/`, `/var/lib/wg-installer/` and
@@ -163,13 +202,20 @@ live under `/opt/wg-installer/`, `/var/lib/wg-installer/` and
 do not delete an active run. Server configuration and keys are under
 `/etc/wireguard/`. Never paste their contents into public reports.
 
-## Troubleshooting
+## Event log and issue reports
 
 In **Settings → Event log**, filter errors and warnings or inspect installer
 steps. The encrypted journal retains up to seven days of events within a
 10 MiB budget. Raw SSH output is excluded. Preview the selected entries
 before saving a ZIP. The exported ZIP is unencrypted and can reveal timestamps
 and error codes. Clearing the log leaves exported copies on disk.
+
+For a public issue, start with the app version, steps to reproduce and the
+error code. Leave out login details, server addresses and private keys. Avoid
+attaching backups, WireGuard profiles or QR codes. Review the report and any
+files separately, especially when using custom scripts.
+
+## Troubleshooting
 
 Use Help → Error codes for the specific error, and review diagnostics before
 using Report a problem. For a connectivity failure check the server address,
