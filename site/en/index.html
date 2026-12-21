@@ -31,16 +31,18 @@
       <section class="hero">
         <div class="hero-copy">
           <h1>Your server. Your VPN.</h1>
-          <p>FAV turns a dedicated Debian or Ubuntu server into a WireGuard endpoint. It connects directly over SSH, runs inspectable setup scripts, and helps you manage client profiles from one app.</p>
+          <p>Set up WireGuard on a dedicated Debian or Ubuntu server. FAV connects over SSH, shows you the installation scripts and helps you manage each device.</p>
           <div class="actions">
-            <a class="button primary" href="getting-started.html">Read the setup guide</a>
-            <a class="button" href="https://github.com/Kasbrut/fav">View the source</a>
+            <a class="button primary" href="getting-started.html">Setup guide</a>
+            <a class="button" href="downloads.html">Downloads</a>
           </div>
+          <p class="safety"><strong>Before you install</strong> &nbsp; Keep your provider’s recovery console available. FAV changes SSH, firewall and network settings.</p>
         </div>
-        <aside class="release-note" aria-label="Release status">
-          <strong>Early-release software</strong>
-          <p>Use a dedicated server and keep your provider’s recovery console available. FAV changes SSH, firewall and network configuration.</p>
-        </aside>
+        <figure class="screens">
+          <a class="screenshot" href="../assets/screenshots/server-dark.png"><img src="../assets/screenshots/server-dark.png" width="1200" height="2400" fetchpriority="high" alt="Server details showing three peers in dark mode"></a>
+          <a class="screenshot" href="../assets/screenshots/history-light.png"><img src="../assets/screenshots/history-light.png" width="1200" height="2400" fetchpriority="high" alt="Connection history with a 24-hour timeline in light mode"></a>
+          <figcaption>FAV 1.1 preview · Sample server and connection history</figcaption>
+        </figure>
       </section>
 
       <section class="section" aria-labelledby="how-it-works">
@@ -49,7 +51,7 @@
           <p>FAV handles the server side. You still use the official WireGuard app, or another compatible client, to connect.</p>
         </div>
         <div class="steps">
-          <article class="step"><span>1</span><h3>Connect</h3><p>Enter the server address and SSH credentials. Passwords are used for the current operation and are not stored.</p></article>
+          <article class="step"><span>1</span><h3>Connect</h3><p>Enter the address and SSH credentials. FAV requests the password when needed and keeps it in memory for that operation.</p></article>
           <article class="step"><span>2</span><h3>Verify</h3><p>Compare the SSH fingerprint with your provider’s console before trusting the server for the first time.</p></article>
           <article class="step"><span>3</span><h3>Provision</h3><p>Follow each installation step. The detached installer can recover after an app restart or a network change.</p></article>
           <article class="step"><span>4</span><h3>Import</h3><p>Create one peer per device, then import its profile into WireGuard using a file or QR code.</p></article>
@@ -58,30 +60,44 @@
 
       <section class="section" aria-labelledby="manage">
         <div class="section-heading">
-          <h2 id="manage">Manage it without leaving the app</h2>
-          <p>Once the server is running, FAV remains a practical administration tool rather than a one-time installer.</p>
+          <h2 id="manage">After installation</h2>
+          <p>Check who has access, investigate a connection problem or plan server maintenance.</p>
         </div>
         <div class="feature-list">
           <article><h3>Peers and profiles</h3><p>Add, rename and revoke peers. Export each client profile as a configuration file or show its QR code for another mobile device.</p></article>
-          <article><h3>Live status and history</h3><p>Review recent handshakes, traffic and connection history so you can tell which peers are active and when they last connected.</p></article>
+          <article><h3>Live status and history</h3><p>See recent handshakes and traffic. The monitor estimates when a peer was connected. It cannot tell whether someone was using the device.</p></article>
           <article><h3>Built-in SSH shell</h3><p>Open an interactive terminal to a managed server. It uses the same pinned host identity and protected credentials as other FAV operations.</p></article>
-          <article><h3>Encrypted backup and restore</h3><p>Move your managed servers, SSH identities, peer profiles and transferable settings to a clean device using a password-encrypted backup. Restore checks each reachable server before completing.</p></article>
+          <article><h3>Package updates</h3><p>In 1.1, <a href="getting-started.html#maintenance">review a maintenance plan</a> for the packages FAV uses. You can include the entire system for one operation. Check the versions before confirming.</p></article>
           <article><h3>Access and cleanup</h3><p>Add your own SSH public keys, check the WireGuard port, and remove either FAV's local record or the services it installed on the server.</p></article>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="boundaries">
-        <div class="section-heading"><h2 id="boundaries">Clear boundaries matter</h2></div>
-        <div class="truth-grid">
-          <article><h3>No hosted control plane</h3><p>The app talks directly to your server. FAV has no account system, subscription or remote service that controls your installation.</p></article>
-          <article><h3>Not a VPN client</h3><p>FAV creates and manages WireGuard profiles. A separate WireGuard client installs the tunnel on each device.</p></article>
-          <article><h3>Designed for dedicated servers</h3><p>Provisioning changes shared network and SSH configuration. Do not use a machine that carries unrelated production workloads.</p></article>
-          <article><h3>Recovery remains your responsibility</h3><p>Safeguards reduce lockout risk, but they cannot replace provider-console access or an independently tested SSH key.</p></article>
+      <section class="section" aria-labelledby="inside">
+        <div class="section-heading">
+          <h2 id="inside">Inside FAV 1.1</h2>
+          <p>Choose a screenshot to see it at full size. The examples use fictional data.</p>
+        </div>
+        <div class="gallery">
+          <article>
+            <a class="screenshot" href="../assets/screenshots/backup-dark.png"><img src="../assets/screenshots/backup-dark.png" width="1200" height="2400" loading="lazy" alt="Backup and restore options, including Create encrypted backup"></a>
+            <h3>Move to a new phone</h3>
+            <p>Save an encrypted backup before you switch. Keep the password separate and <a href="support.html#device-restore">restore into an empty installation</a>.</p>
+          </article>
+          <article>
+            <a class="screenshot" href="../assets/screenshots/diagnostics-light.png"><img src="../assets/screenshots/diagnostics-light.png" width="1200" height="2400" loading="lazy" alt="Event log showing installation steps and the ZIP preview button"></a>
+            <h3>Trace a failed operation</h3>
+            <p>Filter the local event log, then <a href="support.html#diagnostics">review the selected entries</a>. A ZIP saved from this screen is unencrypted.</p>
+          </article>
+          <article>
+            <a class="screenshot" href="../assets/screenshots/help-light.png"><img src="../assets/screenshots/help-light.png" width="1200" height="2400" loading="lazy" alt="Help with a setup guide, error codes, firewall instructions and FAQs"></a>
+            <h3>Look up an error</h3>
+            <p>Look up error codes or check how to open a firewall port. If you still need help, <a href="support.html#contact">choose the right reporting channel</a>.</p>
+          </article>
         </div>
       </section>
 
       <section class="section" aria-labelledby="read-next">
-        <div class="section-heading"><h2 id="read-next">Read before installing</h2><p>The useful details are kept close to the decisions they affect.</p></div>
+        <div class="section-heading"><h2 id="read-next">Read before installing</h2><p>FAV connects directly to your server without a hosted FAV account. You control access and recovery. You can <a href="https://github.com/Kasbrut/fav">inspect the source on GitHub</a>.</p></div>
         <ul class="link-list">
           <li><a href="getting-started.html"><strong>Getting started</strong><span>Server requirements, firewall rules and first installation.</span></a></li>
           <li><a href="downloads.html"><strong>Downloads</strong><span>Supported platforms, release status and checksum verification.</span></a></li>
