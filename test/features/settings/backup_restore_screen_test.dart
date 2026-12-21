@@ -142,6 +142,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('restore results use the locale active after verification', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await database.serversBox.put('s1', {
+        'id': 's1',
+        'label': 'Lab',
+        'host': 'lab.example.invalid',
+        'sshPort': 22,
+        'username': 'admin',
+        'createdAt': DateTime.utc(2026).toIso8601String(),
+      });
+      await database.preferencesBox.put('pending_backup_restore', {
+        'serverIds': ['s1'],
+        'rotateSshKeys': false,
+        'revokePeers': false,
+      });
+    });
+    final dispatcher = tester.platformDispatcher;
+    addTearDown(dispatcher.clearLocalesTestValue);
+    dispatcher.localesTestValue = const [Locale('en')];
+    await pump(tester, const Size(420, 920));
+    AppLocalizations strings() =>
+        AppLocalizations.of(tester.element(find.byType(BackupRestoreScreen)))!;
+    // The progress indicator keeps animating while either dialog is open.
+    Future<void> pumpDialog() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    await tester.tap(find.text(strings().backupResumeAction));
+    await pumpDialog();
+    expect(find.text(strings().passwordPromptTitle), findsOneWidget);
+
+    // Applying restored preferences can change the locale mid-verification.
+    dispatcher.localesTestValue = const [Locale('it')];
+    await pumpDialog();
+    await tester.binding.handlePopRoute();
+    await pumpDialog();
+    expect(strings().localeName, 'it');
+    expect(find.text(strings().backupServerPending('Lab')), findsOneWidget);
+  });
+
   testWidgets(
     'missing server does not silently complete pending security work',
     (tester) async {
