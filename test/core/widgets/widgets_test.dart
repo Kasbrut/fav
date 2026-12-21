@@ -222,6 +222,13 @@ void main() {
   });
 
   group('MonospaceText', () {
+    testWidgets('short selectable values meet the Android touch target', (
+      tester,
+    ) async {
+      await pumpThemed(tester, const Align(child: MonospaceText('22')));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    });
+
     testWidgets('applies the monospace font family', (tester) async {
       await pumpThemed(tester, const MonospaceText('a1b2c3'));
       final widget = tester.widget<SelectableText>(find.byType(SelectableText));

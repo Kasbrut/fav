@@ -67,6 +67,12 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    // The address and peer list can push this section below the viewport.
+    await tester.dragUntilVisible(
+      find.text(l10n.detailWgPeers),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
     final peersRow = find.ancestor(
       of: find.text(l10n.detailWgPeers),
       matching: find.byType(Row),
