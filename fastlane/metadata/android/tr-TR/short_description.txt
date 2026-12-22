@@ -1,0 +1,1 @@
+Kendi Debian veya Ubuntu sunucunuzda WireGuard kurun ve yönetin

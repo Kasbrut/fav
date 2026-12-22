@@ -1,0 +1,5 @@
+FAV ile size özel bir Debian veya Ubuntu sunucusunda WireGuard tabanlı bir VPN kurabilirsiniz. FAV, SSH üzerinden doğrudan sunucuya bağlanır ve kurulum betiklerini çalıştırır. Betikleri çalıştırmadan önce inceleyebilir ve cihaz profillerinizi uygulamadan yönetebilirsiniz.
+
+Her cihaz için ayrı bir profil oluşturun ve dosya veya QR kodu olarak dışa aktarın. VPN’e bağlanmak için profili ayrı bir WireGuard istemcisinde içe aktarın.
+
+FAV sistem bilgilerini alırken sunucunuz genel IPv4 adresini öğrenmek için ipify hizmetine başvurabilir. İstek sunucudan gönderildiği için ipify, sunucunun internete çıkarken kullandığı IP adresini görür.

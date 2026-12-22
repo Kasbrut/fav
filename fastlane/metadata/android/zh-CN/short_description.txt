@@ -1,0 +1,1 @@
+在自己的 Debian 或 Ubuntu 服务器上配置和管理 WireGuard

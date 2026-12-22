@@ -1,0 +1,5 @@
+Con FAV puedes configurar una VPN WireGuard en un servidor dedicado con Debian o Ubuntu. La aplicación se conecta directamente al servidor por SSH y ejecuta los scripts de instalación. Puedes revisarlos antes de ejecutarlos y gestionar los perfiles de tus dispositivos desde la propia aplicación.
+
+Crea un perfil para cada dispositivo y expórtalo como archivo o código QR. Para conectarte a la VPN, importa el perfil en un cliente de WireGuard independiente.
+
+Cuando FAV consulta la información del sistema, el servidor puede contactar con ipify para averiguar su dirección IPv4 pública. La solicitud se envía desde el servidor, por lo que ipify ve su dirección IP de salida.

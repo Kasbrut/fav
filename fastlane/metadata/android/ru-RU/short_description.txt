@@ -1,0 +1,1 @@
+Настройте WireGuard на своём сервере с Debian или Ubuntu
