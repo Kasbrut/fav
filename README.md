@@ -1,29 +1,35 @@
 # FAV
 
-**Free and verifiable VPN provisioner** — turn a Debian/Ubuntu server into your
-own WireGuard VPN endpoint, from your phone.
+**Free and verifiable VPN provisioner** for WireGuard. Set up a dedicated
+Debian or Ubuntu server over SSH, create a profile for each device and check
+connection history. Open the profile in a WireGuard client to use the VPN.
+
+[Setup guide](docs/user-guide.md) · [Server updates](docs/user-guide.md#server-updates) · [Backup and restore](docs/user-guide.md#backup-and-restore) · [Downloads](https://github.com/Kasbrut/fav/releases)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange.svg)
 
-> ⚠️ **Early-release software — use a dedicated server.** FAV changes remote
-> **SSH, firewall and network** configuration, and can disable root or password
-> login. Use it only on a server dedicated to FAV and WireGuard; do not install
-> it on a host running other production services or workloads you cannot afford
-> to disrupt. Keep an out-of-band recovery path (e.g. your provider's console)
-> available at all times.
+> **Beta software. Use a dedicated server.** Installation changes firewall,
+> network and SSH settings. Keep your hosting provider’s recovery console
+> available and test an independent login before enabling SSH hardening.
 
-FAV is a cross-platform Flutter app that provisions a fresh Debian/Ubuntu
-server into a working WireGuard VPN over SSH. You give it an address, a username
-and a password; it runs a modular installer on the server, tracks progress, and
-then helps you manage clients and watch the VPN's live state — all from a phone.
+## Inside FAV
 
-> **Note**: WireGuard is a registered trademark of Jason A. Donenfeld. FAV is
-> an independent project and is not affiliated with or endorsed by the WireGuard
-> project. "WireGuard" is used here only to describe the protocol FAV sets up.
+<p>
+  <a href="site/assets/screenshots/server-dark.png"><img src="site/assets/screenshots/server-dark.png" width="23%" alt="Server details with three WireGuard peers in dark mode"></a>
+  <a href="site/assets/screenshots/history-light.png"><img src="site/assets/screenshots/history-light.png" width="23%" alt="Connection history for three peers over 24 hours"></a>
+  <a href="site/assets/screenshots/backup-dark.png"><img src="site/assets/screenshots/backup-dark.png" width="23%" alt="Creating an encrypted backup in Settings"></a>
+  <a href="site/assets/screenshots/diagnostics-light.png"><img src="site/assets/screenshots/diagnostics-light.png" width="23%" alt="Filtered installation events and the ZIP preview action"></a>
+</p>
+
+The screenshots show the 1.1 interface with sample data. Check the
+[release notes for your version](https://github.com/Kasbrut/fav/releases)
+before following the instructions on this branch.
 
 ## What it does
 
+- **Review installer scripts** — inspect the bundled steps and scope custom
+  changes to a distribution or release. [See how overrides work](docs/user-guide.md#custom-installer-scripts).
 - **Provision over SSH** — connects to a Debian/Ubuntu server and runs a modular
   installer in **detached mode**, polling a JSON state file so progress survives
   connection loss, app kills and network switches.
@@ -56,8 +62,8 @@ then helps you manage clients and watch the VPN's live state — all from a phon
   doesn't lock you out; you can also add a key later from the server's detail
   screen or use the built-in SSH terminal.
 - **Learn as you go** — a built-in FAQ, glossary, firewall guide and per-error
-  troubleshooting, plus Settings for theme, language, a sanitized diagnostic
-  export and a full factory reset.
+  troubleshooting. The [event log](docs/user-guide.md#event-log-and-issue-reports)
+  is encrypted on the device. Review selected events before saving a ZIP.
 - **Recover on another device** — create a password-protected encrypted backup
   of managed servers, pinned identities, FAV SSH keys, peer profiles, custom
   scripts and transferable settings. Restore verifies each server online and
@@ -107,8 +113,8 @@ meaningful browser equivalent.
 
 ## Server requirements
 
-For new installations use a **dedicated Debian 12 or 13, or Ubuntu 24.04 or
-26.04 server** with Linux kernel **5.6 or newer**,
+Use a dedicated server running **Debian 12 or 13** or **Ubuntu 24.04 or 26.04**
+for a new installation or reinstall. You need Linux kernel **5.6 or newer**,
 `systemd`, Bash and APT, an Internet connection to its package repositories,
 and an accessible SSH account with a password. A non-root account must be able
 to use `sudo`. Keep your provider's recovery console available.
@@ -227,3 +233,6 @@ Copyright © 2026 Kasbrut. Licensed under the
 [App Store exception](LICENSE-EXCEPTION.md) — an additional permission under
 GPLv3 §7 that allows distribution through app stores such as Apple's App Store
 and Google Play.
+
+WireGuard is a registered trademark of Jason A. Donenfeld. FAV is an independent
+project with no affiliation with or endorsement from the WireGuard project.

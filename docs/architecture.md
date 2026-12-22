@@ -88,6 +88,7 @@ installer completes; controllers expose these outcomes separately.
 | `runs` | Run IDs, progress, timestamps and recovery information |
 | `peers` | Labels, addresses and public-key metadata |
 | `monitoring_events` | Peer connection history with seven-day retention |
+| `diagnostics_v1` | Typed events retained for up to seven days within a 10 MiB budget |
 | `scripts` | User-edited overrides |
 | `preferences` | Theme, language, app lock and recent error codes |
 | Secure storage | Database encryption key, app SSH key seeds, host-key pins and client profiles |
@@ -106,6 +107,26 @@ These observations use the existing encrypted run history. Legacy, partial
 or unreadable data means unknown. A package that appeared between observations
 could also have been installed by another process. This history alone must
 never authorize package updates or removal.
+
+## Package maintenance
+
+The read-only package check uses the server’s existing indexes. Preparing a
+plan is a separate privileged operation. The helper in
+[`lib/assets/maintenance/apt.py`](../lib/assets/maintenance/apt.py) refreshes
+the indexes and resolves the chosen scope. Applying the plan requires another
+confirmation. The worker checks the plan under lock and refuses a changed or
+expired proposal. The latest operation record lives in `/run/fav-apt` until
+replaced or lost at reboot. See the [operator guide](user-guide.md#server-updates).
+
+## Diagnostic journal
+
+[`DiagnosticJournal`](../lib/core/diagnostics/diagnostic_journal.dart) accepts
+typed events and serializes writes, reads, pruning and erasure. It decodes a
+snapshot in one pass, yielding periodically while keeping queued operations
+in order. The preview and ZIP share the same selection. Remote command output
+and free-form log messages are excluded. Review the
+[storage and export boundaries](security-model.md#credentials-and-keys)
+before adding an event type.
 
 ## Script integrity and portability
 

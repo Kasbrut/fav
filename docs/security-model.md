@@ -37,8 +37,9 @@ of silently accepting a potentially different server.
   Package checks and maintenance record predefined outcomes without server
   identifiers, package names, versions, request IDs or command output.
   Older app versions may discard unfamiliar events when opening the journal.
-  Text logs and SSH output are excluded. It is excluded from configuration backups. Entries expire
-  after seven days and are pruned on open, periodically and before reads.
+  The journal excludes free text and SSH output. Configuration backups omit
+  the journal. Entries expire after seven days. The app prunes them on open,
+  periodically and before reads.
   A conservative 10 MiB budget evicts the oldest entries first.
 - Settings previews exactly the selected JSON lines before generating a ZIP
   in memory. This user-saved file is **not encrypted**. Precise times and
@@ -72,6 +73,18 @@ When removing a server, FAV can tear down the services it installed and can
 re-open SSH access. It refuses a removal that would delete the app's final SSH
 key while no other recorded access path remains. These safeguards reduce risk;
 they do not replace an independent recovery channel.
+
+## Server package updates
+
+Preparing a plan refreshes APT indexes using the repositories configured on
+the server. Only approve a plan after reviewing the package list and versions.
+Even a targeted plan may affect shared software such as sudo. Selecting the
+entire system broadens the scope for that operation. Keep independent access
+available and take a server backup before applying updates.
+
+An SSH disconnect does not cancel the detached worker. Check the last
+operation before retrying. Rebooting clears the server-side status record.
+The app’s configuration backup cannot undo package changes.
 
 ## Reporting a vulnerability
 
