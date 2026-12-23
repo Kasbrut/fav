@@ -4,7 +4,7 @@
 Debian or Ubuntu server over SSH, create a profile for each device and check
 connection history. Open the profile in a WireGuard client to use the VPN.
 
-[Setup guide](docs/user-guide.md) · [Server updates](docs/user-guide.md#server-updates) · [Backup and restore](docs/user-guide.md#backup-and-restore) · [Downloads](https://github.com/Kasbrut/fav/releases)
+[Setup guide](docs/user-guide.md) · [Server updates](docs/user-guide.md#server-updates) · [Backup and restore](docs/user-guide.md#backup-and-restore) · [Latest downloads](https://github.com/Kasbrut/fav/releases/latest)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange.svg)
@@ -22,9 +22,8 @@ connection history. Open the profile in a WireGuard client to use the VPN.
   <a href="site/assets/screenshots/diagnostics-light.png"><img src="site/assets/screenshots/diagnostics-light.png" width="23%" alt="Filtered installation events and the ZIP preview action"></a>
 </p>
 
-The screenshots show the 1.1 interface with sample data. Check the
-[release notes for your version](https://github.com/Kasbrut/fav/releases)
-before following the instructions on this branch.
+The screenshots show FAV 1.1 with sample data. Read the
+[release notes and upgrade instructions](RELEASE_NOTES.md) before updating.
 
 ## What it does
 
