@@ -19,7 +19,7 @@ dependencies:
   # Cupertino widget is used directly (removing it breaks the icon build).
   cupertino_icons: ^2.0.0
   dart_zxcvbn: ^0.1.0+4
-  dartssh2: ^4.4.0
+  dartssh2: ^4.5.0
   device_info_plus: ^13.3.0
   # Needs 12.x: the 11.x stable line pins win32 ^5 and conflicts with the *_plus
   # plugins (win32 ^6); 12.x also restored the Android "save" `bytes` arg that a
